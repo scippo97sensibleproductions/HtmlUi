@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>HtmlUi.Css</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
+    <Compile Include="$(HtmlUiSource)/Css/**/*.cs" />
+  </ItemGroup>
+</Project>

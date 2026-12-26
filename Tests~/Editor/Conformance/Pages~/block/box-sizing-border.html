@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>block: border-box width includes padding and border, content-box adds them</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+#a{box-sizing:border-box;width:203px;height:61px;padding:11px 17px 13px 7px;border:3px solid #333}
+#b{box-sizing:content-box;width:203px;height:61px;padding:11px 17px 13px 7px;border:3px solid #333}
+</style></head><body>
+<div id="a"></div><div id="b"></div>
+</body></html>

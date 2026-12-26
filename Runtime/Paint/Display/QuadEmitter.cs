@@ -1,0 +1,231 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using HtmlUi.Css;
+
+namespace HtmlUi.Paint;
+
+/// <summary>
+/// Turns local geometry into shader vertices: one device px of inflation (three sigma plus one
+/// device px for shadows), outer clips cut on the CPU, innermost clip in the shader. Geometry is
+/// in CSS px local space and multiplied by the context scale into device space.
+/// </summary>
+internal sealed class QuadEmitter
+{
+    /// <summary>Sutherland–Hodgman clipper for outer clips.</summary>
+    private readonly PolygonClipper clipper = new();
+
+    /// <summary>Scratch device-space polygon of the shape being emitted.</summary>
+    private readonly List<Vector2> polygon = [];
+
+    /// <summary>Vertex indices of the current fan.</summary>
+    private readonly List<int> verts = [];
+
+    /// <summary>Output list bound by <see cref="Begin"/>.</summary>
+    private DisplayList output = new();
+
+    /// <summary>Device px per CSS px for the current build.</summary>
+    private float scale = 1f;
+
+    /// <summary>Paint sequence (for clip nodes) of the current build.</summary>
+    private PaintSequence sequence = new();
+
+    /// <summary>Binds the emitter to one output list, context scale and paint sequence.</summary>
+    public void Begin(DisplayList output, float scale, PaintSequence sequence)
+    {
+        this.output = output;
+        this.scale = float.IsFinite(scale) && scale > 0f ? scale : 1f;
+        this.sequence = sequence;
+    }
+
+    /// <summary>Device scale for this emitter.</summary>
+    public float Scale => scale;
+
+    /// <summary>Emits one rounded-rect shape as an inflated quad.</summary>
+    public void Emit(in QuadShape shape, in PaintStep step)
+    {
+        var (ax, ay) = step.World.AxisMagnitudes();
+        float marginX = Margin(shape.Mode, shape.Sigma, ax);
+        float marginY = Margin(shape.Mode, shape.Sigma, ay);
+        // Only the edges of the shape fade out. Where a tile ends inside it, one pixel more would show the tile's last texel again.
+        var (cx, cy, hx, hy) = ShapeBox(shape);
+        float left = shape.X - (shape.X <= cx - hx ? marginX : 0f);
+        float top = shape.Y - (shape.Y <= cy - hy ? marginY : 0f);
+        float right = shape.X + shape.W + (shape.X + shape.W >= cx + hx ? marginX : 0f);
+        float bottom = shape.Y + shape.H + (shape.Y + shape.H >= cy + hy ? marginY : 0f);
+        polygon.Clear();
+        AddDevicePoint(left, top, step.World);
+        AddDevicePoint(right, top, step.World);
+        AddDevicePoint(right, bottom, step.World);
+        AddDevicePoint(left, bottom, step.World);
+        EmitPolygonInternal(shape, step);
+    }
+
+    /// <summary>Emits a polygon (border sides) in the shape's mode, without rect inflation.</summary>
+    public void EmitPolygon(ReadOnlySpan<Vector2> localPoints, in QuadShape shape, in PaintStep step)
+    {
+        polygon.Clear();
+        for (int i = 0; i < localPoints.Length; i++)
+        {
+            AddDevicePoint(localPoints[i].X, localPoints[i].Y, step.World);
+        }
+        EmitPolygonInternal(shape, step);
+    }
+
+    /// <summary>Inflation in local units so the one-px edge ramp is not clipped.</summary>
+    private float Margin(PaintMode mode, float sigma, float axisMagnitude)
+    {
+        if (mode == PaintMode.Glyph) return 0f;
+        float deviceMargin = mode is PaintMode.OuterShadow or PaintMode.InsetShadow
+            ? 3f * Math.Max(sigma, 0f) * scale + 1f
+            : 1f;
+        float margin = scale > 0f && axisMagnitude > 0f
+            ? deviceMargin / (scale * axisMagnitude)
+            : deviceMargin / Math.Max(scale, 1e-6f);
+        return float.IsFinite(margin) && margin > 0f ? margin : 0f;
+    }
+
+    /// <summary>Maps a local point to device px into the scratch polygon.</summary>
+    private void AddDevicePoint(float localX, float localY, Affine2D world)
+    {
+        var (dx, dy) = world.TransformPoint(localX, localY);
+        polygon.Add(new Vector2(dx * scale, dy * scale));
+    }
+
+    /// <summary>Cuts outer clips, then fans the polygon into vertices.</summary>
+    private void EmitPolygonInternal(in QuadShape shape, in PaintStep step)
+    {
+        var (cx, cy, hx, hy) = ShapeBox(shape);
+        var radii = BoxGeometry.ScaleRadii(shape.Radii, 2f * hx, 2f * hy);
+        int innermost = step.Clip;
+        var polygon = CutOuterClips(this.polygon, innermost);
+        if (polygon.Count < 3) return;
+        WriteFan(polygon, shape, step, cx, cy, hx, hy, radii, innermost);
+    }
+
+    /// <summary>Cuts every clip except the innermost (which the shader applies with its radii).</summary>
+    private List<Vector2> CutOuterClips(List<Vector2> polygon, int clip)
+    {
+        if (clip < 0 || sequence.Clips.Count == 0) return polygon;
+        var result = polygon;
+        // The innermost clip stays in the shader; every outer clip cuts the polygon on the CPU.
+        for (int node = sequence.Clips[clip].Parent; node >= 0; node = sequence.Clips[node].Parent)
+        {
+            var clipNode = sequence.Clips[node];
+            result = clipper.Clip(result, clipNode.Rect, clipNode.Inverse, scale);
+            if (result.Count == 0) return result;
+        }
+        return result;
+    }
+
+    /// <summary>Center/half-size of the shading box (explicit, or the shape rect).</summary>
+    private (float Cx, float Cy, float Hx, float Hy) ShapeBox(in QuadShape shape)
+    {
+        float cx = shape.BoxHx > 0f ? shape.BoxCx : shape.X + shape.W * 0.5f;
+        float cy = shape.BoxHy > 0f ? shape.BoxCy : shape.Y + shape.H * 0.5f;
+        float hx = shape.BoxHx > 0f ? shape.BoxHx : shape.W * 0.5f;
+        float hy = shape.BoxHy > 0f ? shape.BoxHy : shape.H * 0.5f;
+        return (cx, cy, hx, hy);
+    }
+
+    private void WriteFan(List<Vector2> polygon, in QuadShape shape, in PaintStep step,
+        float cx, float cy, float hx, float hy, Corners<float> radii, int innermost)
+    {
+        var world = step.World;
+        var (ax, ay) = world.AxisMagnitudes();
+        var inverseWorld = world.Invert();
+        var clipRadii = new Corners<float>(0f);
+        float clipCenterX = 0f, clipCenterY = 0f, clipHalfX = 1e6f, clipHalfY = 1e6f;
+        float cax = 1f, cay = 1f;
+        ClipNode innerNode = default;
+        bool hasClip = innermost >= 0 && innermost < sequence.Clips.Count;
+        if (hasClip)
+        {
+            innerNode = sequence.Clips[innermost];
+            clipRadii = innerNode.Rect.Radii;
+            clipCenterX = innerNode.Rect.X + innerNode.Rect.W * 0.5f;
+            clipCenterY = innerNode.Rect.Y + innerNode.Rect.H * 0.5f;
+            clipHalfX = innerNode.Rect.W * 0.5f * scale;
+            clipHalfY = innerNode.Rect.H * 0.5f * scale;
+            (cax, cay) = innerNode.Rect.Matrix.AxisMagnitudes();
+        }
+        if (shape.Texture.Kind != TextureKind.None) output.UseTexture(shape.Texture);
+        verts.Clear();
+        for (int i = 0; i < polygon.Count; i++)
+        {
+            var p = polygon[i];
+            var (lx, ly) = inverseWorld.TransformPoint(p.X / scale, p.Y / scale);
+            float clipX = 0f, clipY = 0f;
+            if (hasClip)
+            {
+                var (clx, cly) = innerNode.Inverse.TransformPoint(p.X / scale, p.Y / scale);
+                clipX = (clx - clipCenterX) * scale;
+                clipY = (cly - clipCenterY) * scale;
+            }
+            var v = new PaintVertex
+            {
+                X = p.X, Y = p.Y,
+                R = shape.Color.R, G = shape.Color.G, B = shape.Color.B, A = shape.Color.A,
+                LX = (lx - cx) * scale, LY = (ly - cy) * scale, HX = hx * scale, HY = hy * scale,
+                U = UAt(shape, lx), V = VAt(shape, ly), Mode = (float)shape.Mode, Blur = shape.Sigma * scale,
+                RTL = radii.TopLeft * scale, RTR = radii.TopRight * scale,
+                RBR = radii.BottomRight * scale, RBL = radii.BottomLeft * scale,
+                BT = shape.Inner.Top * scale, BR = shape.Inner.Right * scale,
+                BB = shape.Inner.Bottom * scale, BL = shape.Inner.Left * scale,
+                CX = clipX, CY = clipY, CHX = clipHalfX, CHY = clipHalfY,
+                AX = ax, AY = ay, CAX = cax, CAY = cay,
+                CRTL = clipRadii.TopLeft * scale, CRTR = clipRadii.TopRight * scale,
+                CRBR = clipRadii.BottomRight * scale, CRBL = clipRadii.BottomLeft * scale,
+            };
+            Sanitize(ref v);
+            verts.Add(output.AddVertex(v));
+        }
+        for (int i = 1; i + 1 < verts.Count; i++)
+        {
+            output.AddTriangle(verts[0], verts[i], verts[i + 1]);
+        }
+    }
+
+    /// <summary>Texture u at a local x within the shape rect.</summary>
+    private float UAt(in QuadShape shape, float localX) =>
+        shape.U0 + (localX - shape.X) / (shape.W > 0f ? shape.W : 1f) * (shape.U1 - shape.U0);
+
+    /// <summary>Texture v at a local y.</summary>
+    private float VAt(in QuadShape shape, float localY) =>
+        shape.V0 + (localY - shape.Y) / (shape.H > 0f ? shape.H : 1f) * (shape.V1 - shape.V0);
+
+    /// <summary>Replaces non-finite vertex fields and clamps colours/radii so bad styles cannot poison the GPU.</summary>
+    private static void Sanitize(ref PaintVertex v)
+    {
+        v.X = Finite(v.X); v.Y = Finite(v.Y);
+        v.R = Finite01(v.R); v.G = Finite01(v.G); v.B = Finite01(v.B); v.A = Finite01(v.A);
+        v.LX = Finite(v.LX); v.LY = Finite(v.LY); v.HX = FiniteNonNeg(v.HX); v.HY = FiniteNonNeg(v.HY);
+        v.U = Finite(v.U); v.V = Finite(v.V); v.Mode = Finite(v.Mode); v.Blur = FiniteNonNeg(v.Blur);
+        v.RTL = FiniteNonNeg(v.RTL); v.RTR = FiniteNonNeg(v.RTR); v.RBR = FiniteNonNeg(v.RBR); v.RBL = FiniteNonNeg(v.RBL);
+        v.BT = Finite(v.BT); v.BR = Finite(v.BR); v.BB = Finite(v.BB); v.BL = Finite(v.BL);
+        v.CX = Finite(v.CX); v.CY = Finite(v.CY); v.CHX = Finite(v.CHX); v.CHY = Finite(v.CHY);
+        v.AX = Finite(v.AX); v.AY = Finite(v.AY); v.CAX = Finite(v.CAX); v.CAY = Finite(v.CAY);
+        v.CRTL = FiniteNonNeg(v.CRTL); v.CRTR = FiniteNonNeg(v.CRTR); v.CRBR = FiniteNonNeg(v.CRBR); v.CRBL = FiniteNonNeg(v.CRBL);
+        if (v.AX <= 0f) v.AX = 1f;
+        if (v.AY <= 0f) v.AY = 1f;
+        if (v.CAX <= 0f) v.CAX = 1f;
+        if (v.CAY <= 0f) v.CAY = 1f;
+    }
+
+    private static float Finite(float v) => float.IsFinite(v) ? v : 0f;
+
+    /// <summary>Finite, or 0 when negative/absent.</summary>
+    private static float FiniteNonNeg(float v)
+    {
+        if (!float.IsFinite(v)) return 0f;
+        return v < 0f ? 0f : v;
+    }
+
+    /// <summary>Finite colour channel clamped to 0..1.</summary>
+    private static float Finite01(float v)
+    {
+        if (!float.IsFinite(v)) return 0f;
+        return Math.Clamp(v, 0f, 1f);
+    }
+}

@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>cascade: :not excludes matching elements from a rule</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.item{width:80px;height:31px}
+.item:not(.skip){width:173px}
+</style></head><body>
+<div id="a" class="item"></div><div id="b" class="item skip"></div><div id="c" class="item"></div>
+</body></html>

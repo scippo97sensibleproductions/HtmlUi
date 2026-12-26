@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>overflow: scroll reserves scrollbars, auto only when content overflows</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+#a{width:161px;height:71px;overflow:scroll}
+#b{width:161px;height:57px;overflow:auto}
+.big{height:120px}
+</style></head><body>
+<div id="a"></div>
+<div id="b"><div id="inner" class="big"></div></div>
+</body></html>

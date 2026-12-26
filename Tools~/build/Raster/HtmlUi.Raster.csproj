@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>HtmlUi.Raster</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Css/HtmlUi.Css.csproj" />
+    <ProjectReference Include="../Paint/HtmlUi.Paint.csproj" />
+    <ProjectReference Include="../Text/HtmlUi.Text.csproj" />
+    <Compile Include="$(HtmlUiSource)/Raster/**/*.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1 @@
+{"name":"HtmlUi.Raster","rootNamespace":"HtmlUi.Raster","references":["HtmlUi.Css", "HtmlUi.Paint","HtmlUi.Text"],"includePlatforms":["Editor"],"excludePlatforms":[],"allowUnsafeCode":false,"overrideReferences":false,"precompiledReferences":[],"autoReferenced":true,"defineConstraints":[],"versionDefines":[],"noEngineReferences":true}

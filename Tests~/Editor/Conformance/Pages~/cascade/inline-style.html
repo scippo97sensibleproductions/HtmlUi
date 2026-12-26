@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>cascade: the style attribute beats stylesheet rules of any specificity</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+#a{width:211px;height:53px}
+.x{width:97px}
+</style></head><body>
+<div id="a" class="x" style="width:149px"></div>
+<div id="b" class="x" style="width:131px;height:37px"></div>
+</body></html>

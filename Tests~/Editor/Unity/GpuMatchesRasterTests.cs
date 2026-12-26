@@ -1,0 +1,128 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using HtmlUi.Css;
+using HtmlUi.Engine;
+using HtmlUi.Paint;
+using HtmlUi.Raster;
+using HtmlUi.Tests.Engine;
+using HtmlUi.Text;
+using HtmlUi.Unity;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace HtmlUi.Tests.Unity;
+
+/// <summary>The shader has to draw the same picture as the C# renderer, which all other picture tests use.</summary>
+public sealed class GpuMatchesRasterTests
+{
+    private const int Size = 256;
+    private const string Head = "<!doctype html><title>t</title><meta name=\"viewport\" content=\"width=256, height=256\"><style>body { margin: 0; background: #203040; } div, img { position: absolute; left: 40px; top: 40px; width: 160px; height: 120px; }</style>";
+
+    /// <summary>Same picture.</summary>
+    [TestCase("<div style=\"background: #e06020\"></div>")]
+    [TestCase("<div style=\"background: rgba(200, 100, 50, .5); border-radius: 40px 0 20px 5px\"></div>")]
+    [TestCase("<div style=\"border: 6px solid #fc0; border-left-width: 20px; border-radius: 30px\"></div>")]
+    [TestCase("<div style=\"background: linear-gradient(30deg, #f00, #00f)\"></div>")]
+    [TestCase("<div style=\"background: linear-gradient(45deg, #fff 50%, #000 50%) 0 0 / 16px 16px\"></div>")]
+    [TestCase("<div style=\"box-shadow: 8px 10px 12px 4px #000; border-radius: 20px\"></div>")]
+    [TestCase("<div style=\"box-shadow: inset 8px 10px 12px 6px #f0f; border-radius: 20px; background: #888\"></div>")]
+    [TestCase("<div style=\"transform: rotate(20deg) skew(10deg); background: #0c8\"></div>")]
+    [TestCase("<div style=\"overflow: hidden; border-radius: 30px\"><div style=\"background: #0c8\"></div></div>")]
+    [TestCase("<div style=\"font-size: 40px; color: #fff\">Text gj</div>")]
+    [TestCase("<img src=\"runtime:picture\" style=\"image-rendering: pixelated\">")]
+    [TestCase("<div style=\"background: #e06020 url(missing.png)\"></div>")]
+    public void SamePicture(string body)
+    {
+        var picture = new Texture2D(4, 4, TextureFormat.RGBA32, false, true);
+        var runtime = new RuntimeTextures();
+        var loader = new MemoryLoader().Add("t.html", Head + body);
+        HtmlUiRenderer renderer = null;
+        Material material = null;
+        using var textures = new HtmlUiTextures(loader, static _ => { }, runtime);
+        try
+        {
+            var pixels = new Color32[16];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32((byte)(i * 16), (byte)(255 - i * 16), (byte)(i % 4 * 80), 255);
+            picture.SetPixels32(pixels);
+            picture.Apply();
+            runtime.Register("picture", picture, everyFrame: false);
+
+            var page = UiPage.Load("t.html", loader, textures);
+            page.SetViewport(Size, Size);
+            page.Update(0);
+
+            material = new Material(Resources.Load<Shader>("HtmlUi/HtmlUi"));
+            renderer = new HtmlUiRenderer(material);
+            renderer.EnsureTarget(Size, Size);
+            renderer.Render(page, textures);
+
+            var expected = new RasterImage(Size, Size);
+            new SoftwareRasterizer().Render(page.DisplayList, new SoftwareTextures(page, pixels), expected, Color4.Black);
+            Assert.Less(Difference(ReadBack(renderer.Target), expected), 1.0, "mean difference of a channel, of 255");
+        }
+        finally
+        {
+            renderer?.Dispose();
+            UnityObjects.Release(material);
+            UnityObjects.Release(picture);
+        }
+    }
+
+    /// <summary>Rows start at the bottom, see Texture2D.GetPixels32.html.</summary>
+    private static Color32[] ReadBack(RenderTexture target)
+    {
+        var copy = new Texture2D(Size, Size, TextureFormat.RGBA32, false, true);
+        var before = RenderTexture.active;
+        try
+        {
+            RenderTexture.active = target;
+            copy.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
+            return copy.GetPixels32();
+        }
+        finally
+        {
+            RenderTexture.active = before;
+            UnityObjects.Release(copy);
+        }
+    }
+
+    /// <summary>Difference.</summary>
+    private static double Difference(IReadOnlyList<Color32> actual, RasterImage expected)
+    {
+        double sum = 0;
+        for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                var a = actual[(Size - 1 - y) * Size + x];
+                var b = expected.GetPixel(x, y);
+                sum += Math.Abs(a.r - b.R) + Math.Abs(a.g - b.G) + Math.Abs(a.b - b.B);
+            }
+        return sum / (Size * Size * 3);
+    }
+
+    /// <summary>The same sources for the C# renderer, whose rows start at the top.</summary>
+    private sealed class SoftwareTextures(UiPage page, Color32[] picture) : IRasterTextures
+    {
+        /// <summary>Try get.</summary>
+        public bool TryGet(in TextureRef reference, out RasterTexture texture)
+        {
+            texture = default;
+            if (reference.Kind == TextureKind.GlyphPage) texture = RasterTexture.Single(page.Atlas.Pages[reference.Id].Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
+            if (reference.Kind == TextureKind.Baked && page.Baked.Get(reference.Id) is { } baked)
+                texture = RasterTexture.Rgba(baked.Rgba, baked.Width, baked.Height, reference.Repeat);
+            if (reference.Kind == TextureKind.Image && reference.Url == "runtime:picture")
+            {
+                var rows = new byte[64];
+                for (int i = 0; i < 16; i++)
+                {
+                    var from = picture[(3 - i / 4) * 4 + i % 4];
+                    (rows[i * 4], rows[i * 4 + 1], rows[i * 4 + 2], rows[i * 4 + 3]) = (from.r, from.g, from.b, from.a);
+                }
+                texture = RasterTexture.Rgba(rows, 4, 4, reference.Repeat, reference.Pixelated);
+            }
+            return texture.IsValid;
+        }
+    }
+}
+#endif

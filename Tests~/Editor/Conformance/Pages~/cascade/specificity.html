@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>cascade: id beats class beats type, later rule wins equal specificity</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+div{width:89px;height:29px}
+.x{width:111px}
+#a{width:137px}
+.x{width:163px}
+#b{height:41px}
+</style></head><body>
+<div id="a" class="x"></div><div id="b" class="x"></div>
+</body></html>

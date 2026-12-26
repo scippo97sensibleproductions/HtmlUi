@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>block: percent margins and padding resolve against containing block width</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.wrap{width:307px}
+#a{margin-left:10%;padding-left:5%;height:43px}
+#b{margin-top:7%;height:31px}
+</style></head><body>
+<div class="wrap"><div id="a"></div><div id="b"></div></div>
+</body></html>

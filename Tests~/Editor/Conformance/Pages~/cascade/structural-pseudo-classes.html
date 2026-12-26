@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>cascade: first-child, last-child, only-child and empty structural rules</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.it{width:80px;height:25px}
+.it:first-child{width:131px}
+.it:last-child{width:163px}
+.it:only-child{height:57px}
+.it:empty{height:43px}
+</style></head><body>
+<div><div id="a" class="it"></div><div id="b" class="it">x</div><div id="c" class="it"></div></div>
+<div><div id="only" class="it"></div></div>
+</body></html>

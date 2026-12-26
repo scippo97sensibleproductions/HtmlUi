@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>cascade: inherited properties flow down, non-inherited ones do not</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.outer{color:#f00;font-size:27px;margin-left:41px;width:230px}
+#a{font-size:inherit}
+#b{width:inherit;height:31px}
+</style></head><body>
+<div class="outer"><div id="a">Aa</div><div id="b"></div></div>
+</body></html>

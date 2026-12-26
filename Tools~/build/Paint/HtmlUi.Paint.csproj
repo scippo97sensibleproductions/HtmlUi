@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>HtmlUi.Paint</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
+    <ProjectReference Include="../Css/HtmlUi.Css.csproj" />
+    <ProjectReference Include="../Text/HtmlUi.Text.csproj" />
+    <ProjectReference Include="../Layout/HtmlUi.Layout.csproj" />
+    <Compile Include="$(HtmlUiSource)/Paint/**/*.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,215 @@
+#nullable enable
+using System;
+using HtmlUi.Css;
+using HtmlUi.Dom;
+using HtmlUi.Layout;
+using HtmlUi.Paint;
+using HtmlUi.Text;
+
+namespace HtmlUi.Engine;
+
+/// <summary>One loaded page: its document, what it looks like and how it reacts to input. Positions are in device px.</summary>
+public sealed class UiPage
+{
+    /// <summary>Loads a page with its stylesheets and fonts through the loader. Without fonts, those of the computer are used.</summary>
+    public static UiPage Load(string path, IResourceLoader loader, IImageMetrics images, ILocalFonts? fonts = null)
+    {
+        var loaded = new PageLoader(loader).Load(path);
+        var diagnostics = loaded.Document.Diagnostics;
+        ReferenceChecks.Report(loaded.Document, path);
+        string ResolveUrl(string reference) => PageAddress.Resolve(loader, path, reference);
+
+        var styles = new StyleEngine(diagnostics) { ResolveUrl = ResolveUrl };
+        foreach (var sheet in loaded.Stylesheets) styles.AddStylesheet(sheet);
+        var library = new FontLoader(loader, fonts ?? SystemFonts.Shared, diagnostics).Load(loaded.Stylesheets);
+        return new UiPage(loaded.Document, new FramePipeline(loaded.Document, styles, library, images, ResolveUrl));
+    }
+
+    /// <summary>Ends pages whose listeners change something every time.</summary>
+    private const int MaxPasses = 3;
+
+    private readonly FramePipeline frame;
+    private readonly PageInput input;
+    private double? lastUpdate;
+    private bool redrawPending;
+    private bool inputPending;
+    private bool isEndlessChangeReported;
+
+    /// <summary>Creates a page from a loaded document and its pipeline (see <see cref="Load"/>).</summary>
+    private UiPage(Document document, FramePipeline frame)
+    {
+        Document = document;
+        this.frame = frame;
+        input = new PageInput(document, () => frame.Order);
+    }
+
+    /// <summary>The page document.</summary>
+    public Document Document { get; }
+
+    /// <summary>Diagnostics of this page (parse, load and runtime problems).</summary>
+    public DiagnosticBag Diagnostics => Document.Diagnostics;
+
+    /// <summary>Current display list (device px).</summary>
+    public DisplayList DisplayList => frame.DisplayList;
+
+    /// <summary>Glyph atlas used by the page.</summary>
+    public GlyphAtlas Atlas => frame.Atlas;
+
+    /// <summary>Baked texture cache.</summary>
+    public BakedTextureCache Baked => frame.Baked;
+
+    /// <summary>Root of the laid out boxes, null before the first update.</summary>
+    public LayoutBox? RootBox => frame.RootBox;
+
+    /// <summary>Device px per CSS px.</summary>
+    public float Scale => frame.Scale;
+
+    /// <summary>The element with the keyboard or gamepad focus, or null.</summary>
+    public Element? FocusedElement => input.Focused;
+
+    /// <summary>The open dialog that keeps all input to itself, or null.</summary>
+    public Element? ModalRoot => input.Modal;
+
+    /// <summary>The cursor property of what is under the pointer, such as "pointer"; null for the normal shape.</summary>
+    public string? Cursor => input.Hovered is { } hovered ? ElementStyles.Find(hovered)?.Main?.Cursor : null;
+
+    /// <summary>True for players who asked for less motion; @media (prefers-reduced-motion: reduce) follows it.</summary>
+    public bool ReducedMotion { get => frame.ReducedMotion; set => frame.ReducedMotion = value; }
+
+    /// <summary>Raised when the focus moves, with null when nothing has it any more.</summary>
+    public event Action<Element?> FocusChanged
+    {
+        add => input.FocusChanged += value;
+        remove => input.FocusChanged -= value;
+    }
+
+    /// <summary>Raised when the pointer comes over another control that can be used, with null when it is over none.</summary>
+    public event Action<Element?> HoverChanged
+    {
+        add => input.HoverChanged += value;
+        remove => input.HoverChanged -= value;
+    }
+
+    /// <summary>Raised when a control was clicked or submitted and no listener prevented it.</summary>
+    public event Action<Element> Activated
+    {
+        add => input.Activated += value;
+        remove => input.Activated -= value;
+    }
+
+    /// <summary>Sets the device size; scale and layout viewport follow the meta viewport rule.</summary>
+    public void SetViewport(int deviceWidth, int deviceHeight) => frame.SetViewport(deviceWidth, deviceHeight);
+
+    /// <summary>
+    /// Computes styles and layout for the first time, so that code can measure and focus elements. Events such as the
+    /// one of autofocus wait for the first Update, when listeners are connected.
+    /// </summary>
+    public void Prepare(double timeSeconds)
+    {
+        lastUpdate = timeSeconds;
+        redrawPending = inputPending = true;
+        frame.Update(timeSeconds);
+    }
+
+    /// <summary>Redoes whatever changed since the last call; returns true when a redraw is needed.</summary>
+    public bool Update(double timeSeconds)
+    {
+        lastUpdate = timeSeconds;
+        bool redraw = Refresh(timeSeconds) || redrawPending;
+        redrawPending = false;
+        return redraw;
+    }
+
+    /// <summary>Runs the pipeline once, then re-runs focus/hover follow-ups while listeners change the page.</summary>
+    private bool Refresh(double timeSeconds)
+    {
+        bool documentChanged = Document.Dirty != DirtyFlags.None || inputPending;
+        inputPending = false;
+        bool changed = frame.Update(timeSeconds);
+        input.Field?.Update(timeSeconds);
+        if (!changed && !documentChanged && Document.Dirty == DirtyFlags.None) return false;
+        if (documentChanged) input.Refresh();
+        else input.RefreshHover();
+        // Focus and hover that follow a change belong to the same frame, also when their listeners change the page again.
+        for (int pass = 0; pass < MaxPasses && Document.Dirty != DirtyFlags.None; pass++)
+        {
+            frame.Update(timeSeconds);
+            input.Refresh();
+        }
+        if (Document.Dirty != DirtyFlags.None)
+        {
+            frame.Update(timeSeconds);
+            inputPending = true; // The next update brings focus and hover in line.
+            ReportEndlessChange();
+        }
+        return true;
+    }
+
+    /// <summary>HTML010 once when listeners keep changing the page every pass.</summary>
+    private void ReportEndlessChange()
+    {
+        if (isEndlessChangeReported) return;
+        isEndlessChangeReported = true;
+        Diagnostics.Warn("HTML010", "a listener for focus or hover changes the page every time it runs, so the page never comes to rest",
+            "change something only when it is different from before", "", 0, 0);
+    }
+
+    public void PointerMove(float x, float y) => input.PointerMove(ToCss(x), ToCss(y));
+
+    /// <summary>Without a size there is no scale yet.</summary>
+    private float ToCss(float devicePx) => Scale > 0f ? devicePx / Scale : devicePx;
+
+    /// <summary>True while a slider, a scrollbar or a selection follows the pointer. Keep sending its moves then, also from outside the page.</summary>
+    public bool IsDragging => input.IsDragging;
+
+    /// <summary>Presses a button at the pointer: 0 is the primary, 1 the secondary, 2 the middle one.</summary>
+    public void PointerDown(int button) => input.PointerDown(button);
+
+    /// <summary>Releases a button; a control pressed and released by the primary button is clicked.</summary>
+    public void PointerUp(int button) => input.PointerUp(button);
+
+    /// <summary>The pointer left the page: nothing is hovered or pressed any more.</summary>
+    public void PointerLeave() => input.PointerLeave();
+
+    /// <summary>Scrolls what is under the pointer.</summary>
+    public void Wheel(float dx, float dy) => input.Wheel(ToCss(dx), ToCss(dy));
+
+    /// <summary>Moves the focus; false when there is nothing in that direction.</summary>
+    public bool Navigate(NavDirection direction) => input.Navigate(direction);
+
+    /// <summary>What the Tab key does: focuses the next control in the order of the page, or the previous one.</summary>
+    public bool MoveFocus(bool backwards = false) => input.MoveFocus(backwards);
+
+    /// <summary>Clicks the focused control; false when nothing has the focus.</summary>
+    public bool Submit() => input.Submit();
+
+    /// <summary>The back key; false when the page has no use for it.</summary>
+    public bool Cancel() => input.Cancel();
+
+    /// <summary>The text field that is being edited, or null. While there is one, letters and arrow keys belong to it.</summary>
+    public Element? EditedField => input.Field?.Element;
+
+    /// <summary>Writes text into the edited field, from the keyboard or the clipboard.</summary>
+    public void TypeText(string text) => input.Field?.Type(text);
+
+    /// <summary>Moves the caret or deletes in the edited field; select extends the selection, word goes word by word.</summary>
+    public void PressEditKey(EditKey key, bool select = false, bool word = false) => input.Field?.Press(key, select, word);
+
+    /// <summary>The selected text of the edited field; empty without one and for passwords.</summary>
+    public string SelectedText => input.Field?.SelectedText ?? "";
+
+    /// <summary>The topmost element at a point that may receive input, or null.</summary>
+    public Element? HitTest(float x, float y) => input.HitTest(ToCss(x), ToCss(y))?.Element;
+
+    /// <summary>
+    /// Moves the focus; false when the element cannot have it. An element that was shown a moment ago can be focused at once.
+    /// </summary>
+    public bool Focus(Element element, bool visible = true)
+    {
+        if (lastUpdate is { } time && Document.Dirty != DirtyFlags.None) redrawPending |= Refresh(time);
+        return input.Focus(element, visible);
+    }
+
+    /// <summary>Takes the focus away.</summary>
+    public void Blur() => input.Blur();
+}

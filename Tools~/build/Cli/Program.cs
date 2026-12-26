@@ -1,0 +1,48 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+
+namespace HtmlUi.Cli;
+
+/// <summary>Entry point of the htmlui command-line tool.</summary>
+internal static class Program
+{
+    /// <summary>Resolves a page argument against the current folder and the root folder.</summary>
+    internal static string PageRelativePath(string cwd, string pageArg, string rootArg, out string rootFull)
+    {
+        rootFull = !string.IsNullOrEmpty(rootArg)
+            ? Path.GetFullPath(rootArg, cwd)
+            : Path.GetFullPath(Path.GetDirectoryName(Path.GetFullPath(pageArg, cwd)) ?? cwd);
+        string pagePath = Path.IsPathRooted(pageArg)
+            ? Path.GetFullPath(pageArg)
+            : Path.GetFullPath(Path.Combine(cwd, pageArg));
+        if (!IsUnderRoot(rootFull, pagePath) && !string.IsNullOrEmpty(rootArg))
+        {
+            string underRoot = Path.GetFullPath(Path.Combine(rootFull, pageArg));
+            if (IsUnderRoot(rootFull, underRoot)) pagePath = underRoot;
+        }
+        return Path.GetRelativePath(rootFull, pagePath).Replace('\\', '/');
+    }
+
+    /// <summary>Checks whether a full path stays at or below the root folder.</summary>
+    internal static bool IsUnderRoot(string rootFull, string candidate)
+    {
+        string root = rootFull.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return candidate.Equals(root, StringComparison.OrdinalIgnoreCase)
+            || candidate.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Prints usage on a bad command line, otherwise dispatches to the requested command.</summary>
+    public static async Task<int> Main(string[] args)
+    {
+        if (!CommandLine.TryParse(args, out var line))
+        {
+            Console.Error.WriteLine(CommandLine.UsageText);
+            return CommandLine.UsageExitCode;
+        }
+        if (line.Command == "render") return await new RenderCommand().RunAsync(line);
+        if (line.Command == "texts") return new TextsCommand().Run(line);
+        if (line.Command == "reference") return new ReferenceCommand().Run(line);
+        return new CheckCommand().Run(line);
+    }
+}

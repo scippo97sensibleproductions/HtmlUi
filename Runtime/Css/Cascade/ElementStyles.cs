@@ -1,0 +1,42 @@
+#nullable enable
+using HtmlUi.Dom;
+
+namespace HtmlUi.Css;
+
+/// <summary>
+/// The computed styles of an element. A style object stays the same
+/// for as long as the element has one, only its values change, so boxes that refer to it are always up to date.
+/// </summary>
+public sealed class ElementStyles
+{
+    /// <summary>Where styles live on elements; the key is private so only this layer reads them.</summary>
+    private static readonly ElementData<ElementStyles> Data = new();
+
+    /// <summary>The element's own style, or null before the first compute or after removal.</summary>
+    public ComputedStyle? Main { get; internal set; }
+
+    /// <summary>Style of ::before, or null when there is none.</summary>
+    public ComputedStyle? Before { get; internal set; }
+
+    /// <summary>Style of ::after, or null when there is none.</summary>
+    public ComputedStyle? After { get; internal set; }
+
+    /// <summary>False inside display: none, where nothing plays.</summary>
+    public bool IsRendered { get; internal set; }
+
+    /// <summary>Remembers what the main style was computed from, so unchanged styles are not redone.</summary>
+    internal StyleSlot MainSlot { get; } = new();
+
+    /// <summary>Same for ::before.</summary>
+    internal StyleSlot BeforeSlot { get; } = new();
+
+    /// <summary>Same for ::after.</summary>
+    internal StyleSlot AfterSlot { get; } = new();
+
+    /// <summary>The styles of an element, or null when none were computed yet.</summary>
+    public static ElementStyles? Find(Element element) => Data[element];
+
+    /// <summary>Returns the styles computed for an element, creating empty ones on first use.</summary>
+    public static ElementStyles Of(Element element)
+        => Data[element] ??= new ElementStyles();
+}

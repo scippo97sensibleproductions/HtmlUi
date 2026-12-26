@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>inline: white-space normal collapses, nowrap overflows, pre keeps spaces and newlines</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.wrap{width:149px}
+.normal{white-space:normal}
+.nowrap{white-space:nowrap}
+.pre{white-space:pre}
+</style></head><body>
+<div class="wrap">
+<div id="n" class="normal" data-lines>aa   bb
+cc dd</div>
+<div id="w" class="nowrap" data-lines>aa   bb cc dd ee ff gg</div>
+<div id="p" class="pre" data-lines>aa   bb
+cc dd</div>
+</div>
+</body></html>

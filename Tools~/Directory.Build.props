@@ -1,0 +1,21 @@
+<Project>
+  <!-- Unity 7 compiles .NET 10 and C# 14 natively; these projects build the same sources without the Editor. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <!-- Unity assembly definitions do not see references of references; build under the same rule. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NETSDK1057</NoWarn>
+    <!-- The rules in .editorconfig hold for every build; unused usings are only found together with the XML comments. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1574;CS1734</NoWarn>
+    <PackageRoot Condition="'$(PackageRoot)'==''">$(MSBuildThisFileDirectory)..</PackageRoot>
+    <HtmlUiSource>$(PackageRoot)/Runtime</HtmlUiSource>
+    <HtmlUiTests>$(PackageRoot)/Tests~/Editor</HtmlUiTests>
+    <!-- A value that may be missing says so in its type; forgetting the check stops the build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

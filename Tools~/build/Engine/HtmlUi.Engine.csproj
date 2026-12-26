@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>HtmlUi.Engine</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
+    <ProjectReference Include="../Css/HtmlUi.Css.csproj" />
+    <ProjectReference Include="../Text/HtmlUi.Text.csproj" />
+    <ProjectReference Include="../Layout/HtmlUi.Layout.csproj" />
+    <ProjectReference Include="../Paint/HtmlUi.Paint.csproj" />
+    <Compile Include="$(HtmlUiSource)/Engine/**/*.cs" />
+  </ItemGroup>
+</Project>

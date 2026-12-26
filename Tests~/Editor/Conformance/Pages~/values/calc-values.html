@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>values: calc mixes percent and px in widths and margins</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.wrap{width:331px}
+#a{width:calc(50% - 13px);height:43px}
+#b{width:calc(100px + 10%);height:37px;margin-left:calc(5% + 7px)}
+#c{width:calc(2 * 41px);height:calc(90px / 2)}
+</style></head><body>
+<div class="wrap"><div id="a"></div><div id="b"></div><div id="c"></div></div>
+</body></html>

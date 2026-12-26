@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: align-items stretch, center, flex-end, flex-start, baseline</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.row{display:flex;width:340px;height:97px;margin-bottom:7px}
+#a{align-self:auto}
+#b{align-self:center}
+#c{align-self:flex-end}
+#d{align-self:flex-start}
+#e{align-self:stretch}
+.f{width:60px}
+</style></head><body>
+<div class="row">
+<div id="a" class="f" style="height:41px"></div><div id="b" class="f" style="height:43px"></div>
+<div id="c" class="f" style="height:37px"></div><div id="d" class="f" style="height:53px"></div>
+<div id="e" class="f"></div>
+</div>
+<div class="row" style="align-items:center"><div id="row2a" class="f" style="height:29px"></div><div id="row2b" class="f" style="height:61px"></div></div>
+<div class="row" style="align-items:flex-end"><div id="row3a" class="f" style="height:31px"></div><div id="row3b" class="f" style="height:57px"></div></div>
+</body></html>

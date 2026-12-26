@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>values: percent padding on all sides resolves against containing block width</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.wrap{width:307px;height:191px}
+#a{box-sizing:border-box;width:200px;height:150px;padding:10%}
+#b{width:100px;height:60px;padding-top:20%;padding-left:5%}
+</style></head><body>
+<div class="wrap"><div id="a"><div id="inner" style="height:10px"></div></div><div id="b"></div></div>
+</body></html>

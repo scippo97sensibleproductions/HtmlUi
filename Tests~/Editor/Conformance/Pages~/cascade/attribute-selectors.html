@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>cascade: attribute selectors match presence, value and word lists</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.box{width:70px;height:27px}
+[data-w="137"]{width:137px}
+[data-kind~="wide"]{height:61px}
+[title]{margin-left:9px}
+</style></head><body>
+<div id="a" class="box"></div>
+<div id="b" class="box" data-w="137"></div>
+<div id="c" class="box" data-kind="wide tall"></div>
+<div id="d" class="box" title="t"></div>
+</body></html>

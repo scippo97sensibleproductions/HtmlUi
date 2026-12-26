@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>cascade: child, descendant and sibling combinators scope rules differently</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.box{width:80px;height:27px}
+.parent > .box{width:121px}
+.parent .deep{width:163px}
+.sib + .box{height:47px}
+.sib ~ .box{margin-left:13px}
+</style></head><body>
+<div class="parent">
+<div id="a" class="box"></div>
+<div id="mid"><div id="d" class="box deep"></div></div>
+<div id="s" class="sib box"></div>
+<div id="b" class="box"></div>
+</div>
+</body></html>

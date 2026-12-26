@@ -1,0 +1,40 @@
+#nullable enable
+using HtmlUi.Dom;
+using System.Linq;
+
+namespace HtmlUi.Engine;
+
+/// <summary>What pages can do on their own, without game code: open and close dialogs, and give the back key a button.</summary>
+internal static class ElementCommands
+{
+    /// <summary>The standard button attributes: commandfor names a dialog, command is show-modal or close.</summary>
+    public static void Run(Element button)
+    {
+        if (button.OwnerDocument.GetElementById(button.GetAttribute("commandfor") ?? "") is not { TagName: "dialog" } dialog) return;
+        switch (button.GetAttribute("command")?.Trim().ToLowerInvariant())
+        {
+            case "show-modal":
+                dialog.SetAttribute("open", "");
+                break;
+            case "close" or "request-close":
+                Close(dialog);
+                break;
+        }
+    }
+
+    /// <summary>Closes an open dialog and fires its (non-bubbling) close event.</summary>
+    public static void Close(Element dialog)
+    {
+        if (!dialog.HasAttribute("open")) return;
+        dialog.RemoveAttribute("open");
+        dialog.DispatchEvent(new UiEvent("close", bubbles: false));
+    }
+
+    /// <summary>What Enter in a text field clicks: the first button of its form that is not type="button". Null without a form.</summary>
+    public static Element? SubmitButtonOf(Element field)
+        => field.Closest(static e => e.TagName == "form") is { } form ? form.Subtree().FirstOrDefault(FormControls.IsSubmitButton) : null;
+
+    /// <summary>The element that data-cancel on a dialog or the body names; the back key clicks it.</summary>
+    public static Element? CancelButtonOf(Element scope)
+        => scope.GetAttribute("data-cancel") is { } id ? scope.OwnerDocument.GetElementById(id.Trim().TrimStart('#')) : null;
+}

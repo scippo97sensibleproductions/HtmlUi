@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: flex-shrink removes overflow proportionally to base size times shrink</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.row{display:flex;width:301px}
+#a{flex-basis:200px;flex-shrink:2;height:53px}
+#b{flex-basis:180px;flex-shrink:1;height:53px}
+</style></head><body>
+<div class="row"><div id="a"></div><div id="b"></div></div>
+</body></html>

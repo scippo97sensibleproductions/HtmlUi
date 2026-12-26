@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: fields and buttons stretch in a column, keep their width in a block</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+input,button{margin:0;color:#000;padding:0 7px;border:3px solid #000;box-sizing:border-box;height:31px;font-size:0}
+#column{display:flex;flex-direction:column;width:307px}
+#start{align-self:flex-start;width:83px}
+#row{display:flex;width:401px}
+#grow{flex:1;min-width:0}
+#half{width:50%}
+#block{width:307px}
+#button-block{display:block}
+#button-flex{display:flex}
+#button-block i,#button-flex i{display:block;width:41px;height:5px}
+#frame{position:relative;width:307px;height:67px}
+#absolute{position:absolute;left:11px;right:13px;top:5px}
+#absolute i{display:block;width:41px;height:5px}
+</style></head><body>
+<div id="column"><input id="field"><input id="slider" type="range"><button id="button"></button><input id="start"></div>
+<div id="row"><input id="grow"><input id="half"></div>
+<div id="block"><button id="button-block"><i id="i1"></i></button><button id="button-flex"><i id="i2"></i></button></div>
+<div id="frame"><button id="absolute"><i id="i3"></i></button></div>
+</body></html>

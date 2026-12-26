@@ -1,0 +1,53 @@
+#nullable enable
+using System;
+using HtmlUi.Dom;
+
+namespace HtmlUi.Engine;
+
+/// <summary>What a click, the submit key and the back key do, whichever device they come from.</summary>
+internal sealed class ClickActions(Document document, FocusController focus, Action<Element> focusLabelled)
+{
+    /// <summary>Raised when a control was clicked or submitted and no listener prevented it.</summary>
+    public event Action<Element>? Activated;
+
+    /// <summary>Clicks the focused control, or the button of its form while a text field is edited. False without a focus.</summary>
+    public bool Submit(bool isEditing)
+    {
+        if (focus.Focused is not { } focused) return false;
+        Click(isEditing && ElementCommands.SubmitButtonOf(focused) is { } button ? button : focused);
+        return true;
+    }
+
+    /// <summary>
+    /// The back key: a cancel event on the open dialog, else on the body. Unless prevented, it clicks the control that
+    /// data-cancel names, or closes the dialog.
+    /// </summary>
+    public bool Cancel()
+    {
+        var modal = focus.Modal;
+        if ((modal ?? document.Body) is not { } scope) return false;
+        if (!scope.DispatchEvent(new UiEvent("cancel"))) return true;
+        if (ElementCommands.CancelButtonOf(scope) is { } button) Click(button);
+        else if (modal != null) ElementCommands.Close(modal);
+        else return false;
+        return true;
+    }
+
+    /// <summary>A disabled control gets no click event, whichever key or button asks for it.</summary>
+    public void Click(Element target)
+    {
+        if (target.Closest(FocusRules.IsFocusTarget)?.HasAttribute("disabled") == true) return;
+        if (!target.DispatchEvent(new UiEvent("click"))) return;
+        if (target.Closest(FocusRules.IsFocusTarget) is not { } control)
+        {
+            if (target.Closest(static e => e.TagName == "label") is not { } label || FormInput.ControlOf(label) is not { } labelled) return;
+            focusLabelled(labelled);
+            if (!labelled.HasAttribute("disabled")) Click(labelled);
+            return;
+        }
+        if (control.HasAttribute("disabled")) return; // A listener may have disabled it.
+        FormInput.Click(control);
+        ElementCommands.Run(control);
+        Activated?.Invoke(control);
+    }
+}

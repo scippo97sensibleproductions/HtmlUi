@@ -1,0 +1,111 @@
+#nullable enable
+using System;
+using HtmlUi.Dom;
+using System.Collections.Immutable;
+
+namespace HtmlUi.Css;
+
+/// <summary>Masks, box shadows and how images fit their box.</summary>
+internal static class EffectProperties
+{
+    private static readonly Keywords<ObjectFit> Fits = new(
+        ("fill", ObjectFit.Fill), ("contain", ObjectFit.Contain), ("cover", ObjectFit.Cover), ("none", ObjectFit.None));
+
+    private static readonly ListComparer<MaskLayer> MasksComparer = new((a, b) => Equals(a.Image, b.Image));
+    private static readonly ListComparer<Shadow> ShadowsComparer = new(static (a, b) => a == b);
+
+    private static readonly LonghandHandler MaskImage = new Longhand<ImmutableArray<MaskLayer>>("mask-image",
+        s => s.Masks, (s, v) => s.Masks = v, TryParseMaskImages)
+    {
+        Comparer = MasksComparer,
+        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <gradient>",
+        Description = "One gradient that lets the background show where it is opaque and hides it where it is transparent. Pictures cannot be masks.", Example = "mask-image: linear-gradient(black, transparent)",
+    };
+
+    private static readonly LonghandHandler BoxShadow = new Longhand<ImmutableArray<Shadow>>("box-shadow",
+        s => s.BoxShadows, (s, v) => s.BoxShadows = v, TryParseBoxShadows)
+    {
+        Comparer = ShadowsComparer,
+        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <shadow>[, <shadow>]*", Mix = ShadowMix.Mix,
+        Description = "Soft shadows cast by the box border, drawn outside or inside the box.", Example = "box-shadow: 4px 8px 2px red",
+    };
+
+    private static readonly LonghandHandler ObjectFitHandler = new Longhand<ObjectFit>("object-fit",
+        s => s.ObjectFit, (s, v) => s.ObjectFit = v, Fits.TryParse)
+    {
+        Initial = "fill", Affects = DirtyFlags.Paint, Syntax = Fits.Syntax,
+        Description = "How an image is squeezed or cropped to fill its box.", Example = "object-fit: cover",
+    };
+
+    private static readonly LonghandHandler ImageRendering = new Longhand<bool>("image-rendering",
+        s => s.ImagePixelated, (s, v) => s.ImagePixelated = v, TryParseImageRendering)
+    {
+        Inherited = true,
+        Initial = "auto", Affects = DirtyFlags.Paint, Syntax = "auto | pixelated | crisp-edges",
+        Description = "Whether scaled images keep sharp square pixels or are smoothed.", Example = "image-rendering: pixelated",
+    };
+
+    /// <summary>Mask, box-shadow, object-fit, image-rendering and the mask shorthands (including -webkit-).</summary>
+    public static PropertyHandler[] All { get; } =
+    [
+        MaskImage, BoxShadow, ObjectFitHandler, ImageRendering,
+        new CustomShorthand("mask", TryApplyMask, MaskImage)
+        {
+            Syntax = "none | <gradient>",
+            Description = "The same as mask-image.",
+            Example = "mask: linear-gradient(black, transparent)",
+        },
+        new CustomShorthand("-webkit-mask-image", TryApplyMask, MaskImage)
+        {
+            Syntax = "none | <gradient>",
+            Description = "The same as mask-image.",
+            Example = "-webkit-mask-image: linear-gradient(black, transparent)",
+        },
+        new CustomShorthand("-webkit-mask", TryApplyMask, MaskImage)
+        {
+            Syntax = "none | <gradient>",
+            Description = "The same as mask-image.",
+            Example = "-webkit-mask: linear-gradient(black, transparent)",
+        },
+    ];
+
+    /// <summary><c>none</c> or exactly one gradient; pictures and several masks are refused (CSS014 territory).</summary>
+    private static bool TryParseMaskImages(string text, in ValueContext context, out ImmutableArray<MaskLayer> masks)
+    {
+        masks = [];
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (text.Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!BackgroundParser.TryParseImages(text, context, out ImmutableArray<CssImage?> images)) return false;
+        // Refused here, so that the author gets a message instead of a page without its mask.
+        if (images is not [GradientImage gradient]) return false;
+        masks = [new MaskLayer { Image = gradient }];
+        return true;
+    }
+
+    /// <summary>Comma list of box shadows (<c>none</c> gives an empty list).</summary>
+    private static bool TryParseBoxShadows(string text, in ValueContext context, out ImmutableArray<Shadow> shadows)
+    {
+        if (ShadowParser.TryParse(text, context, true, out shadows)) return true;
+        shadows = [];
+        return false;
+    }
+
+    /// <summary><c>auto</c> (smooth) or <c>pixelated</c>/<c>crisp-edges</c> (sharp square pixels).</summary>
+    private static bool TryParseImageRendering(string text, in ValueContext context, out bool pixelated)
+    {
+        string t = text.Trim();
+        if (t.Equals("auto", StringComparison.OrdinalIgnoreCase)) { pixelated = false; return true; }
+        if (t.Equals("pixelated", StringComparison.OrdinalIgnoreCase)
+            || t.Equals("crisp-edges", StringComparison.OrdinalIgnoreCase)) { pixelated = true; return true; }
+        pixelated = false;
+        return false;
+    }
+
+    /// <summary>Shared body of mask-image and its shorthands.</summary>
+    private static bool TryApplyMask(ComputedStyle target, string value, in ValueContext context)
+    {
+        if (!TryParseMaskImages(value, context, out ImmutableArray<MaskLayer> masks)) return false;
+        target.Masks = masks;
+        return true;
+    }
+}

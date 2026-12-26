@@ -1,0 +1,187 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using HtmlUi.Dom;
+
+namespace HtmlUi.Css;
+
+/// <summary>Keeps the computed styles of a document up to date and reports how much of the pipeline must rerun.</summary>
+public sealed class StyleEngine
+{
+    private readonly DeclarationCompiler compiler;
+    private readonly InlineStyles inlineStyles;
+    private readonly StyleResolver resolver;
+    private readonly List<Stylesheet> stylesheets = [];
+    /// <summary>Scratch list of matched blocks for the element being restyled.</summary>
+    private readonly List<MatchedBlock> blocks = [];
+
+    /// <summary>Scratch cascade reused element to element.</summary>
+    private readonly CascadedValues values = new();
+
+    /// <summary>Resolves @keyframes into tracks.</summary>
+    private readonly KeyframeResolver keyframes;
+
+    /// <summary>Advances running animations each frame.</summary>
+    private readonly StyleAnimator animator = new();
+
+    /// <summary>Current rule index; rebuilt when sheets or the media environment change.</summary>
+    private RuleIndex rules = new();
+
+    /// <summary>Compiled rules by identity, so a viewport change re-indexes without recompiling.</summary>
+    private readonly Dictionary<StyleRule, DeclarationBlock> compiled = new(ReferenceEqualityComparer.Instance);
+    private bool areRulesOld = true;
+    private bool areKeyframesOld = true;
+    private MediaEnvironment environment;
+
+    /// <summary>Creates an engine whose diagnostics go to <paramref name="diagnostics"/>.</summary>
+    public StyleEngine(DiagnosticBag diagnostics)
+    {
+        compiler = new DeclarationCompiler(diagnostics);
+        inlineStyles = new InlineStyles(compiler, diagnostics);
+        resolver = new StyleResolver(diagnostics);
+        keyframes = new KeyframeResolver(compiler, resolver, diagnostics);
+    }
+
+    /// <summary>True while styles change by time alone.</summary>
+    public bool HasRunningAnimations => animator.IsRunning;
+
+    /// <summary>Turns addresses in style attributes, which are relative to the page, into ones that are valid everywhere.</summary>
+    public Func<string, string>? ResolveUrl
+    {
+        get => inlineStyles.ResolveUrl;
+        set => inlineStyles.ResolveUrl = value;
+    }
+
+    /// <summary>What @media and the viewport units depend on.</summary>
+    public MediaEnvironment Environment
+    {
+        get => environment;
+        set
+        {
+            areRulesOld |= value != environment;
+            environment = value;
+        }
+    }
+
+    /// <summary>Sets the viewport size used by @media and viewport units.</summary>
+    public void SetViewport(float width, float height) => Environment = environment with { Width = width, Height = height };
+
+    /// <summary>Drops the stylesheets of the page; the default styles of HTML stay.</summary>
+    public void ClearStylesheets()
+    {
+        stylesheets.Clear();
+        compiled.Clear();
+        areRulesOld = areKeyframesOld = true;
+    }
+
+    /// <summary>Adds a stylesheet; it wins over the ones added before it.</summary>
+    public void AddStylesheet(Stylesheet stylesheet)
+    {
+        stylesheets.Add(stylesheet);
+        areRulesOld = areKeyframesOld = true;
+    }
+
+    /// <summary>Recomputes styles where needed and returns what the caller must redo.</summary>
+    public DirtyFlags Update(Document document, double timeSeconds)
+    {
+        var dirty = document.Dirty | animator.Tick(timeSeconds);
+        if (!areRulesOld && (dirty & (DirtyFlags.Style | DirtyFlags.Structure)) == 0) return dirty;
+        if (areRulesOld) rules = IndexRules();
+        areRulesOld = false;
+        resolver.ViewportWidth = environment.Width;
+        resolver.ViewportHeight = environment.Height;
+
+        var changes = dirty & ~DirtyFlags.Style;
+        var siblings = new SiblingIndex();
+        animator.Clear();
+        foreach (var element in document.Elements) changes |= Restyle(element, siblings, timeSeconds);
+        return changes;
+    }
+
+    /// <summary>Rebuilds the rule index from the user-agent sheet plus the page sheets, in order.</summary>
+    private RuleIndex IndexRules()
+    {
+        var index = new RuleIndex();
+        index.Add(UserAgentStylesheet.Sheet, true, environment, Compile);
+        foreach (var sheet in stylesheets) index.Add(sheet, false, environment, Compile);
+        if (areKeyframesOld) CompileKeyframes();
+        return index;
+    }
+
+    /// <summary>A new window size only chooses among the rules, so each of them is compiled once.</summary>
+    private DeclarationBlock Compile(StyleRule rule)
+    {
+        if (!compiled.TryGetValue(rule, out var block)) compiled.Add(rule, block = compiler.Compile(rule.Declarations));
+        return block;
+    }
+
+    /// <summary>Recompiles all @keyframes of the current sheets; later sheets replace same-named rules.</summary>
+    private void CompileKeyframes()
+    {
+        areKeyframesOld = false;
+        keyframes.Clear();
+        foreach (var sheet in stylesheets)
+            foreach (var rule in sheet.Keyframes.Values) keyframes.Add(rule);
+    }
+
+    /// <summary>Parents come first in document order, so the parent's style is already new.</summary>
+    private DirtyFlags Restyle(Element element, SiblingIndex siblings, double time)
+    {
+        var styles = ElementStyles.Of(element);
+        var parent = element.ParentElement is { } parentElement ? ElementStyles.Of(parentElement) : null;
+
+        var context = ContextBelow(parent?.MainSlot, parent is not { IsRendered: false }, inlineStyles.Of(element), FractionOf(element));
+        var changes = Restyle(element, PseudoElement.None, styles.MainSlot, context, siblings, time);
+        var main = styles.Main = styles.MainSlot.Style.Current!;
+        styles.IsRendered = context.IsParentRendered && main.Display != Display.None;
+        if (parent == null) resolver.RootFontSize = main.FontSize;
+
+        var pseudoContext = ContextBelow(styles.MainSlot, styles.IsRendered, null, null);
+        changes |= Restyle(element, PseudoElement.Before, styles.BeforeSlot, pseudoContext, siblings, time);
+        changes |= Restyle(element, PseudoElement.After, styles.AfterSlot, pseudoContext, siblings, time);
+        styles.Before = styles.BeforeSlot.Current;
+        styles.After = styles.AfterSlot.Current;
+        if (ChangesContent(changes)) element.MarkContentChanged();
+        return changes;
+    }
+
+    /// <summary>True for changes after which the element and what is around it need a new layout.</summary>
+    internal static bool ChangesContent(DirtyFlags changes) => (changes & (DirtyFlags.Layout | DirtyFlags.Structure)) != 0;
+
+    /// <summary>Sliders and progress bars give their position to CSS as --value, from 0 to 1.</summary>
+    private static double? FractionOf(Element element)
+        => FormControls.IsRange(element) || element.TagName == "progress" ? RangeValue.Of(element).Fraction : null;
+
+    /// <summary>The context a child (or pseudo-element) is styled under: parent slot, its version, and rendered state.</summary>
+    private StyleContext ContextBelow(StyleSlot? parent, bool isParentRendered, DeclarationBlock? styleAttribute, double? fraction)
+        => new(rules, styleAttribute, fraction, parent, parent?.Style.Version ?? 0, isParentRendered, resolver.RootFontSize);
+
+    /// <summary>Restyles one box (main or pseudo) when its <see cref="StyleSlot"/> says the inputs changed.</summary>
+    private DirtyFlags Restyle(Element element, PseudoElement pseudo, StyleSlot slot, in StyleContext context, SiblingIndex siblings, double time)
+    {
+        rules.Collect(element, pseudo, siblings, blocks);
+        var changes = DirtyFlags.None;
+        if (slot.TakeOver(blocks, context))
+        {
+            var parent = context.Parent?.Style.Current;
+            var style = Compute(pseudo, context, parent);
+            bool isRendered = context.IsParentRendered && style is { Display: not Display.None };
+            // Hardly any element has ::before or ::after, so nothing is kept for those that never did.
+            if (style == null && slot.Current == null) return changes;
+            changes = slot.Style.Restyle(style, isRendered, time, spec => keyframes.Resolve(spec, values, style!, parent));
+        }
+        if (slot.Current != null) animator.Track(element, slot.Style);
+        return changes;
+    }
+
+    /// <summary>The style from the collected blocks. A pseudo-element exists only when one of them gives it content.</summary>
+    private ComputedStyle? Compute(PseudoElement pseudo, in StyleContext context, ComputedStyle? parent)
+    {
+        if (pseudo != PseudoElement.None && blocks.Count == 0) return null;
+        values.Fill(blocks, context.StyleAttribute);
+        if (context.Fraction is { } fraction) values.Variables["--value"] = fraction.ToString("0.######", CultureInfo.InvariantCulture);
+        var style = resolver.Resolve(values.Winners, values.Variables, parent);
+        return pseudo == PseudoElement.None || style.Content != null ? style : null;
+    }
+}

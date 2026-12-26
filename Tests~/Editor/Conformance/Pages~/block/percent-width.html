@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>block: percent width resolves against containing block content width</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.outer{width:321px;padding-left:13px;padding-right:7px}
+#a{width:50%;height:37px}
+#b{width:33.3%;height:29px}
+</style></head><body>
+<div class="outer"><div id="a"></div><div id="b"></div></div>
+</body></html>

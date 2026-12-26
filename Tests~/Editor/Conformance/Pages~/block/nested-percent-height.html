@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>block: percent height resolves through definite ancestors, chains break at auto</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.gp{width:250px;height:300px}
+.mid{height:60%}
+#a{height:50%}
+.auto{width:250px}
+#b{height:50%}
+</style></head><body>
+<div class="gp"><div class="mid"><div id="a"></div></div></div>
+<div class="auto"><div id="b">x</div></div>
+</body></html>

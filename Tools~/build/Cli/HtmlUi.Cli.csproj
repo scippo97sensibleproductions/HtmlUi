@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>HtmlUi.Cli</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
+    <ProjectReference Include="../Css/HtmlUi.Css.csproj" />
+    <ProjectReference Include="../Text/HtmlUi.Text.csproj" />
+    <ProjectReference Include="../Layout/HtmlUi.Layout.csproj" />
+    <ProjectReference Include="../Paint/HtmlUi.Paint.csproj" />
+    <ProjectReference Include="../Engine/HtmlUi.Engine.csproj" />
+    <ProjectReference Include="../Raster/HtmlUi.Raster.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

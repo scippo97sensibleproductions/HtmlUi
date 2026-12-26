@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: column direction resolves percent item heights against container height</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.col{display:flex;flex-direction:column;width:180px;height:301px}
+#a{height:25%}
+#b{height:60px}
+#c{flex-grow:1}
+</style></head><body>
+<div class="col"><div id="a"></div><div id="b"></div><div id="c"></div></div>
+</body></html>

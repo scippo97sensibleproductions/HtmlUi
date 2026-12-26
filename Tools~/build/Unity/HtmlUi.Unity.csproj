@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>HtmlUi.Unity</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UnityManaged Condition="'$(UnityManaged)'==''">C:/Program Files/Unity/Hub/Editor/7000.0.0b2/Editor/Data/Managed/UnityEngine</UnityManaged>
+    <ScriptAssemblies Condition="'$(ScriptAssemblies)'==''">$(MSBuildThisFileDirectory)../../../../../Library/ScriptAssemblies</ScriptAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
+    <ProjectReference Include="../Css/HtmlUi.Css.csproj" />
+    <ProjectReference Include="../Text/HtmlUi.Text.csproj" />
+    <ProjectReference Include="../Layout/HtmlUi.Layout.csproj" />
+    <ProjectReference Include="../Paint/HtmlUi.Paint.csproj" />
+    <ProjectReference Include="../Engine/HtmlUi.Engine.csproj" />
+    <Compile Include="$(HtmlUiSource)/Unity/**/*.cs" />
+    <Reference Include="$(UnityManaged)/UnityEngine.CoreModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.IMGUIModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.UIModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.ImageConversionModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.InputModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.ScriptingModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.ManagedKernelModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(ScriptAssemblies)/Unity.InputSystem.dll"><Private>false</Private></Reference>
+    <Reference Include="$(ScriptAssemblies)/Unity.InputSystem.ForUI.dll"><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

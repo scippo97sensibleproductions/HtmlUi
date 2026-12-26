@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: auto margins absorb free space before justify-content applies</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.row{display:flex;width:401px;justify-content:center;margin-bottom:11px}
+.a{width:61px;height:39px}
+#b{margin-left:auto}
+#c{margin-right:auto}
+.col{display:flex;flex-direction:column;height:197px;width:150px}
+#d{height:43px;margin-top:auto}
+</style></head><body>
+<div class="row"><div id="a" class="a"></div><div id="b" class="a"></div></div>
+<div class="row"><div id="c" class="a"></div><div id="c2" class="a"></div></div>
+<div class="col"><div id="d"></div></div>
+</body></html>

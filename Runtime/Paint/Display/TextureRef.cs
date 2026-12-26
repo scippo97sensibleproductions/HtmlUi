@@ -1,0 +1,19 @@
+#nullable enable
+
+namespace HtmlUi.Paint;
+
+/// <summary>Identifies a batch texture by kind plus id or URL; equality drives DisplayList batch merging.</summary>
+public readonly record struct TextureRef(TextureKind Kind, int Id, string? Url, bool Pixelated, bool Repeat)
+{
+    /// <summary>No texture: solid colour from the vertex.</summary>
+    public static TextureRef None => new(TextureKind.None, 0, null, false, false);
+
+    /// <summary>A glyph atlas page.</summary>
+    public static TextureRef GlyphPage(int page) => new(TextureKind.GlyphPage, page, null, false, false);
+
+    /// <summary>A baked texture (gradient/mask) by cache id, optionally repeating.</summary>
+    public static TextureRef Baked(int id, bool repeat) => new(TextureKind.Baked, id, null, false, repeat);
+
+    /// <summary>A page image by URL, optionally pixelated or repeating.</summary>
+    public static TextureRef Image(string url, bool pixelated, bool repeat) => new(TextureKind.Image, 0, url, pixelated, repeat);
+}

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: justify-content values place the item group along the main axis</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.row{display:flex;width:271px;margin-bottom:9px}
+.a{width:37px;height:31px}.b{width:53px;height:31px}
+.start{justify-content:flex-start}
+.center{justify-content:center}
+.end{justify-content:flex-end}
+.between{justify-content:space-between}
+.around{justify-content:space-around}
+.evenly{justify-content:space-evenly}
+</style></head><body>
+<div class="row start"><div id="s1" class="a"></div><div id="s2" class="b"></div></div>
+<div class="row center"><div id="c1" class="a"></div><div id="c2" class="b"></div></div>
+<div class="row end"><div id="e1" class="a"></div><div id="e2" class="b"></div></div>
+<div class="row between"><div id="b1" class="a"></div><div id="b2" class="b"></div></div>
+<div class="row around"><div id="a1" class="a"></div><div id="a2" class="b"></div></div>
+<div class="row evenly"><div id="v1" class="a"></div><div id="v2" class="b"></div></div>
+</body></html>

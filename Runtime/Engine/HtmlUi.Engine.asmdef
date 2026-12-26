@@ -1,0 +1,1 @@
+{"name":"HtmlUi.Engine","rootNamespace":"HtmlUi.Engine","references":["HtmlUi.Dom","HtmlUi.Css","HtmlUi.Text","HtmlUi.Layout","HtmlUi.Paint"],"includePlatforms":[],"excludePlatforms":[],"allowUnsafeCode":false,"overrideReferences":false,"precompiledReferences":[],"autoReferenced":true,"defineConstraints":[],"versionDefines":[],"noEngineReferences":true}

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: flex-basis overrides width for the main size</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.row{display:flex;width:400px}
+#a{flex-basis:137px;width:300px;height:49px}
+#b{flex-basis:25%;height:49px}
+</style></head><body>
+<div class="row"><div id="a"></div><div id="b"></div></div>
+</body></html>

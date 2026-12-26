@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>values: var resolves custom properties with a fallback when unset</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+:root{--w:137px;--h:51px}
+#a{width:var(--w);height:var(--h)}
+#b{width:var(--nope, 83px);height:var(--missing, 29px)}
+#c{width:var(--w, 999px);height:39px}
+</style></head><body>
+<div id="a"></div><div id="b"></div><div id="c"></div>
+</body></html>

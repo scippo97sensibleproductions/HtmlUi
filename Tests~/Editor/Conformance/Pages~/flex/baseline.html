@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: baseline alignment lines up text baselines across items</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.row{display:flex;align-items:baseline}
+.big{font-size:37px;line-height:1.1}
+.small{font-size:16px;line-height:1.2}
+#ib{display:inline-block;width:43px;height:59px}
+</style></head><body>
+<div class="row"><div id="a" class="big">Ag</div><div id="b" class="small">xy</div><div id="c" class="big">pq</div><div id="d"><span id="ib"></span></div></div>
+</body></html>

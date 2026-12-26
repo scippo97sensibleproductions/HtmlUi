@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>flex: min-width auto keeps the content size by default, zero allows shrink</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.row{display:flex;width:201px}
+#a{width:160px;white-space:nowrap}
+#b{width:160px;white-space:nowrap;min-width:0}
+</style></head><body>
+<div class="row"><div id="a" data-lines>aaaaaaaaaaaaaaaaaaaa</div><div id="b" data-lines>bbbbbbbbbbbbbbbbbbbb</div></div>
+</body></html>

@@ -1,0 +1,60 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+
+namespace HtmlUi.Dom;
+
+/// <summary>Tag-name facts from Documentation~/architecture.md section 6.</summary>
+internal static class HtmlTags
+{
+    /// <summary>Exactly the tags section 6 supports (plus html/head/body/script handling).</summary>
+    internal static readonly string[] Supported = new string[]
+    {
+        "html", "head", "title", "meta", "link", "style", "body",
+        "div", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6",
+        "a", "button", "img", "input", "label", "ul", "ol", "li",
+        "section", "header", "footer", "main", "nav", "article", "aside",
+        "strong", "b", "em", "i", "u", "s", "small", "br", "hr",
+        "form", "dialog", "progress", "template", "script"
+    };
+
+    /// <summary>Real HTML tags the engine does not support yet; they warn HTML004 with a not-supported hint.</summary>
+    internal static readonly string[] Recognised = new string[]
+    {
+        "address", "blockquote", "canvas", "caption", "cite", "code", "data", "dd", "details", "dfn",
+        "dl", "dt", "fieldset", "figcaption", "figure", "hgroup", "kbd", "legend", "mark",
+        "menu", "meter", "noscript", "object", "optgroup", "output", "pre", "q", "ruby",
+        "rt", "rp", "samp", "search", "select", "slot", "sub", "summary", "sup", "table", "tbody",
+        "td", "tfoot", "th", "thead", "time", "tr", "var", "video", "audio", "svg", "math", "iframe",
+        "textarea", "option", "map", "area", "col", "embed", "source", "wbr"
+    };
+
+    /// <summary>Tags with real layout support.</summary>
+    private static readonly HashSet<string> SupportedSet = new(Supported, StringComparer.Ordinal);
+
+    /// <summary>Real HTML tags without support (reported, laid out inline).</summary>
+    private static readonly HashSet<string> RecognisedSet = new(Recognised, StringComparer.Ordinal);
+    private static readonly HashSet<string> VoidSet = ["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "wbr"];
+    private static readonly HashSet<string> HeadOnlySet = ["title", "meta", "link", "style"];
+    private static readonly HashSet<string> BlockSet = ["address", "article", "aside", "blockquote", "div", "dl", "fieldset", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"];
+
+    /// <summary>Lowercases a tag name and trims whitespace; empty input becomes an empty string, never null.</summary>
+    internal static string NormalizeTag(string tag)
+    {
+        if (string.IsNullOrWhiteSpace(tag)) return "";
+        return tag.Trim().ToLowerInvariant();
+    }
+
+    internal static bool IsSupported(string tag) { return tag != null && SupportedSet.Contains(tag); }
+    internal static bool IsRecognised(string tag) { return tag != null && RecognisedSet.Contains(tag); }
+    internal static bool IsVoid(string tag) { return tag != null && VoidSet.Contains(tag); }
+    internal static bool IsHeadOnly(string tag) { return tag != null && HeadOnlySet.Contains(tag); }
+    internal static bool IsBlock(string tag) { return tag != null && BlockSet.Contains(tag); }
+    internal static bool IsRawText(string tag) { return tag == "style" || tag == "script"; }
+
+    /// <summary>What to write instead of an unknown tag.</summary>
+    internal static string UnknownTagHint(string tag) => NameSuggestion.Best(tag, Supported) is { } meant
+        ? $"Did you mean <{meant}>?"
+        : "Common tags: div span p a button img ul li section header footer h1 h2 h3 input label";
+}
