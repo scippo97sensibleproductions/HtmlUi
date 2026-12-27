@@ -12,7 +12,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      # SHA-256 repo: checkout-by-SHA fails ("couldn't find remote ref"); fetch by ref instead.
+      # SHA-256 repo: runner git defaults to SHA-1 ("mismatched algorithms"); set the format first.
+      - name: Configure git for SHA-256
+        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}
