@@ -169,6 +169,9 @@ public sealed class ComputedStyle
     /// <summary>Mask layers (in practice one gradient).</summary>
     public ImmutableArray<MaskLayer> Masks { get; internal set; } = [];
 
+    /// <summary>The clip shape cutting this element and its subtree (<c>none</c> by default).</summary>
+    public ClipPathValue ClipPath { get; internal set; } = ClipPathValue.None;
+
     /// <summary>Shadows around the border box.</summary>
     public ImmutableArray<Shadow> BoxShadows { get; internal set; } = [];
 

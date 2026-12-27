@@ -20,7 +20,6 @@ internal static class UnsupportedProperties
         ["columns"] = "use display: flex",
         ["filter"] = "use box-shadow, opacity or an image",
         ["backdrop-filter"] = "use box-shadow, opacity or an image",
-        ["clip-path"] = "use overflow: hidden with border-radius, or mask-image",
         ["mix-blend-mode"] = "use opacity, or an image that is already blended",
         ["background-blend-mode"] = "use opacity, or an image that is already blended",
         ["background-clip"] = "use a second element for the part that differs",

@@ -14,7 +14,7 @@ internal static class ShadowPainter
     /// <summary>Paints outer shadows (inset == false) in reverse list order.</summary>
     public static void PaintOuter(QuadEmitter emit, in PaintStep step)
     {
-        var (box, _, world, opacity, _) = step;
+        var (box, _, world, opacity, _, _) = step;
         var shadows = box.Style.BoxShadows;
         if (shadows.Length == 0) return;
         float w = BoxTransforms.CleanSize(box.Width);
@@ -65,7 +65,7 @@ internal static class ShadowPainter
     /// <summary>Paints inset shadows in reverse list order, relative to the padding box.</summary>
     public static void PaintInset(QuadEmitter emit, in PaintStep step)
     {
-        var (box, _, world, opacity, _) = step;
+        var (box, _, world, opacity, _, _) = step;
         var shadows = box.Style.BoxShadows;
         if (shadows.Length == 0) return;
         var e = box.Border;

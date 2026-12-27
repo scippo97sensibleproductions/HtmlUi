@@ -14,7 +14,7 @@ internal static class BorderPainter
     /// <summary>Paints the border ring (or mitred sides) and the outline outside it.</summary>
     public static void Paint(QuadEmitter emit, in PaintStep step)
     {
-        var (box, _, world, opacity, _) = step;
+        var (box, _, world, opacity, _, _) = step;
         var style = box.Style;
         var e = box.Border;
         float w = BoxTransforms.CleanSize(box.Width);

@@ -38,7 +38,7 @@ public static class HitTester
         if (!float.IsFinite(lx) || !float.IsFinite(ly)) return false;
         if (lx < 0f || ly < 0f || lx > w || ly > h) return false;
         if (!InsideRounded(lx, ly, w, h, BoxGeometry.BorderRadii(box))) return false;
-        return ClipTest.Contains(sequence, step.Clip, cssX, cssY);
+        return ClipTest.Contains(sequence, step.Clip, step.PolygonClip, cssX, cssY);
     }
 
     /// <summary>False only for points in the square of a corner that are outside its arc.</summary>

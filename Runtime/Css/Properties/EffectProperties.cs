@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using HtmlUi.Dom;
 using System.Collections.Immutable;
 
@@ -13,6 +14,7 @@ internal static class EffectProperties
 
     private static readonly ListComparer<MaskLayer> MasksComparer = new((a, b) => Equals(a.Image, b.Image));
     private static readonly ListComparer<Shadow> ShadowsComparer = new(static (a, b) => a == b);
+    private static readonly ListComparer<ClipPathPoint> ClipPathComparer = new(static (a, b) => a.Equals(b));
 
     private static readonly LonghandHandler MaskImage = new Longhand<ImmutableArray<MaskLayer>>("mask-image",
         s => s.Masks, (s, v) => s.Masks = v, TryParseMaskImages)
@@ -20,6 +22,14 @@ internal static class EffectProperties
         Comparer = MasksComparer,
         Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <gradient>",
         Description = "One gradient that lets the background show where it is opaque and hides it where it is transparent. Pictures cannot be masks.", Example = "mask-image: linear-gradient(black, transparent)",
+    };
+
+    private static readonly LonghandHandler ClipPath = new Longhand<ClipPathValue>("clip-path",
+        s => s.ClipPath, (s, v) => s.ClipPath = v, TryParseClipPath)
+    {
+        Comparer = ClipPathValueComparer.Instance,
+        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | polygon(<length-percentage> <length-percentage>, <length-percentage> <length-percentage>, <length-percentage> <length-percentage>, ...)",
+        Description = "Cuts the element and everything inside it to a polygon; percentages use the border box.", Example = "clip-path: polygon(50% 0, 100% 100%, 0 100%)",
     };
 
     private static readonly LonghandHandler BoxShadow = new Longhand<ImmutableArray<Shadow>>("box-shadow",
@@ -45,10 +55,10 @@ internal static class EffectProperties
         Description = "Whether scaled images keep sharp square pixels or are smoothed.", Example = "image-rendering: pixelated",
     };
 
-    /// <summary>Mask, box-shadow, object-fit, image-rendering and the mask shorthands (including -webkit-).</summary>
+    /// <summary>Mask, clip-path, box-shadow, object-fit, image-rendering and the mask shorthands (including -webkit-).</summary>
     public static PropertyHandler[] All { get; } =
     [
-        MaskImage, BoxShadow, ObjectFitHandler, ImageRendering,
+        MaskImage, ClipPath, BoxShadow, ObjectFitHandler, ImageRendering,
         new CustomShorthand("mask", TryApplyMask, MaskImage)
         {
             Syntax = "none | <gradient>",
@@ -68,6 +78,30 @@ internal static class EffectProperties
             Example = "-webkit-mask: linear-gradient(black, transparent)",
         },
     ];
+
+    /// <summary><c>none</c> or a <c>polygon()</c> with at least three points; other shapes are refused so the diagnostic names <c>polygon()</c>.</summary>
+    private static bool TryParseClipPath(string text, in ValueContext context, out ClipPathValue value)
+    {
+        if (ClipPathParser.TryParse(text, context, out value)) return true;
+        value = ClipPathValue.None;
+        return false;
+    }
+
+    /// <summary>Point-wise equality of two clip paths (the points are records, so <see cref="ClipPathPoint"/> equality is by value).</summary>
+    private sealed class ClipPathValueComparer : IEqualityComparer<ClipPathValue>
+    {
+        public static readonly ClipPathValueComparer Instance = new();
+
+        public bool Equals(ClipPathValue? x, ClipPathValue? y)
+        {
+            if (ReferenceEquals(x, y)) return true;
+            if (x is null || y is null) return false;
+            if (x.Points.IsDefaultOrEmpty || y.Points.IsDefaultOrEmpty) return x.Points.IsDefaultOrEmpty && y.Points.IsDefaultOrEmpty;
+            return ClipPathComparer.Equals(x.Points, y.Points);
+        }
+
+        public int GetHashCode(ClipPathValue obj) => obj.Points.Length;
+    }
 
     /// <summary><c>none</c> or exactly one gradient; pictures and several masks are refused (CSS014 territory).</summary>
     private static bool TryParseMaskImages(string text, in ValueContext context, out ImmutableArray<MaskLayer> masks)

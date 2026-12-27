@@ -20,7 +20,7 @@ internal static class BackgroundPainter
     /// <summary>Paints the background of the box over another area than its own.</summary>
     public static void Paint(QuadEmitter emit, in PaintStep step, in BackgroundArea area, PaintContext context)
     {
-        var (box, _, _, opacity, _) = step;
+        var (box, _, _, opacity, _, _) = step;
         var style = box.Style;
         if (area.IsEmpty) return;
         var baker = new BackgroundBaker(context);

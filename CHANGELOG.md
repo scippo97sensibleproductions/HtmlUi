@@ -2,6 +2,12 @@
 
 This file lists what each version of HtmlUi contains.
 
+## 0.1.1
+
+- `clip-path: polygon()` and `none`: clips an element and its subtree, hit testing included. Edges are not anti-aliased, and it does not animate.
+- Command-line tool: `--show`, `--class`, `--open` and `--check` preview hidden page states with `render` and `check`.
+- Guide: why a picture inside a `button` sits low.
+
 ## 0.1.0
 
 The first public version.

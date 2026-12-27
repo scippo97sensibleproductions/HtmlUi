@@ -530,6 +530,7 @@ Find what you see in the first column. The second column gives the reason and th
 | a gap around the page | `body { margin: 0; }` |
 | a rule has no effect | a more specific one wins (`#id` beats `.class` beats tag); equal ones: the last wins |
 | buttons look like in Windows 95 | reset them: `button { border: 0; background: none; color: inherit; font: inherit; }` |
+| a picture or card content sits lower in a `button` | a button centres its content vertically, as in a browser: `display: flex; flex-direction: column; justify-content: flex-start` |
 | gamepad cannot reach something | it is no control, is `disabled`, or a dialog is open |
 | clicks go through or get stuck | something transparent lies on top: `pointer-events: none` on it |
 | C# has no effect after saving a file | the page was reloaded: connect everything in `Loaded` |
@@ -551,12 +552,15 @@ The tool checks pages, renders them and collects their texts:
 ```
 htmlui.ps1 check  <page.html> [--strict]
 htmlui.ps1 render <page.html> -o out.png [--size 1920x1080] [--time 0.5] [--input "right submit"] [--language it.txt]
+                  (check and render) [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
 htmlui.ps1 texts  <folder> -o <language>.txt [--code <C# folder>]
 ```
 
 `--time` shows the page after that many seconds. Use it for animations.
 
 `--input` plays steps before the render. The steps are: `left right up down submit cancel`, `click:X,Y`, `hover:X,Y`, `press:X,Y`, `release`, `wheel:PX`, `type:some_text`, `key:Backspace`, and `wait:SECONDS`. In `type:some_text`, an underscore is a space.
+
+`--show`, `--class`, `--open` and `--check` preview a state that C# or a click would set: they remove `hidden`, add a class (to an id, or else to every element with that tag: `body:lesson`), open a dialog, and check a checkbox or radio button.
 
 `--strict` treats warnings as errors. `--root` names the folder that paths starting with `/` refer to.
 

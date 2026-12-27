@@ -1162,6 +1162,17 @@ Whether width and height cover only the content, or the padding and border as we
 box-sizing: border-box;
 ```
 
+### `clip-path`
+
+- Syntax: `none | polygon(<length-percentage> <length-percentage>, <length-percentage> <length-percentage>, <length-percentage> <length-percentage>, ...)`
+- Initial: `none`
+
+Cuts the element and everything inside it to a polygon; percentages use the border box.
+
+```css
+clip-path: polygon(50% 0, 100% 100%, 0 100%);
+```
+
 ### `color`
 
 - Syntax: `<color>`

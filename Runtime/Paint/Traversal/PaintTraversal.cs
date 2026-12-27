@@ -30,8 +30,8 @@ internal sealed class PaintTraversal
         output.Clear();
         normal.Clear();
         layers.Clear();
-        var outside = new EscapeState(-1, 0f, 0f);
-        PaintLayer(root, new PaintState(Affine2D.Identity, 1f, -1, outside, outside, 0), isContext: true);
+        var outside = new EscapeState(-1, -1, 0f, 0f);
+        PaintLayer(root, new PaintState(Affine2D.Identity, 1f, -1, -1, outside, outside, 0), isContext: true);
     }
 
     /// <summary>Paints one layer/context: own decoration, negative-z layers, content, normal flow, the rest.</summary>
@@ -80,7 +80,7 @@ internal sealed class PaintTraversal
     {
         steps.Add(own with { Phase = PaintPhase.Content });
         if (own.Box.Fragments.Count > 0 || own.Box.Element?.GetSelection() != null)
-            steps.Add(own with { Phase = PaintPhase.Text, World = inner.World, Clip = inner.Clip });
+            steps.Add(own with { Phase = PaintPhase.Text, World = inner.World, Clip = inner.Clip, PolygonClip = inner.PolygonClip });
     }
 
     /// <summary>Layers that belong to the context being painted: everything down to the next contexts.</summary>
@@ -105,26 +105,44 @@ internal sealed class PaintTraversal
         {
             Position.Absolute => state.Absolute,
             Position.Fixed => state.Fixed,
-            _ => new EscapeState(state.Clip, 0f, 0f),
+            _ => new EscapeState(state.Clip, state.PolygonClip, 0f, 0f),
         };
         var world = state.World
             .Multiply(Affine2D.Translate(BoxTransforms.Clean(box.X + entry.ScrollX), BoxTransforms.Clean(box.Y + entry.ScrollY)))
             .Multiply(BoxTransforms.ElementMatrix(box, box.Style));
         if (!world.IsFinite || world.Determinant == 0f) return false;
-        own = new PaintStep(box, PaintPhase.Decoration, world, opacity, entry.Clip);
+        // The box's own clips (overflow rect and/or clip-path polygon) chain onto the entry
+        // heads: in flow those are the parent's accumulated heads; for a positioned box they
+        // are its containing block's overflow head, but the polygon head accumulated between
+        // it and the containing block - a clip-path clips the whole subtree, positioned
+        // descendants included, without ever becoming a containing block.
+        var (ownClip, ownPolygon) = output.ClipOf(box, new PaintStep(box, PaintPhase.Decoration, world, opacity, entry.Clip, entry.PolygonClip));
+        own = new PaintStep(box, PaintPhase.Decoration, world, opacity, ownClip, ownPolygon);
         inner = Inside(box, own, state);
         return true;
     }
 
-    /// <summary>Children's starting state: own clip, own scroll applied, escapes reset at containing blocks.</summary>
+    /// <summary>Children's starting state: own clips, own scroll applied, escapes reset at containing blocks.</summary>
     private PaintState Inside(LayoutBox box, in PaintStep own, in PaintState state)
     {
-        int clip = BoxTransforms.ClipsChildren(box.Style) ? output.ClipOf(box, own) : own.Clip;
+        int clip = own.Clip;
+        int polygonClip = own.PolygonClip;
         float scrollX = BoxTransforms.Clean(box.ScrollX), scrollY = BoxTransforms.Clean(box.ScrollY);
-        var here = new EscapeState(clip, 0f, 0f);
-        return new PaintState(own.World.Multiply(Affine2D.Translate(-scrollX, -scrollY)), own.Opacity, clip,
-            ContainingBlockRules.ForAbsolute(box) ? here : state.Absolute.Scrolled(scrollX, scrollY),
-            ContainingBlockRules.ForFixed(box) ? here : state.Fixed.Scrolled(scrollX, scrollY),
-            state.Depth + 1);
+        // At a containing block the rect escape restarts from this box's rect clip; anywhere
+        // else it keeps the containing block's and undoes this box's scroll. The polygon escape
+        // is always this box's accumulated polygon head: clip-paths between a positioned box
+        // and its containing block clip it, and so do the containing block's own and beyond.
+        var absoluteHere = new EscapeState(
+            ContainingBlockRules.ForAbsolute(box) ? clip : state.Absolute.Clip,
+            polygonClip,
+            ContainingBlockRules.ForAbsolute(box) ? 0f : state.Absolute.ScrollX + scrollX,
+            ContainingBlockRules.ForAbsolute(box) ? 0f : state.Absolute.ScrollY + scrollY);
+        var fixedHere = new EscapeState(
+            ContainingBlockRules.ForFixed(box) ? clip : state.Fixed.Clip,
+            polygonClip,
+            ContainingBlockRules.ForFixed(box) ? 0f : state.Fixed.ScrollX + scrollX,
+            ContainingBlockRules.ForFixed(box) ? 0f : state.Fixed.ScrollY + scrollY);
+        return new PaintState(own.World.Multiply(Affine2D.Translate(-scrollX, -scrollY)), own.Opacity, clip, polygonClip,
+            absoluteHere, fixedHere, state.Depth + 1);
     }
 }

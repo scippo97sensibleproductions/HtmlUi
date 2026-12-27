@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>HtmlUi.Tests</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);HTMLUI_TESTS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
@@ -27,6 +28,7 @@
     <Compile Include="$(HtmlUiSource)/Unity/Input/EditCommand.cs" />
     <Compile Include="$(HtmlUiSource)/Unity/Input/TextEditing.cs" />
     <Compile Include="$(HtmlUiSource)/Unity/PageLifeCycle.cs" />
+    <Compile Include="../Cli/*.cs" />
     <Compile Include="Runner.cs" />
   </ItemGroup>
 </Project>

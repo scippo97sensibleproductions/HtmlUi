@@ -33,7 +33,13 @@ internal static class Program
     }
 
     /// <summary>Prints usage on a bad command line, otherwise dispatches to the requested command.</summary>
+#pragma warning disable CS8892 // The test build compiles this file too; its Runner.Main is the entry point there.
+#if HTMLUI_TESTS
+    internal static async Task<int> Main(string[] args)
+#else
     public static async Task<int> Main(string[] args)
+#endif
+#pragma warning restore CS8892
     {
         if (!CommandLine.TryParse(args, out var line))
         {

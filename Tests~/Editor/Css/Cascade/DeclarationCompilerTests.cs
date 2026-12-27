@@ -87,7 +87,6 @@ public sealed class DeclarationCompilerTests
     [TestCase("clear", "use display: flex")]
     [TestCase("filter", "use box-shadow, opacity or an image")]
     [TestCase("backdrop-filter", "use box-shadow, opacity or an image")]
-    [TestCase("clip-path", "use overflow: hidden with border-radius, or mask-image")]
     [TestCase("columns", "use display: flex")]
     public void UnsupportedPropertyReportsWithAlternative(string name, string alternative)
     {

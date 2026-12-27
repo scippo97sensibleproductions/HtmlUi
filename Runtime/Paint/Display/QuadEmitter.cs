@@ -22,6 +22,16 @@ internal sealed class QuadEmitter
     /// <summary>Vertex indices of the current fan.</summary>
     private readonly List<int> verts = [];
 
+    /// <summary>Pieces of the shape being cut (one per clip-path triangle); kept separate end to end.</summary>
+    private readonly List<List<Vector2>> piecesA = [];
+    private readonly List<List<Vector2>> piecesB = [];
+
+    /// <summary>Spare piece lists, so cutting allocates only until the pool is warm.</summary>
+    private readonly List<List<Vector2>> pool = [];
+
+    /// <summary>Scratch copy of one piece while cutting it against a triangle.</summary>
+    private readonly List<Vector2> scratch = [];
+
     /// <summary>Output list bound by <see cref="Begin"/>.</summary>
     private DisplayList output = new();
 
@@ -93,23 +103,42 @@ internal sealed class QuadEmitter
         polygon.Add(new Vector2(dx * scale, dy * scale));
     }
 
-    /// <summary>Cuts outer clips, then fans the polygon into vertices.</summary>
+    /// <summary>
+    /// Cuts the shape against its clip chain and fans what remains. When the chain is only
+    /// overflow rects the innermost stays in the shader and the common path is unchanged; as
+    /// soon as a clip-path polygon is involved every clip cuts on the CPU and the shape is kept
+    /// as a list of separate pieces (one per polygon triangle) that are fanned individually.
+    /// </summary>
     private void EmitPolygonInternal(in QuadShape shape, in PaintStep step)
     {
         var (cx, cy, hx, hy) = ShapeBox(shape);
         var radii = BoxGeometry.ScaleRadii(shape.Radii, 2f * hx, 2f * hy);
         int innermost = step.Clip;
-        var polygon = CutOuterClips(this.polygon, innermost);
-        if (polygon.Count < 3) return;
-        WriteFan(polygon, shape, step, cx, cy, hx, hy, radii, innermost);
+        bool hasPolygon = step.PolygonClip >= 0 || sequence.HasPolygonClip(innermost);
+        if (!hasPolygon)
+        {
+            var polygon = CutOuterClips(this.polygon, innermost);
+            if (polygon.Count < 3) return;
+            WriteFan(polygon, shape, step, cx, cy, hx, hy, radii, innermost);
+            return;
+        }
+        CutAllPieces(this.polygon, innermost, step.PolygonClip);
+        foreach (var piece in piecesA)
+        {
+            if (piece.Count < 3) continue;
+            WriteFan(piece, shape, step, cx, cy, hx, hy, radii, -1);
+        }
+        Recycle(piecesA);
     }
 
-    /// <summary>Cuts every clip except the innermost (which the shader applies with its radii).</summary>
+    /// <summary>
+    /// Cuts every clip except the innermost (which the shader applies) on the CPU. Used only
+    /// for rect-only chains; polygon chains go through <see cref="CutAllPieces"/>.
+    /// </summary>
     private List<Vector2> CutOuterClips(List<Vector2> polygon, int clip)
     {
         if (clip < 0 || sequence.Clips.Count == 0) return polygon;
         var result = polygon;
-        // The innermost clip stays in the shader; every outer clip cuts the polygon on the CPU.
         for (int node = sequence.Clips[clip].Parent; node >= 0; node = sequence.Clips[node].Parent)
         {
             var clipNode = sequence.Clips[node];
@@ -117,6 +146,106 @@ internal sealed class QuadEmitter
             if (result.Count == 0) return result;
         }
         return result;
+    }
+
+    /// <summary>
+    /// Cuts the shape against its whole clip chain, keeping pieces separate: a polygon clip
+    /// splits every piece against each of its triangles, a rect clip cuts every piece against
+    /// the rect. The overflow chain (from the innermost index) is cut first, then the escaped
+    /// polygon chain that applies on top of it. The result is left in piecesA.
+    /// </summary>
+    private void CutAllPieces(List<Vector2> shape, int clip, int polygonClip)
+    {
+        Recycle(piecesA);
+        var seed = Rent();
+        seed.AddRange(shape);
+        piecesA.Add(seed);
+        bool currentIsA = true;
+        for (int node = clip; node >= 0; node = sequence.Clips[node].Parent)
+        {
+            ClipInto(node, ref currentIsA);
+            if ((currentIsA ? piecesA : piecesB).Count == 0) break;
+        }
+        for (int node = polygonClip; node >= 0; node = sequence.Clips[node].Parent)
+        {
+            ClipInto(node, ref currentIsA);
+            if ((currentIsA ? piecesA : piecesB).Count == 0) break;
+        }
+        if (!currentIsA) SwapPieces();
+    }
+
+    /// <summary>Cuts the current pieces against one clip node into the other buffer.</summary>
+    private void ClipInto(int node, ref bool currentIsA)
+    {
+        var clipNode = sequence.Clips[node];
+        var input = currentIsA ? piecesA : piecesB;
+        var output = currentIsA ? piecesB : piecesA;
+        Recycle(output);
+        if (clipNode.IsRect)
+        {
+            foreach (var piece in input)
+            {
+                if (piece.Count == 0) continue;
+                var cut = clipper.Clip(piece, clipNode.Rect, clipNode.Inverse, scale);
+                if (cut.Count < 3) continue;
+                var rented = Rent();
+                rented.AddRange(cut);
+                output.Add(rented);
+            }
+        }
+        else
+        {
+            var points = clipNode.Polygon;
+            var tris = clipNode.Triangles;
+            if (points.Length >= 3 && tris.Length > 0)
+            {
+                foreach (var piece in input)
+                {
+                    if (piece.Count == 0) continue;
+                    scratch.Clear();
+                    scratch.AddRange(piece);
+                    for (int t = 0; t + 2 < tris.Length; t += 3)
+                    {
+                        var cut = clipper.ClipTriangle(scratch, points[tris[t]], points[tris[t + 1]], points[tris[t + 2]], clipNode.Inverse, scale);
+                        if (cut.Count < 3) continue;
+                        var rented = Rent();
+                        rented.AddRange(cut);
+                        output.Add(rented);
+                    }
+                }
+            }
+            // A degenerate polygon (no triangles) cuts everything away: output stays empty.
+        }
+        currentIsA = !currentIsA;
+    }
+
+    /// <summary>Moves the pieces left in the second buffer into the first, replacing its own.</summary>
+    private void SwapPieces()
+    {
+        Recycle(piecesA);
+        piecesA.AddRange(piecesB);
+        piecesB.Clear();
+    }
+
+    /// <summary>Returns a cleared piece list from the pool, creating one only when the pool is cold.</summary>
+    private List<Vector2> Rent()
+    {
+        int last = pool.Count - 1;
+        if (last < 0) return [];
+        var piece = pool[last];
+        pool.RemoveAt(last);
+        return piece;
+    }
+
+    /// <summary>Hands a buffer's piece lists back to the pool and empties the buffer.</summary>
+    private void Recycle(List<List<Vector2>> buffer)
+    {
+        foreach (var piece in buffer)
+        {
+            piece.Clear();
+            pool.Add(piece);
+        }
+        buffer.Clear();
     }
 
     /// <summary>Center/half-size of the shading box (explicit, or the shape rect).</summary>
@@ -139,7 +268,9 @@ internal sealed class QuadEmitter
         float clipCenterX = 0f, clipCenterY = 0f, clipHalfX = 1e6f, clipHalfY = 1e6f;
         float cax = 1f, cay = 1f;
         ClipNode innerNode = default;
-        bool hasClip = innermost >= 0 && innermost < sequence.Clips.Count;
+        // Only a rect clip may stay in the shader; a polygon clip is always cut on the CPU and
+        // leaves the shader's rectangle clip open.
+        bool hasClip = innermost >= 0 && innermost < sequence.Clips.Count && sequence.Clips[innermost].IsRect;
         if (hasClip)
         {
             innerNode = sequence.Clips[innermost];

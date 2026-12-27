@@ -14,7 +14,7 @@ internal static class ImagePainter
     public static void Paint(QuadEmitter emit, in PaintStep step,
         string url, float naturalW, float naturalH)
     {
-        var (box, _, world, opacity, _) = step;
+        var (box, _, world, opacity, _, _) = step;
         if (string.IsNullOrEmpty(url)) return;
         var (cx0, cy0) = BoxGeometry.ContentOrigin(box);
         var (cw, ch) = BoxGeometry.ContentSize(box);

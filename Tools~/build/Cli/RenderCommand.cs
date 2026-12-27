@@ -20,6 +20,11 @@ internal sealed class RenderCommand
         var images = new FolderImages(loader);
         UiPage page = UiPage.Load(pagePath, loader, images);
         if (line.Language.Length > 0) PageTexts.Translate(page.Document, TranslationTable.Parse(File.ReadAllText(Path.GetFullPath(line.Language, cwd))));
+        if (!line.States.Apply(page.Document, out string stateError))
+        {
+            Console.Error.WriteLine(stateError);
+            return 1;
+        }
         page.SetViewport(line.Width, line.Height);
         double time = 0;
         page.Update(time);

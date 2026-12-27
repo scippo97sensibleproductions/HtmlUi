@@ -21,7 +21,7 @@ internal static class TextPainter
     public static void Paint(QuadEmitter emit, in PaintStep step,
         PaintContext context)
     {
-        var (box, _, world, opacity, _) = step;
+        var (box, _, world, opacity, _, _) = step;
         if (box.Fragments.Count == 0) return;
         if (context.Atlas is null) return;
         for (int fi = 0; fi < box.Fragments.Count; fi++)

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 
 namespace HtmlUi.Cli;
 
@@ -10,12 +11,20 @@ internal sealed class CommandLine
 
     /// <summary>Shown when the arguments make no sense.</summary>
     public const string UsageText = """
-        Usage: htmlui render <page.html> -o out.png [--size 1920x1080] [--time 0.5] [--input "right submit"] [--language it.txt] [--root folder]
-               htmlui check <page.html> [--strict] [--root folder]
+        Usage: htmlui render <page.html> -o out.png [--size 1920x1080] [--time 0.5] [--input "right submit"] [--language it.txt] [--root folder] [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
+               htmlui check <page.html> [--strict] [--root folder] [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
                htmlui texts <folder> -o <language.txt> [--code folder]
                htmlui reference -o <file.md>
 
         texts collects what players read into a translation file; --code adds the texts in T("...") and N("...") calls of C# files.
+
+        --show, --class, --open and --check preview a hidden page state without editing the page.
+        They may be repeated, and each value is a comma list:
+          --show id,...                removes the hidden attribute from those elements
+          --class target:name,...      adds class name to the element with id target, or to every
+                                       element with tag target when no id matches (body:lesson)
+          --open id,...                opens those dialogs
+          --check id,...               checks those checkboxes and radio buttons
 
         --input plays steps before the picture is taken:
           left right up down submit cancel   keys or gamepad
@@ -61,6 +70,9 @@ internal sealed class CommandLine
     /// <summary>check: warnings count as errors.</summary>
     public bool Strict { get; private set; }
 
+    /// <summary>Hidden page states to put the page into before it runs (--show/--class/--open/--check).</summary>
+    public PageStates States { get; private set; } = new();
+
     /// <summary>False when something is unknown, missing or malformed.</summary>
     public static bool TryParse(string[] args, out CommandLine line)
     {
@@ -100,6 +112,11 @@ internal sealed class CommandLine
             Code = value;
             return true;
         }
+        if (option is "--show" or "--class" or "--open" or "--check")
+        {
+            if (Command is not ("render" or "check")) return false;
+            return TryAddStates(option, value);
+        }
         if (Command != "render") return false;
         switch (option)
         {
@@ -122,6 +139,33 @@ internal sealed class CommandLine
             default:
                 return false;
         }
+    }
+
+    /// <summary>Adds one --show/--class/--open/--check value; malformed values are rejected.</summary>
+    private bool TryAddStates(string option, string value)
+    {
+        string[] parts = value.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || parts.Any(part => part.Trim().Length == 0)) return false;
+        if (option == "--class")
+        {
+            var additions = new (string Target, string Name)[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string[] pair = parts[i].Split(':', 2);
+                if (pair.Length != 2 || pair[0].Trim().Length == 0 || pair[1].Trim().Length == 0) return false;
+                additions[i] = (pair[0].Trim(), pair[1].Trim());
+            }
+            foreach (var (target, name) in additions) States.AddClass(target, name);
+            return true;
+        }
+        foreach (string part in parts)
+        {
+            string id = part.Trim();
+            if (option == "--show") States.Shows.Add(id);
+            else if (option == "--open") States.Opens.Add(id);
+            else States.Checks.Add(id);
+        }
+        return true;
     }
 
     /// <summary>Parses "WxH" into Width/Height.</summary>
