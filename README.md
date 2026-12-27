@@ -14,6 +14,9 @@ we used, in this order:
 2. Qwen 4.0 35B (Q8)
 3. Mistral Nemochonk Nano 5 Preview (MXFP4)
 
+The architecture was reviewed by the author and by peers. It was also guided by reading and strictly following all of the .NET Architecture
+e-books in the .NET documentation.
+
 ## What it looks like
 
 The command-line renderer of HtmlUi drew these pictures from the pages in [Documentation~/examples](Documentation~/examples):
