@@ -20,10 +20,13 @@ internal static class PolygonTriangulation
         output.Clear();
         int count = points.Length;
         if (count < 3) return;
-        if (SignedArea(points) == 0f) return;
+        float winding = SignedArea(points);
+        if (winding == 0f) return;
         var remaining = new List<int>(count);
         for (int i = 0; i < count; i++) remaining.Add(i);
-        int guard = count * count + 1;
+        DropCollinear(points, remaining);
+        if (remaining.Count < 3) return;
+        int guard = remaining.Count * remaining.Count + 1;
         while (remaining.Count > 3 && guard-- > 0)
         {
             bool clipped = false;
@@ -32,7 +35,7 @@ internal static class PolygonTriangulation
                 int prev = remaining[(i - 1 + remaining.Count) % remaining.Count];
                 int curr = remaining[i];
                 int next = remaining[(i + 1) % remaining.Count];
-                if (!IsEar(points, remaining, prev, curr, next)) continue;
+                if (!IsEar(points, remaining, prev, curr, next, winding)) continue;
                 output.Add(prev);
                 output.Add(curr);
                 output.Add(next);
@@ -50,7 +53,33 @@ internal static class PolygonTriangulation
         }
     }
 
-    /// <summary>Signed double area of the whole polygon; zero for a degenerate outline.</summary>
+    /// <summary>Removes duplicate closing points and collinear vertices, which must not stall ear clipping.</summary>
+    private static void DropCollinear(ReadOnlySpan<(float X, float Y)> points, List<int> remaining)
+    {
+        bool changed = true;
+        while (changed && remaining.Count > 3)
+        {
+            changed = false;
+            for (int i = remaining.Count - 1; i >= 0; i--)
+            {
+                int prev = remaining[(i - 1 + remaining.Count) % remaining.Count];
+                int curr = remaining[i];
+                int next = remaining[(i + 1) % remaining.Count];
+                var p = points[prev];
+                var c = points[curr];
+                var n = points[next];
+                bool duplicate = c.X == n.X && c.Y == n.Y;
+                float area = (c.X - p.X) * (n.Y - p.Y) - (c.Y - p.Y) * (n.X - p.X);
+                if (duplicate || area == 0f)
+                {
+                    remaining.RemoveAt(i);
+                    changed = true;
+                }
+            }
+        }
+    }
+
+    /// <summary>Signed double area of the whole polygon; zero for a degenerate outline. Computed once per ear test.</summary>
     private static float SignedArea(ReadOnlySpan<(float X, float Y)> points)
     {
         float area = 0f;
@@ -77,11 +106,10 @@ internal static class PolygonTriangulation
     /// other remaining vertex. Collinear (zero-area) ears are skipped so flat slivers never
     /// stall the clipping and a duplicate closing point cannot eat a real triangle.
     /// </summary>
-    private static bool IsEar(ReadOnlySpan<(float X, float Y)> points, List<int> remaining, int prev, int curr, int next)
+    private static bool IsEar(ReadOnlySpan<(float X, float Y)> points, List<int> remaining, int prev, int curr, int next, float winding)
     {
         var area = SignedArea(points, prev, curr, next);
         if (area == 0f) return false;
-        float winding = SignedArea(points);
         if (winding != 0f && Math.Sign(area) != Math.Sign(winding)) return false;
         foreach (int other in remaining)
         {

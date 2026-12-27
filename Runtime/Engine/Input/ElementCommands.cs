@@ -16,7 +16,10 @@ internal static class ElementCommands
             case "show-modal":
                 dialog.SetAttribute("open", "");
                 break;
-            case "close" or "request-close":
+            case "request-close":
+                if (dialog.HasAttribute("open") && dialog.DispatchEvent(new UiEvent("cancel"))) Close(dialog);
+                break;
+            case "close":
                 Close(dialog);
                 break;
         }

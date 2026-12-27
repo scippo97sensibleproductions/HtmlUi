@@ -41,8 +41,16 @@ internal sealed class ClickActions(Document document, FocusController focus, Act
         if (target.Closest(FocusRules.IsFocusTarget) is not { } control)
         {
             if (target.Closest(static e => e.TagName == "label") is not { } label || FormInput.ControlOf(label) is not { } labelled) return;
+            if (labelled.HasAttribute("disabled")) return;
+            if (!ModalScope.Allows(focus.Modal, labelled)) return;
+            if (!FocusRules.CanFocus(labelled)) return;
             focusLabelled(labelled);
-            if (!labelled.HasAttribute("disabled")) Click(labelled);
+            if (labelled.HasAttribute("disabled") || !FocusRules.CanFocus(labelled)) return;
+            // The labelled control receives its own click (synthetic, per HTML label activation).
+            if (!labelled.DispatchEvent(new UiEvent("click"))) return;
+            FormInput.Click(labelled);
+            ElementCommands.Run(labelled);
+            Activated?.Invoke(labelled);
             return;
         }
         if (control.HasAttribute("disabled")) return; // A listener may have disabled it.

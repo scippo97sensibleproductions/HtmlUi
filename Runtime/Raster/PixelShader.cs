@@ -53,11 +53,13 @@ public static class PixelShader
             }
             case PaintMode.OuterShadow:
             {
-                float softOuter = Soft(lx, ly, hx, hy, v.RTL, v.RTR, v.RBR, v.RBL, v.Blur, ax, ay);
+                // Radii fields carry the hole radii; spread (derived from the box sizes) grows
+                // them to the outer radii. Negative spread shrinks, never below zero.
                 float ox = v.BT, oy = v.BR;
                 float sx = v.BB, sy = v.BL;
                 float spread = hx - sx;
-                float cut = Box(lx - ox, ly - oy, sx, sy, CutRadius(v.RTL, spread), CutRadius(v.RTR, spread), CutRadius(v.RBR, spread), CutRadius(v.RBL, spread), ax, ay);
+                float softOuter = Soft(lx, ly, hx, hy, GrowRadius(v.RTL, spread), GrowRadius(v.RTR, spread), GrowRadius(v.RBR, spread), GrowRadius(v.RBL, spread), v.Blur, ax, ay);
+                float cut = Box(lx - ox, ly - oy, sx, sy, v.RTL, v.RTR, v.RBR, v.RBL, ax, ay);
                 coverage = softOuter * (1f - cut);
                 sr = v.R; sg = v.G; sb = v.B;
                 break;
@@ -112,6 +114,9 @@ public static class PixelShader
 
     /// <summary>The corner radius of a box that is smaller by the spread on every side. Sharp corners stay sharp.</summary>
     internal static float CutRadius(float radius, float spread) => radius > 0f ? Math.Max(radius - spread, 0f) : 0f;
+
+    /// <summary>The corner radius of a box that is larger by the spread on every side. Sharp corners stay sharp.</summary>
+    internal static float GrowRadius(float radius, float spread) => radius > 0f ? Math.Max(radius + spread, 0f) : 0f;
 
     /// <summary>One-axis coverage ramp across an edge: saturate(0.5 + (h − |l|)·a).</summary>
     internal static float Edge(float l, float h, float a)

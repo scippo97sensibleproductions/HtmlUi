@@ -11,6 +11,9 @@
 param([string]$Layer, [string]$Filter)
 $env:MSBUILDDISABLENODEREUSE = "1"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+# The test assembly compiles Cli sources directly, which can mask a broken Cli project; build it explicitly.
+& dotnet build (Join-Path $here "build\Cli\HtmlUi.Cli.csproj") -c Release --nologo -v q
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $args = @("run", "--project", (Join-Path $here "build\Tests\HtmlUi.Tests.csproj"), "-c", "Release")
 if ($Layer) { $args += @("--layer", $Layer) }
 if ($Filter) { $args += @("--filter", $Filter) }

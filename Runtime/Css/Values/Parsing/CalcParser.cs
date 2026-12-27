@@ -142,6 +142,12 @@ internal static class CalcParser
             value = sign == '-' ? Negate(innerGroup) : innerGroup;
             return true;
         }
+        // Stacked signs (calc(---10px)) are invalid: a signed factor may not itself start with a sign.
+        if (cursor.Peek() is '+' or '-')
+        {
+            cursor.Pos = save;
+            return false;
+        }
         if (!TryParseFactor(ref cursor, context, depth + 1, out CalcValue inner)) { cursor.Pos = save; return false; }
         value = sign == '-' ? Negate(inner) : inner;
         return true;

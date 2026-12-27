@@ -15,7 +15,7 @@ internal readonly partial record struct NthFormula(int A, int B)
     internal bool Matches(int pos)
     {
         if (A == 0) return pos == B;
-        int diff = pos - B;
+        long diff = (long)pos - B;
         return A > 0 ? diff >= 0 && diff % A == 0 : diff <= 0 && diff % A == 0;
     }
 

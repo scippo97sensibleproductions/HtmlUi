@@ -32,6 +32,26 @@ dotnet_diagnostic.IDE0161.severity = error
 
 dotnet_diagnostic.IDE1006.severity = error
 
+# File line limit (custom analyzer in Tools~/Analyzers, Tools-only; Unity never loads it).
+# Tools-only: referenced only from Tools~/Directory.Build.props, never by any .asmdef,
+# so Unity Editor builds never see it. Scoped to Runtime/ and Tools~/ sources.
+# SOFT 600 -> CUSTOM001 warning; HARD 1200 -> CUSTOM002 error.
+[Runtime/**.cs]
+dotnet_diagnostic.CUSTOM001.severity = warning
+dotnet_diagnostic.CUSTOM001.max_lines = 600
+dotnet_diagnostic.CUSTOM002.severity = error
+dotnet_diagnostic.CUSTOM002.max_lines = 1200
+
+[Tools~/**.cs]
+dotnet_diagnostic.CUSTOM001.severity = warning
+dotnet_diagnostic.CUSTOM001.max_lines = 600
+dotnet_diagnostic.CUSTOM002.severity = error
+dotnet_diagnostic.CUSTOM002.max_lines = 1200
+
+[Tests~/**.cs]
+dotnet_diagnostic.CUSTOM001.severity = none
+dotnet_diagnostic.CUSTOM002.severity = none
+
 # Private fields are camelCase without a prefix; static ones are written like constants.
 dotnet_naming_rule.static_fields.symbols = static_fields
 dotnet_naming_rule.static_fields.style = pascal_case

@@ -100,7 +100,16 @@ internal static class EffectProperties
             return ClipPathComparer.Equals(x.Points, y.Points);
         }
 
-        public int GetHashCode(ClipPathValue obj) => obj.Points.Length;
+        public int GetHashCode(ClipPathValue obj)
+        {
+            if (obj.Points.IsDefaultOrEmpty) return 0;
+            unchecked
+            {
+                int hash = 17;
+                foreach (var p in obj.Points) hash = hash * 31 + p.GetHashCode();
+                return hash;
+            }
+        }
     }
 
     /// <summary><c>none</c> or exactly one gradient; pictures and several masks are refused (CSS014 territory).</summary>

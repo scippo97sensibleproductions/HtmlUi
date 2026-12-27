@@ -127,6 +127,18 @@ internal sealed class HtmlTreeBuilder
         if (flat >= 0) { flattened.RemoveRange(flat, flattened.Count - flat); return; }
         if (tag is "body" or "html")
         {
+            if (skeleton != null)
+            {
+                Element? target = tag == "body" ? skeleton.BodyEl : skeleton.HtmlEl;
+                int skelAt = target != null ? open.IndexOf(target) : -1;
+                if (skelAt >= 0) PopTo(skelAt, warnInner: true);
+                else
+                {
+                    // Stray end tag with nothing open to close: report and keep <html> on the stack.
+                    reports.UnmatchedEndTag(tok);
+                }
+                return;
+            }
             PopTo(0, warnInner: true);
             open.Clear();
             return;
@@ -231,13 +243,13 @@ internal sealed class HtmlTreeBuilder
             reports.DepthLimit(tok);
             if (!HtmlTags.IsRawText(el.TagName)) flattened.Add(el.TagName);
             AppendChildTo(el, cap);
-            if (HtmlTags.IsRawText(el.TagName)) ReadRawTextInto(el);
+            if (HtmlTags.IsRawText(el.TagName) && !tok.SelfClosing) ReadRawTextInto(el);
             return;
         }
         AppendChildTo(el, ParentFor(el.TagName, tok.Line));
         if (HtmlTags.IsRawText(el.TagName))
         {
-            ReadRawTextInto(el);
+            if (!tok.SelfClosing) ReadRawTextInto(el);
             return;
         }
         open.Push(el);
@@ -247,22 +259,23 @@ internal sealed class HtmlTreeBuilder
     private void HandleScript(HtmlToken tok)
     {
         reports.ScriptIgnored(tok);
+        var scriptEl = CreateElement("script", tok.Line, tok.Column);
+        ApplyAttributes(scriptEl, tok);
+        CheckIds(scriptEl, tok);
+        AppendChildTo(scriptEl, ParentFor("script", tok.Line));
         if (tok.SelfClosing)
         {
             reports.SelfClosingNonVoid(tok);
             return;
         }
-        var scriptEl = CreateElement("script", tok.Line, tok.Column);
-        ApplyAttributes(scriptEl, tok);
-        CheckIds(scriptEl, tok);
-        AppendChildTo(scriptEl, ParentFor("script", tok.Line));
         ReadRawTextInto(scriptEl);
     }
 
     /// <summary>Reads the raw-text content of a style/script element up to its end tag and attaches it as one text node.</summary>
     private void ReadRawTextInto(Element el)
     {
-        string raw = tokens.ReadRawText(el.TagName, out int rawLine, out _);
+        string raw = tokens.ReadRawText(el.TagName, out int rawLine, out _, out bool closed);
+        if (!closed) reports.RawTextCutOff(el.TagName, el.SourceLine, el.SourceColumn);
         if (raw.Length > 0) AppendChildTo(CreateText(raw, rawLine), el);
     }
 

@@ -19,7 +19,8 @@ internal static class StyleDeclarations
             if (IsProperty(declarations[i]) && !ReferenceEquals(declarations[i], changed)) declarations.RemoveAt(i);
         return string.Join("; ", declarations);
 
-        bool IsProperty(string declaration) => NameOf(declaration).Equals(property, StringComparison.OrdinalIgnoreCase);
+        bool IsProperty(string declaration) => NameOf(declaration).Equals(property,
+            property.StartsWith("--", StringComparison.Ordinal) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Splits on semicolons outside quotes and brackets so values like url("a;b") stay whole.</summary>

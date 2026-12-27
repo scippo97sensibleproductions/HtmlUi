@@ -86,12 +86,19 @@ internal sealed class FormInput
         return label.Subtree().FirstOrDefault(FormControls.IsControl);
     }
 
-    /// <summary>Radio buttons with the same name exclude each other.</summary>
-    private static void Choose(Element radio)
+    /// <summary>Radio buttons with the same name exclude each other, scoped to the same form (or no form).</summary>
+    internal static void Choose(Element radio)
     {
         string? name = radio.GetAttribute("name");
+        if (string.IsNullOrEmpty(name)) { radio.SetAttribute("checked", ""); return; }
+        var form = radio.Closest(static e => e.TagName == "form");
         foreach (var other in radio.OwnerDocument.Elements)
-            if (!string.IsNullOrEmpty(name) && FormControls.IsRadio(other) && other.GetAttribute("name") == name) other.RemoveAttribute("checked");
+        {
+            if (ReferenceEquals(other, radio)) continue;
+            if (!FormControls.IsRadio(other) || other.GetAttribute("name") != name) continue;
+            if (!ReferenceEquals(other.Closest(static e => e.TagName == "form"), form)) continue;
+            other.RemoveAttribute("checked");
+        }
         radio.SetAttribute("checked", "");
     }
 

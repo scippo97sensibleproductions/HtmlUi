@@ -41,7 +41,7 @@ public abstract class Node
         {
             if (Parent == null) return -1;
             List<Node> siblings = Parent.children;
-            for (int guess = indexHint; guess <= indexHint + 1; guess++)
+            for (int guess = Math.Max(0, indexHint - 1); guess <= Math.Min(siblings.Count - 1, indexHint + 2); guess++)
                 if (guess < siblings.Count && ReferenceEquals(siblings[guess], this)) return indexHint = guess;
             return indexHint = siblings.IndexOf(this);
         }
@@ -86,7 +86,7 @@ public abstract class Node
             }
             if (newValue.Length == 0 && children.Count == 0) return;
             bool attached = IsAttachedToDocument;
-            for (int i = children.Count - 1; i >= 0; i--) DetachChildAt(i, attached);
+            DetachAllChildren(attached);
             if (newValue.Length > 0)
             {
                 var node = new TextNode(OwnerDocument) { Data = newValue, SourceLine = SourceLine };
@@ -193,5 +193,24 @@ public abstract class Node
         children.RemoveAt(index);
         child.Parent = null;
         child.ParentElement = null;
+    }
+
+    /// <summary>Detaches every child with ONE id-unregister pass (clearing N children is O(N), not O(N²)).</summary>
+    internal void DetachAllChildren(bool attached)
+    {
+        if (children.Count == 0) return;
+        if (attached)
+        {
+            var removed = new List<Element>();
+            foreach (Node child in children)
+                if (child is Element el) removed.Add(el);
+            if (removed.Count > 0) OwnerDocument.Ids.UnregisterSubtrees(removed);
+        }
+        foreach (Node child in children)
+        {
+            child.Parent = null;
+            child.ParentElement = null;
+        }
+        children.Clear();
     }
 }

@@ -49,9 +49,27 @@ internal sealed class FocusController
         {
             old.DispatchEvent(new UiEvent("blur", bubbles: false));
             if (!ReferenceEquals(focused, element)) return true;
+            // The blur handler may have disabled or detached the target; it must not receive focus then.
+            if (!FocusRules.CanFocus(element) || !element.IsAttachedToDocument || !ModalScope.Allows(modal, element))
+            {
+                ClearFocusState(element);
+                focused = null;
+                focusedVisible = false;
+                Changed?.Invoke(null);
+                return true;
+            }
         }
         element.DispatchEvent(new UiEvent("focus", bubbles: false));
         if (!ReferenceEquals(focused, element)) return true;
+        // A focus handler may have disabled or detached the element; clear focus in that case.
+        if (!FocusRules.CanFocus(element) || !ModalScope.Allows(modal, element))
+        {
+            ClearFocusState(element);
+            focused = null;
+            focusedVisible = false;
+            Changed?.Invoke(null);
+            return true;
+        }
         Changed?.Invoke(focused);
         return true;
     }

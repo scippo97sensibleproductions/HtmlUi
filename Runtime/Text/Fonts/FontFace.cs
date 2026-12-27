@@ -45,10 +45,16 @@ public sealed class FontFace
         GlyfTable glyfTable = GlyfTable.Parse(raw.RequireTable("glyf"), raw.RequireTable("loca"), numGlyphs, unitsPerEm, indexToLocFormat);
         GposKerning? gpos = null;
         if (raw.TryGetTable("GPOS", out SfntReader.Slice gposSlice))
-            gpos = GposKerning.Parse(gposSlice, unitsPerEm);
+        {
+            try { gpos = GposKerning.Parse(gposSlice, unitsPerEm); }
+            catch (FormatException) { gpos = null; }
+        }
         KernTable? kern = null;
         if (gpos is null && raw.TryGetTable("kern", out SfntReader.Slice kernSlice))
-            kern = KernTable.Parse(kernSlice, unitsPerEm);
+        {
+            try { kern = KernTable.Parse(kernSlice, unitsPerEm); }
+            catch (FormatException) { kern = null; }
+        }
         return new FontFace(name, cmap, glyfTable, advances, gpos, kern, unitsPerEm, metrics);
     }
 

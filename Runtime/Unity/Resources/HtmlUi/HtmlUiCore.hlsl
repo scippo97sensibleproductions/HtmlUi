@@ -29,6 +29,11 @@ float HtmlUiCutRadius(float radius, float spread)
     return radius > 0.0 ? max(radius - spread, 0.0) : 0.0;
 }
 
+float HtmlUiGrowRadius(float radius, float spread)
+{
+    return radius > 0.0 ? max(radius + spread, 0.0) : 0.0;
+}
+
 float HtmlUiEdge(float l, float h, float a)
 {
     return clamp(0.5 + (h - abs(l)) * a, 0.0, 1.0);
@@ -113,11 +118,12 @@ float4 HtmlUiShade(
     }
     else if (mode >= 3.5 && mode < 4.5)
     {
-        float softOuter = HtmlUiSoft(lx, ly, hx, hy, radii.x, radii.y, radii.z, radii.w, blur, ax, ay);
+        // Radii carry the hole radii; spread grows them to the outer radii.
         float ox = borders.x, oy = borders.y;
         float sx = borders.z, sy = borders.w;
         float spread = hx - sx;
-        float cut = HtmlUiBox(lx - ox, ly - oy, sx, sy, HtmlUiCutRadius(radii.x, spread), HtmlUiCutRadius(radii.y, spread), HtmlUiCutRadius(radii.z, spread), HtmlUiCutRadius(radii.w, spread), ax, ay);
+        float softOuter = HtmlUiSoft(lx, ly, hx, hy, HtmlUiGrowRadius(radii.x, spread), HtmlUiGrowRadius(radii.y, spread), HtmlUiGrowRadius(radii.z, spread), HtmlUiGrowRadius(radii.w, spread), blur, ax, ay);
+        float cut = HtmlUiBox(lx - ox, ly - oy, sx, sy, radii.x, radii.y, radii.z, radii.w, ax, ay);
         coverage = softOuter * (1.0 - cut);
         srgb = color.rgb;
     }

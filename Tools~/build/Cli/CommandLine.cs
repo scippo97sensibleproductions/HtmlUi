@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Globalization;
 using System.Linq;
@@ -120,9 +121,6 @@ internal sealed class CommandLine
         if (Command != "render") return false;
         switch (option)
         {
-            case "-o":
-                OutputPath = value;
-                return true;
             case "--language":
                 Language = value;
                 return true;

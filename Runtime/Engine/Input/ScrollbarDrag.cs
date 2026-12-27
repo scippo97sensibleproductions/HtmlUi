@@ -1,4 +1,5 @@
 #nullable enable
+using HtmlUi.Dom;
 using HtmlUi.Layout;
 using HtmlUi.Paint;
 
@@ -15,7 +16,21 @@ internal sealed class ScrollbarDrag(ScrollController scroll)
     private float grabOffset;
 
     /// <summary>The box whose thumb is held, or null. A layout replaces boxes, so this is the present one.</summary>
-    public LayoutBox? Box => box?.Element?.GetBox() ?? box;
+    public LayoutBox? Box
+    {
+        get
+        {
+            var current = box?.Element?.GetBox() ?? box;
+            if (current?.Element is { } el && !el.IsAttachedToDocument) return null;
+            return current;
+        }
+    }
+
+    /// <summary>Forgets the drag when its box left the document or a dialog covers it now.</summary>
+    public void Refresh(Element? modal)
+    {
+        if (Box is { Element: { } el } && (!el.IsAttachedToDocument || !ModalScope.Allows(modal, el))) box = null;
+    }
 
     /// <summary>Grabs the thumb under a point; on the rest of the track the thumb jumps there first. False beside both.</summary>
     public bool Begin(LayoutBox? under, float x, float y) => TryGrab(under, x, y, isVertical: true) || TryGrab(under, y, x, isVertical: false);

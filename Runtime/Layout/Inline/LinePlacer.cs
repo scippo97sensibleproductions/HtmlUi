@@ -53,7 +53,8 @@ internal sealed class LinePlacer(InlineContent content, InlineWidths widths, Lay
                 break;
             case InlineItemKind.Text:
                 AddText(box, content.Text, item.Start, item.Length, extraPerSpace);
-                pen += widths.Of(item.Start, item.End) + extraPerSpace * content.Text.AsSpan(item.Start, item.Length).Count(' ');
+                var span = content.Text.AsSpan(item.Start, item.Length);
+                pen += widths.Of(item.Start, item.End) + extraPerSpace * (span.Count(' ') + span.Count('\u00A0'));
                 break;
             case InlineItemKind.Atomic:
                 box.X = BoxSizer.Finite(pen + box.Margin.Left);

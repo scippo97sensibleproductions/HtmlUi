@@ -12,6 +12,7 @@ public sealed class DiagnosticBag
 
     private readonly List<Diagnostic> items = [];
     private bool droppedError;
+    private bool hasStoredError;
 
     /// <summary>The diagnostics kept so far, in the order they were reported.</summary>
     public IReadOnlyList<Diagnostic> Items => items;
@@ -20,16 +21,7 @@ public sealed class DiagnosticBag
     public int Dropped { get; private set; }
 
     /// <summary>True when any stored or dropped diagnostic has error severity.</summary>
-    public bool HasErrors
-    {
-        get
-        {
-            if (droppedError) return true;
-            foreach (Diagnostic item in items)
-                if (item.Severity == DiagnosticSeverity.Error) return true;
-            return false;
-        }
-    }
+    public bool HasErrors => droppedError || hasStoredError;
 
     /// <summary>Adds a ready-made diagnostic.</summary>
     public void Add(Diagnostic diagnostic)
@@ -52,6 +44,7 @@ public sealed class DiagnosticBag
         items.Clear();
         Dropped = 0;
         droppedError = false;
+        hasStoredError = false;
     }
 
     /// <summary>Stores a diagnostic, or counts it as dropped once the bag is full.</summary>
@@ -65,6 +58,7 @@ public sealed class DiagnosticBag
         if (items.Count < MaxItems - 1)
         {
             items.Add(diagnostic);
+            if (diagnostic.Severity == DiagnosticSeverity.Error) hasStoredError = true;
             return;
         }
         Dropped++;

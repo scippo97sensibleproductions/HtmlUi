@@ -120,6 +120,11 @@ internal sealed class HtmlUiPageHost : IDisposable
         if (disposed || display == null) return;
         (width, height, now) = (screenWidth, screenHeight, nowSeconds);
         hotReload?.Poll(now);
+        if (retryLoadAt >= 0.0 && now >= retryLoadAt)
+        {
+            retryLoadAt = -1.0;
+            lifeCycle.RequestLoad();
+        }
         if (display.Resize(width, height)) loaded?.Page.SetViewport(width, height);
         if (runtime.ConsumeChanged() || !display.TargetValid) lifeCycle.RequestDraw();
         // A page that is about to be replaced gets no input and is not drawn again.
@@ -151,14 +156,30 @@ internal sealed class HtmlUiPageHost : IDisposable
         LoadNow();
     }
 
+    private double retryLoadAt = -1.0;
+
     /// <summary>Loads the configured page, keeping the old one when loading fails.</summary>
     private void LoadNow()
     {
-        // A file that is being saved is gone for a moment; the page stays until it is back.
-        if (loaded != null && loadedPath == pagePath && !services.Loader.TryReadText(pagePath, out _))
+        // A file that is being saved is gone/locked for a moment; the page stays and the load
+        // retries next frame instead of being dropped until another FS event.
+        if (loaded != null && loadedPath == pagePath)
         {
-            Debug.LogWarning(LogPrefix + "page not found: " + pagePath + "; the loaded one stays. A file change tries again.");
-            return;
+            try
+            {
+                if (!services.Loader.TryReadText(pagePath, out _))
+                {
+                    Debug.LogWarning(LogPrefix + "page not found: " + pagePath + "; the loaded one stays. Retrying.");
+                    retryLoadAt = now + 0.5;
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                Debug.LogWarning(LogPrefix + "page locked: " + pagePath + "; the loaded one stays. Retrying.");
+                retryLoadAt = now + 0.5;
+                return;
+            }
         }
         LoadedPage candidate;
         try

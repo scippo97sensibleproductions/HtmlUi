@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -45,7 +46,14 @@ internal sealed partial class TextsCommand
 
     /// <summary>Texts given to a method called T, such as T("PLAY"), or marked in a table with N("PLAY").</summary>
     internal static IReadOnlyList<string> TextsInCode(string code)
-        => CodeText().Matches(code).Select(match => TranslationTable.KeyOf(Regex.Unescape(match.Groups[1].Value))).Where(text => text.Any(char.IsLetter)).Distinct().ToList();
+        => CodeText().Matches(code).Select(match => TranslationTable.KeyOf(Unescape(match.Groups[1].Value))).Where(text => text.Any(char.IsLetter)).Distinct().ToList();
+
+    /// <summary>Unescapes a captured C# string literal; malformed escapes keep the raw text instead of crashing.</summary>
+    private static string Unescape(string value)
+    {
+        try { return Regex.Unescape(value); }
+        catch (ArgumentException) { return value; }
+    }
 
     /// <summary>Builds the file: its first comment is the name of the language, then one group per page.</summary>
     internal static string Merge(string old, string name, IEnumerable<(string Name, IReadOnlyList<string> Texts)> sections, out int total, out int open)
@@ -64,7 +72,7 @@ internal sealed partial class TextsCommand
             foreach (string text in fresh)
             {
                 // A line without " = " has no translation yet: the page shows the text as it is.
-                bool done = known.TryGetValue(text, out string translated) && translated.Length > 0;
+                bool done = known.TryGetValue(text, out string? translated) && translated.Length > 0;
                 if (!done) open++;
                 sb.Append(text).Append(done ? " = " + translated : " =").Append('\n');
             }

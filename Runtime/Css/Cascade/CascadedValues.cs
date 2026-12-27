@@ -28,7 +28,26 @@ internal sealed class CascadedValues
     public void SetToKeyframe(CascadedValues element, DeclarationBlock keyframe)
     {
         element.winners.CopyTo(winners, 0);
+        Variables.Clear();
+        foreach (var pair in element.Variables) Variables[pair.Key] = pair.Value;
+        foreach (var variable in keyframe.Variables)
+        {
+            if (variable.Important) continue;
+            Variables[variable.Name] = variable.Value;
+        }
         KeyframeSlots.Clear();
+        // Properties that only reference a keyframe-set variable must animate too.
+        foreach (var variable in keyframe.Variables)
+        {
+            if (variable.Important) continue;
+            for (int i = 0; i < element.winners.Length; i++)
+            {
+                var w = element.winners[i];
+                if (w is { HasVariables: true } && w.Value.Contains(variable.Name, StringComparison.Ordinal)
+                    && !PropertyTable.Longhands[i].Name.StartsWith("animation-", StringComparison.Ordinal)
+                    && !KeyframeSlots.Contains(i)) KeyframeSlots.Add(i);
+            }
+        }
         foreach (var declaration in keyframe.Properties)
         {
             if (declaration.Important) continue;

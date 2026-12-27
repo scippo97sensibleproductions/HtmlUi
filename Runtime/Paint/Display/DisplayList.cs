@@ -49,11 +49,9 @@ public sealed class DisplayList
         if (IndexCount + 3 > indices.Length)
             Array.Resize(ref indices, Math.Max(indices.Length * 2, IndexCount + 3));
         if (Batches.Count == 0)
-            batches.Add(new DrawBatch { Texture = TextureRef.None, IndexStart = IndexCount, IndexCount = 0 });
+            batches.Add(new DrawBatch(TextureRef.None, IndexCount, 0));
         int bi = Batches.Count - 1;
-        var batch = Batches[bi];
-        batch.IndexCount += 3;
-        batches[bi] = batch;
+        batches[bi] = Batches[bi].WithCount(Batches[bi].IndexCount + 3);
         indices[IndexCount++] = a;
         indices[IndexCount++] = b;
         indices[IndexCount++] = c;
@@ -67,7 +65,7 @@ public sealed class DisplayList
     {
         if (Batches.Count == 0)
         {
-            batches.Add(new DrawBatch { Texture = texture, IndexStart = IndexCount, IndexCount = 0 });
+            batches.Add(new DrawBatch(texture, IndexCount, 0));
             return;
         }
 
@@ -77,11 +75,10 @@ public sealed class DisplayList
         if (last.Texture.Equals(texture)) return;
         if (last.Texture.Kind == TextureKind.None || last.IndexCount == 0)
         {
-            last.Texture = texture;
-            batches[^1] = last;
+            batches[^1] = last.WithTexture(texture);
             return;
         }
 
-        batches.Add(new DrawBatch { Texture = texture, IndexStart = IndexCount, IndexCount = 0 });
+        batches.Add(new DrawBatch(texture, IndexCount, 0));
     }
 }

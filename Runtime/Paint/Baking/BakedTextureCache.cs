@@ -6,6 +6,9 @@ namespace HtmlUi.Paint;
 /// <summary>Caches baked gradient textures by value so a repaint with unchanged inputs never rebakes.</summary>
 public sealed class BakedTextureCache
 {
+    /// <summary>Budget for baked RGBA bytes; oldest entries are dropped first.</summary>
+    private const long MaxBytes = 256L * 1024 * 1024;
+    private long bytes;
     /// <summary>Requests to entries, for value-equality hits.</summary>
     private readonly Dictionary<BakeRequest, Entry> byKey = new();
 
@@ -42,6 +45,8 @@ public sealed class BakedTextureCache
         var entry = new Entry { Texture = tex, LastRequestedGen = generation };
         byKey.Add(key, entry);
         byId.Add(id, entry);
+        bytes += (long)tex.Width * tex.Height * 4;
+        if (bytes > MaxBytes) TrimToBudget();
         return id;
     }
 
@@ -56,13 +61,28 @@ public sealed class BakedTextureCache
             if (e.LastRequestedGen < cutoff) (dead ??= new List<BakeRequest>()).Add(k);
         }
         if (dead == null) return;
-        foreach (var k in dead)
+        foreach (var k in dead) Remove(k);
+    }
+
+    /// <summary>Drops oldest pre-current-frame entries until under budget; current-frame entries are never evicted.</summary>
+    private void TrimToBudget()
+    {
+        var keys = new List<BakeRequest>(byKey.Keys);
+        keys.Sort((a, b) => byKey[a].LastRequestedGen.CompareTo(byKey[b].LastRequestedGen));
+        foreach (var k in keys)
         {
-            if (byKey.TryGetValue(k, out var e))
-            {
-                byKey.Remove(k);
-                byId.Remove(e.Texture.Id);
-            }
+            if (bytes <= MaxBytes) break;
+            if (byKey.TryGetValue(k, out var e) && e.LastRequestedGen >= generation) continue;
+            Remove(k);
         }
+    }
+
+    private void Remove(BakeRequest k)
+    {
+        if (!byKey.TryGetValue(k, out var e)) return;
+        byKey.Remove(k);
+        byId.Remove(e.Texture.Id);
+        bytes -= (long)e.Texture.Width * e.Texture.Height * 4;
+        if (bytes < 0) bytes = 0;
     }
 }

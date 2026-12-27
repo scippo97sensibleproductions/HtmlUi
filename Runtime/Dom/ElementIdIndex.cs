@@ -32,6 +32,27 @@ internal sealed class ElementIdIndex
         foreach (Element each in TreeWalk.From(element)) Register(each);
     }
 
+    /// <summary>Unregisters several subtrees with ONE promotion walk (clearing children stays linear).</summary>
+    internal void UnregisterSubtrees(IEnumerable<Element> elements)
+    {
+        var removed = new HashSet<Element>();
+        foreach (Element e in elements) removed.UnionWith(TreeWalk.From(e));
+        if (removed.Count == 0) return;
+        var freed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Element el in removed)
+        {
+            string id = el.Id;
+            if (id.Length == 0) continue;
+            if (byId.TryGetValue(id, out Element? current) && ReferenceEquals(current, el))
+            {
+                byId.Remove(id);
+                freed.Add(id);
+            }
+        }
+        if (freed.Count == 0) return;
+        PromoteReplacements(freed, removed);
+    }
+
     /// <summary>Unregisters a subtree, promoting the next element carrying each freed id.</summary>
     internal void UnregisterSubtree(Element element)
     {

@@ -44,7 +44,7 @@ internal sealed class KeyframeResolver(DeclarationCompiler compiler, StyleResolv
         foreach (var frame in compiled)
         {
             frameValues.SetToKeyframe(values, frame.Block);
-            var frameStyle = resolver.Resolve(frameValues.Winners, values.Variables, parent);
+            var frameStyle = resolver.Resolve(frameValues.Winners, frameValues.Variables, parent);
             var easing = SetsEasing(frame.Block) ? frameStyle.AnimationLists.Easings[0] : spec.Easing;
             foreach (int index in frameValues.KeyframeSlots) StopsOf(stops, index).Add(new KeyframeStop(frame.Offset, frameStyle, easing));
         }
@@ -66,9 +66,9 @@ internal sealed class KeyframeResolver(DeclarationCompiler compiler, StyleResolv
         return list;
     }
 
-    /// <summary>True when the frame sets its own timing function, which then applies from that frame.</summary>
+    /// <summary>True when the frame sets its own timing function (non-important only, matching SetToKeyframe).</summary>
     private static bool SetsEasing(DeclarationBlock block)
-        => Array.Exists(block.Properties, p => p.Property.Name == "animation-timing-function");
+        => Array.Exists(block.Properties, p => !p.Important && p.Property.Name == "animation-timing-function");
 
     /// <summary>Reports CSS013 once per missing keyframes name, at the animation-name declaration.</summary>
     private void ReportMissing(string name, CascadedValues values)

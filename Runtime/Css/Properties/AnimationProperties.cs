@@ -35,7 +35,7 @@ internal static class AnimationProperties
     };
 
     private static readonly LonghandHandler Duration = new Longhand<ImmutableArray<float>>("animation-duration",
-        s => s.AnimationLists.Durations, SetDurations, ParseDurations)
+        s => s.AnimationLists.Durations, SetDurations, AnimationSpecParser.ParseDurations)
     {
         Initial = "0s", Affects = DirtyFlags.Paint, Syntax = "<time>#",
         Description = "How long one run of each animation takes.", Example = "animation-duration: 2s",
@@ -43,7 +43,7 @@ internal static class AnimationProperties
     };
 
     private static readonly LonghandHandler Delay = new Longhand<ImmutableArray<float>>("animation-delay",
-        s => s.AnimationLists.Delays, SetDelays, ParseDelays)
+        s => s.AnimationLists.Delays, SetDelays, AnimationSpecParser.ParseDelays)
     {
         Initial = "0s", Affects = DirtyFlags.Paint, Syntax = "<time>#",
         Description = "How long to wait before the animation starts; a negative value starts partway through.", Example = "animation-delay: -0.5s",
@@ -51,7 +51,7 @@ internal static class AnimationProperties
     };
 
     private static readonly LonghandHandler TimingFunction = new Longhand<ImmutableArray<Easing>>("animation-timing-function",
-        s => s.AnimationLists.Easings, SetEasings, ParseEasings)
+        s => s.AnimationLists.Easings, SetEasings, AnimationSpecParser.ParseEasings)
     {
         Initial = "ease", Affects = DirtyFlags.Paint, Syntax = "<easing-function>#",
         Description = "The pace of each animation from start to finish.", Example = "animation-timing-function: ease-in-out",
@@ -171,26 +171,6 @@ internal static class AnimationProperties
         name = t;
         return true;
     }
-
-    /// <summary>Comma list of durations.</summary>
-    private static bool ParseDurations(string text, in ValueContext context, out ImmutableArray<float> durations)
-        => CommaList.TryParse(text, ParseDuration, out durations);
-
-    /// <summary>One non-negative time.</summary>
-    private static bool ParseDuration(string part, out float seconds)
-        => LengthParser.TryParseTime(part, out seconds) && seconds >= 0f;
-
-    /// <summary>Comma list of delays.</summary>
-    private static bool ParseDelays(string text, in ValueContext context, out ImmutableArray<float> delays)
-        => CommaList.TryParse(text, ParseDelay, out delays);
-
-    /// <summary>One time; negative starts partway through, as CSS allows.</summary>
-    private static bool ParseDelay(string part, out float seconds)
-        => LengthParser.TryParseTime(part, out seconds);
-
-    /// <summary>Comma list of timing functions.</summary>
-    private static bool ParseEasings(string text, in ValueContext context, out ImmutableArray<Easing> easings)
-        => CommaList.TryParse(text, EasingParser.TryParse, out easings);
 
     /// <summary>Comma list of iteration counts.</summary>
     private static bool ParseIterationCounts(string text, in ValueContext context, out ImmutableArray<float> counts)

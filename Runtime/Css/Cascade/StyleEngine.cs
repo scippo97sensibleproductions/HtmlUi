@@ -72,6 +72,7 @@ public sealed class StyleEngine
     {
         stylesheets.Clear();
         compiled.Clear();
+        resolver.ClearReports();
         areRulesOld = areKeyframesOld = true;
     }
 
@@ -171,7 +172,7 @@ public sealed class StyleEngine
             if (style == null && slot.Current == null) return changes;
             changes = slot.Style.Restyle(style, isRendered, time, spec => keyframes.Resolve(spec, values, style!, parent));
         }
-        if (slot.Current != null) animator.Track(element, slot.Style);
+        if (slot.Current != null) animator.Track(element, pseudo, slot.Style);
         return changes;
     }
 

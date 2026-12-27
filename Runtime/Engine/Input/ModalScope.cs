@@ -15,9 +15,11 @@ internal static class ModalScope
         return open;
     }
 
-    /// <summary>A dialog inside a closed one cannot be seen, so it does not count as open.</summary>
+    /// <summary>A dialog inside a closed one, or under display:none, cannot be seen, so it does not count as open.</summary>
     public static bool IsOpen(Element dialog)
-        => dialog.IsAttachedToDocument && dialog.Closest(static e => e.TagName == "dialog" && !e.HasAttribute("open")) == null;
+        => dialog.IsAttachedToDocument
+            && dialog.Closest(static e => e.TagName == "dialog" && !e.HasAttribute("open")) == null
+            && HtmlUi.Css.ElementStyles.Find(dialog) is not { IsRendered: false };
 
     /// <summary>True when the element may receive input: everything may while no dialog is open.</summary>
     public static bool Allows(Element? modal, Element? element)

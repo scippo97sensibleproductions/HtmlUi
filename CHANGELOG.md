@@ -2,6 +2,19 @@
 
 This file lists what each version of HtmlUi contains.
 
+## 0.1.2
+
+Hardening release: correctness, security, memory and allocation fixes from two full-tree reviews. No public API removals; `FormInput.Choose` moves behind the new public `RadioGroup.Choose`, and `DrawBatch` becomes a readonly struct.
+
+- Cascade/paint: animations win over transitions; `:empty` sees emptied text nodes; keyframe `--var` tracks animate referencing properties; `!important` in keyframes no longer overrides easing; `var()` values get their CSS014 limit note; multi-colour borders keep rounded inner corners; `clip-path` keeps inner rounded clips; collinear clip-path vertices no longer vanish the element; outer shadows no longer leak with negative spread (painter, rasteriser and HLSL contract fixed together); `--*` custom property names keep their case in `SetStyle`.
+- Parsing: unclosed `<style>`/`<script>` and end tags report HTML009; self-closing `<script/>`/`<style/>` stay in the tree; stray `</body>` no longer pops `<html>`; unclosed `(` in a value no longer eats the rest of the stylesheet; `@media` features skip nested `calc()`; `@font-face` reports bad `font-style`, extra families and `font-display`, and `tech(...)` commas no longer drop following `src` items.
+- Input/focus: held keys can no longer yank focus out of a text field; `Focus` rechecks after `blur` and `focus`; detached elements cannot take focus; hinted navigation validates its target (`none` still stops); labels respect modal scope, shown state, disabled state and dispatch a real `click` on the control; `request-close` is cancelable; dialogs under `display: none` no longer deadlock input; scrollbar drags forget detached/covered boxes; radios scope to their form in both engine and CLI preview.
+- Loading/security: any colon is refused in page-relative paths (schemes and alternate data streams at any depth); path-boundary checks match the filesystem case rule on every platform; images are pixel-capped and clamped; remote images report LOAD003 like remote stylesheets; PNG headers must say IHDR; system font reads are size-capped; hot reload retries a locked page instead of dropping it.
+- Memory/performance: bounded LRU inline-style cache and bounded CSS012 reporting; baked textures free their CPU copy and respect a byte budget without evicting the current frame; composed background/animation lists build lazily; mesh uploads skip when geometry is unchanged; clip-path triangulations are cached across scrolls; CRC is table-driven; triangle invariants hoisted; `InnerHtml`/`TextContent` clears are linear; CSS014/HTML009 and other diagnostics unchanged in code.
+- Text/fonts: truncated cmap format 12 falls back to format 4; damaged GPOS/kern tables degrade to no kerning instead of failing the font; justify counts `&nbsp;` like word spacing; `pre-line` whitespace runs survive; full glyph pages refuse once instead of re-rasterising.
+- Build/tools: the CLI project builds standalone again and `test.ps1` builds it before running tests; a Tools-only Roslyn analyzer enforces file sizes (warning over 600 lines, error over 1200 — Unity never loads it); CLI input steps reject non-finite numbers; `check` evaluates `@media` at the default viewport.
+- Docs: architecture §5.2/§5.4/§5.5/§5.6/§8/§9 corrected; guide §8 names the `clip-path` limits; examples carry the viewport line and single `body` rules.
+
 ## 0.1.1
 
 - `clip-path: polygon()` and `none`: clips an element and its subtree, hit testing included. Edges are not anti-aliased, and it does not animate.

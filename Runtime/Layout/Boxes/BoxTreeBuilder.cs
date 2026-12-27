@@ -230,7 +230,7 @@ internal sealed class BoxTreeBuilder
     /// <summary>True when the run is only whitespace text that normal white-space processing drops.</summary>
     private static bool IsCollapsibleWhitespaceRun(List<LayoutBox> run, ComputedStyle style)
     {
-        if (style.WhiteSpace is WhiteSpace.Pre or WhiteSpace.PreWrap) return false;
+        if (style.WhiteSpace is WhiteSpace.Pre or WhiteSpace.PreWrap or WhiteSpace.PreLine) return false;
         foreach (LayoutBox child in run)
         {
             if (child.Kind != BoxKind.Text) return false;

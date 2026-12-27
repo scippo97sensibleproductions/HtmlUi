@@ -22,7 +22,12 @@ internal sealed class FocusNavigator(Document document, FocusController focus, F
     {
         CollectCandidates();
         if (focus.Focused is not { } from) return FirstCandidate();
-        if (NavigationHints.TryGet(from, direction, out var hinted)) return hinted;
+        if (NavigationHints.TryGet(from, direction, out var hinted))
+        {
+            // "none" (null target) stops movement; a real hint that can no longer take focus falls back.
+            if (hinted == null) return null;
+            if (FocusRules.CanNavigateTo(hinted) && ModalScope.Allows(focus.Modal, hinted)) return hinted;
+        }
         int start = candidates.FindIndex(box => box.Element == from);
         if (start < 0) return null;
         int next = SpatialNavigation.Nearest(candidateBounds[start], candidateBounds, direction);

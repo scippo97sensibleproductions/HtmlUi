@@ -148,6 +148,7 @@ internal sealed class CssScanner
             char c = Cur;
             if (c == '"' || c == '\'') { ConsumeStringRange(); continue; }
             if (IsCommentStart()) { ConsumeComment(); continue; }
+            if (c == '\\') { Advance(); if (!Eof) Advance(); continue; }
             if (c == '{') depth++;
             else if (c == '}')
             {

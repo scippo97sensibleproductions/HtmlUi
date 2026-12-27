@@ -7,7 +7,7 @@ namespace HtmlUi.Raster;
 public static class ImageDiff
 {
     /// <summary>Compares two images, optionally writing a mismatch visualisation into diffOut.</summary>
-    public static DiffResult Compare(RasterImage a, RasterImage b, int tolerance, RasterImage diffOut)
+    public static DiffResult Compare(RasterImage a, RasterImage b, int tolerance, RasterImage? diffOut)
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);

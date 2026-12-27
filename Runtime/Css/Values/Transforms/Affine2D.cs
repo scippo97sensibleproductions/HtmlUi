@@ -71,14 +71,17 @@ public readonly record struct Affine2D
     public Affine2D Invert()
     {
         float det = Determinant;
-        if (!float.IsFinite(det) || det == 0f) return Identity;
+        if (!float.IsFinite(det) || det == 0f || MathF.Abs(det) < 1e-12f) return Identity;
         float inv = 1f / det;
+        if (!float.IsFinite(inv)) return Identity;
         float a = D * inv;
         float b = -B * inv;
         float c = -C * inv;
         float d = A * inv;
         float e = -(a * E + c * F);
         float f = -(b * E + d * F);
+        if (!float.IsFinite(a) || !float.IsFinite(b) || !float.IsFinite(c) || !float.IsFinite(d)
+            || !float.IsFinite(e) || !float.IsFinite(f)) return Identity;
         return new Affine2D(a, b, c, d, e, f);
     }
 

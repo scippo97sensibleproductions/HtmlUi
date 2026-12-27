@@ -63,7 +63,7 @@ internal sealed class GlyphPageTextures : IDisposable
         pages.Clear();
     }
 
-    /// <summary>Loads raw coverage (zero-padded when short) without mipmaps.</summary>
+    /// <summary>Loads raw coverage (zero-padded when short) without mipmaps. Keeps the CPU copy (Apply false) because glyphs upload in place; dirty-rect upload would need a different texture update path.</summary>
     private static void Upload(Texture2D texture, byte[] pixels, int expected)
     {
         if (pixels.Length >= expected)

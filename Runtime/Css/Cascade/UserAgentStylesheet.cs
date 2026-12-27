@@ -84,20 +84,20 @@ internal static class UserAgentStylesheet
             white-space: pre;
             overflow: hidden;
         }
-        input[type=checkbox], input[type=radio] {
+        input[type=checkbox i], input[type=radio i] {
             width: 13px;
             height: 13px;
             margin: 3px;
             padding: 0;
             box-sizing: border-box;
         }
-        input[type=radio] { border-radius: 50%; }
-        input[type=checkbox]:checked, input[type=radio]:checked { background-color: #0075ff; }
-        input[type=hidden] { display: none; }
+        input[type=radio i] { border-radius: 50%; }
+        input[type=checkbox i]:checked, input[type=radio i]:checked { background-color: #0075ff; }
+        input[type=hidden i] { display: none; }
         input:placeholder-shown { color: #757575; }
 
         /* --value is where a slider or progress bar stands, from 0 to 1: ::before is the filled part, ::after the thumb. */
-        input[type=range], progress {
+        input[type=range i], progress {
             display: inline-block;
             position: relative;
             box-sizing: border-box;
@@ -110,7 +110,7 @@ internal static class UserAgentStylesheet
             overflow: visible;
         }
         progress { width: 160px; }
-        input[type=range]::before, progress::before {
+        input[type=range i]::before, progress::before {
             content: "";
             position: absolute;
             left: 0;
@@ -120,7 +120,7 @@ internal static class UserAgentStylesheet
             border-radius: inherit;
             background-color: #0075ff;
         }
-        input[type=range]::after {
+        input[type=range i]::after {
             content: "";
             position: absolute;
             left: calc(var(--value) * (100% - 16px));

@@ -33,9 +33,9 @@ internal sealed class FontFaceReader(CssScanner s, string source, DiagnosticBag 
             {
                 case "font-family": family = ReadFamily(d); break;
                 case "font-weight": weight = ParseWeight(d); break;
-                case "font-style": italic = d.Value.Trim().Equals("italic", StringComparison.OrdinalIgnoreCase) || d.Value.Trim().Equals("oblique", StringComparison.OrdinalIgnoreCase); break;
+                case "font-style": italic = ParseStyle(d); break;
                 case "src": srcSeen = true; sources = ParseSources(d); break;
-                case "font-display": break; // Fonts are there before the page is shown.
+                case "font-display": ParseDisplay(d); break;
                 default: CssReports.UnsupportedProperty(bag, source, d.Property, "@font-face has font-family, font-weight, font-style and src", d.Line, d.Column); break;
             }
         }
@@ -52,12 +52,60 @@ internal sealed class FontFaceReader(CssScanner s, string source, DiagnosticBag 
         return new FontFaceRule { Family = family, Weight = weight, Italic = italic, Sources = sources, BasePath = source };
     }
 
-    /// <summary>The family name: a quoted string verbatim, or one bare identifier.</summary>
+    /// <summary>The family name: a quoted string verbatim, or one bare identifier. Extra names are reported, not dropped.</summary>
     private string ReadFamily(Declaration d)
     {
         var sc = new CssScanner(d.Value, d.Line, d.Column);
         sc.SkipWsAndComments();
-        return sc.Cur is '"' or '\'' ? sc.ReadStringValue() : sc.ReadIdent();
+        string family = sc.Cur is '"' or '\'' ? sc.ReadStringValue() : sc.ReadIdent();
+        sc.SkipWsAndComments();
+        if (!sc.Eof)
+        {
+            CssReports.SyntaxError(bag, source, $"extra font family in \"{d.Value.Trim()}\"", "write one family per @font-face", d.Line, d.Column);
+        }
+        return family;
+    }
+
+    /// <summary>Font style: normal, italic or oblique; anything else is reported and read as normal.</summary>
+    private bool ParseStyle(Declaration d)
+    {
+        string v = d.Value.Trim();
+        if (v.Equals("italic", StringComparison.OrdinalIgnoreCase) || v.Equals("oblique", StringComparison.OrdinalIgnoreCase)) return true;
+        if (v.Equals("normal", StringComparison.OrdinalIgnoreCase)) return false;
+        CssReports.SyntaxError(bag, source, $"invalid font-style \"{v}\"", "use normal, italic or oblique", d.Line, d.Column);
+        return false;
+    }
+
+    /// <summary>Font display is accepted when valid (with CSS014, since fonts load before display here); unknown values are reported.</summary>
+    private void ParseDisplay(Declaration d)
+    {
+        string v = d.Value.Trim();
+        if (v.Equals("auto", StringComparison.OrdinalIgnoreCase)
+            || v.Equals("block", StringComparison.OrdinalIgnoreCase)
+            || v.Equals("swap", StringComparison.OrdinalIgnoreCase)
+            || v.Equals("fallback", StringComparison.OrdinalIgnoreCase)
+            || v.Equals("optional", StringComparison.OrdinalIgnoreCase))
+        {
+            CssReports.PartlySupported(bag, source, "font-display", v, "fonts are ready before the page is shown, so this has no effect", d.Line, d.Column);
+            return;
+        }
+        CssReports.SyntaxError(bag, source, $"invalid font-display \"{v}\"", "use auto, block, swap, fallback or optional", d.Line, d.Column);
+    }
+
+    /// <summary>Skips a function argument list to its matching ')' (commas allowed, e.g. tech(color-COLRv0, variations)).</summary>
+    private static string SkipFunctionArgs(CssScanner sc)
+    {
+        int depth = 1;
+        while (!sc.Eof && depth > 0)
+        {
+            char c = sc.Cur;
+            if (c == '(') depth++;
+            else if (c == ')') depth--;
+            if (depth == 0) break;
+            sc.Advance();
+        }
+        if (!sc.Eof && sc.Cur == ')') sc.Advance();
+        return "";
     }
 
     /// <summary>The weight (default 400); a range like "100 900" is refused — one @font-face per weight.</summary>
@@ -104,16 +152,20 @@ internal sealed class FontFaceReader(CssScanner s, string source, DiagnosticBag 
             }
             sc.Advance();
             sc.SkipWsAndComments();
-            string inner = sc.ReadIdentOrString();
-            sc.SkipWsAndComments();
-            if (sc.Eof || sc.Cur != ')')
+            string inner = fn == "local" ? sc.ReadIdentOrString() : SkipFunctionArgs(sc);
+            if (fn == "local")
             {
-                CssReports.SyntaxError(bag, source, "unclosed font source", "close the url(...) or local(...)", d.Line, d.Column);
-                break;
+                sc.SkipWsAndComments();
+                if (sc.Eof || sc.Cur != ')')
+                {
+                    CssReports.SyntaxError(bag, source, "unclosed font source", "close the url(...) or local(...)", d.Line, d.Column);
+                    break;
+                }
+                sc.Advance();
+                list.Add(new FontSource { Local = inner });
+                continue;
             }
-            sc.Advance();
-            if (fn == "local") list.Add(new FontSource { Local = inner });
-            else if (fn is "format" or "tech") { /* accepted and ignored */ }
+            if (fn is "format" or "tech") { /* args skipped above */ }
             else CssReports.SyntaxError(bag, source, $"unknown font source \"{fn}(...)\"", "use url(...) or local(...)", d.Line, d.Column);
         }
         return list.ToArray();

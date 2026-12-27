@@ -27,6 +27,10 @@ internal sealed class HtmlReports
         bag.Error("HTML009", "The " + what + " never ends, so the rest of the page is missing", hint, source, token.Line, token.Column);
     }
 
+    /// <summary>HTML009 (error): a raw-text element (style/script) that never ends swallows the rest of the page.</summary>
+    internal void RawTextCutOff(string tag, int line, int column) =>
+        bag.Error("HTML009", "The <" + tag + "> element never ends, so the rest of the page is missing", "Add </" + tag + ">.", source, line, column);
+
     /// <summary>HTML002: element still open at end of input.</summary>
     internal void UnclosedAtEnd(Element element) =>
         bag.Warn("HTML002", "Unclosed element <" + element.TagName + ">", "Add a closing </" + element.TagName + "> tag.", source, element.SourceLine, element.SourceColumn);

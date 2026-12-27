@@ -16,6 +16,9 @@ internal sealed class PaintSequence
     /// <summary>Scratch triangulation of the polygon being registered.</summary>
     private readonly List<int> scratchTriangles = [];
 
+    /// <summary>Triangulations cached by (box size, points) so scroll rebuilds do not re-triangulate.</summary>
+    private readonly Dictionary<string, ( (float X, float Y)[] Points, int[] Triangles )> triangulationCache = new();
+
     /// <summary>Steps in paint order.</summary>
     public List<PaintStep> Steps { get; } = [];
 
@@ -47,9 +50,15 @@ internal sealed class PaintSequence
             float w = BoxTransforms.CleanSize(box.Width);
             float h = BoxTransforms.CleanSize(box.Height);
             var points = clipPath.Resolve(w, h);
-            PolygonTriangulation.Triangulate(points, scratchTriangles);
+            string key = w + "x" + h + ":" + points.Length + ":" + (points.Length > 0 ? points[0].X + "," + points[0].Y : "");
+            if (!triangulationCache.TryGetValue(key, out var cached) || cached.Points.Length != points.Length)
+            {
+                PolygonTriangulation.Triangulate(points, scratchTriangles);
+                cached = (((float X, float Y)[])points.Clone(), scratchTriangles.ToArray());
+                if (triangulationCache.Count < 64) triangulationCache[key] = cached;
+            }
             var rectOfBox = new ClipRect(0f, 0f, w, h, default, own.World);
-            polygon = Add(new ClipNode(rectOfBox, own.World.Invert(), polygon, ClipKind.Polygon, points, scratchTriangles.ToArray()));
+            polygon = Add(new ClipNode(rectOfBox, own.World.Invert(), polygon, ClipKind.Polygon, cached.Points, cached.Triangles));
         }
         clipOfBox[box] = rect;
         polygonOfBox[box] = polygon;

@@ -64,15 +64,26 @@ public static class PngWriter
         s.Write(crcBuf);
     }
 
-    /// <summary>CRC-32 (IEEE) running update.</summary>
+    private static readonly uint[] CrcTable = BuildCrcTable();
+
+    private static uint[] BuildCrcTable()
+    {
+        var table = new uint[256];
+        for (uint i = 0; i < 256; i++)
+        {
+            uint c = i;
+            for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            table[i] = c;
+        }
+        return table;
+    }
+
+    /// <summary>CRC-32 (IEEE) running update (table-driven).</summary>
     private static uint UpdateCrc(uint crc, ReadOnlySpan<byte> data)
     {
+        var table = CrcTable;
         for (int i = 0; i < data.Length; i++)
-        {
-            crc ^= data[i];
-            for (int k = 0; k < 8; k++)
-                crc = (crc & 1) != 0 ? 0xEDB88320u ^ (crc >> 1) : crc >> 1;
-        }
+            crc = table[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
         return crc;
     }
 }

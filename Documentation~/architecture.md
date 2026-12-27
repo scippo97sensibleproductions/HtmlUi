@@ -156,7 +156,7 @@ public sealed class ComputedStyle {
   FlexDirection FlexDirection; FlexWrap FlexWrap; float FlexGrow, FlexShrink; Length FlexBasis; int Order; Align JustifyContent, AlignItems, AlignSelf, AlignContent; Length RowGap, ColumnGap;
   Color4 Color; ImmutableArray<string> FontFamily; float FontSize; int FontWeight; bool Italic; float? LineHeight /* px, null = normal */; float LetterSpacing, WordSpacing;
   TextAlign TextAlign; WhiteSpace WhiteSpace; TextTransform TextTransform; TextOverflow TextOverflow; VerticalAlign VerticalAlign; bool Underline, LineThrough;
-  Color4 BackgroundColor; ImmutableArray<BackgroundLayer> Backgrounds; ImmutableArray<MaskLayer> Masks; ImmutableArray<Shadow> BoxShadows, TextShadows; ObjectFit ObjectFit; float OutlineWidth, OutlineOffset; Color4 OutlineColor;
+  Color4 BackgroundColor; ImmutableArray<BackgroundLayer> Backgrounds; ImmutableArray<MaskLayer> Masks; ImmutableArray<Shadow> BoxShadows, TextShadows; ObjectFit ObjectFit; float OutlineWidth, OutlineOffset; Color4 OutlineColor; ClipPathValue ClipPath;
   ImmutableArray<TransformFunction> Transform; Length TranslateX, TranslateY; float Rotate /* deg */; float ScaleX, ScaleY; Length TransformOriginX, TransformOriginY; bool ImagePixelated;
   ImmutableArray<AnimationSpec> Animations; ImmutableArray<TransitionSpec> Transitions; string Content /* pseudo-elements, null = none */; string Cursor; }   // read-only outside Css
 public sealed record Shadow { float OffsetX, OffsetY, Blur, Spread; Color4 Color; bool Inset; }
@@ -227,14 +227,14 @@ public sealed class TextFragment { ShapedText Shaped; ComputedStyle Style; Eleme
 public interface IImageMetrics { bool TryGetSize(string url, out float width, out float height); }
 public sealed class LayoutContext { FontLibrary Fonts; IImageMetrics Images; Func<string, string> ResolveUrl; float ViewportWidth, ViewportHeight; }
 public sealed class LayoutEngine { LayoutBox Layout(Document, LayoutContext); }   // result also in element.GetBox()
-internal interface IFormattingContext { bool DependsOnFinalHeight; SizeRange MeasureContent(LayoutBox, IBoxLayout); ContentResult LayoutContent(LayoutBox, in ContentSpace, IBoxLayout); }
-internal interface IBoxLayout { LayoutContext Context; void ResolveEdges(LayoutBox, float containingWidth); SizeRange Measure(LayoutBox); BoxResult Layout(LayoutBox, in LayoutInput); }
+internal interface IFormattingContext { bool DependsOnFinalHeight; SizeRange MeasureContent(LayoutBox, IBoxLayout); ContentResult LayoutContent(LayoutBox, in ContentSpace, IBoxLayout); SizeRange Probe(LayoutBox, IBoxLayout, SizeRange); }
+internal interface IBoxLayout { LayoutContext Context; void ResolveEdges(LayoutBox, float containingWidth); SizeRange Measure(LayoutBox); BoxResult Layout(LayoutBox, in LayoutInput); SizeRange MeasureContent(LayoutBox); }
 ```
 
 Which class decides what in layout:
 
 - `BoxTreeBuilder` turns styled elements into boxes. A box never mixes inline-level and block-level children that are in normal flow. Runs of inline content get wrapped in Anonymous boxes. An Anonymous box carries inherited properties only.
-- Out-of-flow boxes and flex items are blockified in `LayoutBox.Display`. `ComputedStyle` is never changed.
+- Out-of-flow boxes and flex items are blockified in `StyleAdjuster.Blockify`, which writes `ComputedStyle.Display` during style resolution (once per element). `BoxTreeBuilder` also blockifies `LayoutBox.Display` as a safety net for boxes created without a style pass.
 - `BoxLayout` is the only `IBoxLayout`. It owns everything about a box itself: edges, width, height, min and max sizes, aspect ratio, and replaced sizes. It calls the formatting context for the content. It remembers the last input and result per box. Nested measuring therefore stays linear (the work grows in proportion to the size).
 - Boxes and their results outlive one frame. `BoxTreeBuilder` keeps the box of an element while its `BoxOrigin` still holds. The origin holds when the `LayoutConditions` are the same (fonts, pictures, viewport) and the `Node.ContentVersion` is the same. Every change that can move a box raises that version on the node and on all its ancestors (`Node.MarkContentChanged`). A changed text therefore lays out its ancestors and nothing beside them.
 - A layout run must therefore write everything it owns again, or leave it alone. `LayoutReuseTests` compares random changes with a layout from scratch. `Document.Invalidate(DirtyFlags.Layout)` lays the whole page out anew.
@@ -284,14 +284,15 @@ Solid               = box(L,H,R)
 Border              = box(L,H,R) - box(L - c, inner half, max(R - border, 0)),  inner = box shrunk by BT,BR,BB,BL, c = its centre
 Texture             = box(L,H,R) * tex.a;  rgb = tex.rgb * color.rgb
 Glyph               = tex.r (atlas coverage), rgb = color.rgb
-OuterShadow         = soft(L,H,R,Blur) * (1 - box(L - (BT,BR), (BB,BL), R))   the element's own box is cut out
-InsetShadow         = box(L,H,R) * (1 - soft(L - (BT,BR), (BB,BL), cut(R, HX - BB), Blur));  cut(r, d) = r <= 0 ? 0 : max(r - d, 0)
+OuterShadow         = soft(L,H,grow(R, HX - BB),Blur) * (1 - box(L - (BT,BR), (BB,BL), R))   hole radii R are sent; spread grows them. the element's own box is cut out
+InsetShadow         = box(L,H,R) * (1 - soft(L - (BT,BR), (BB,BL), cut(R, HX - BB), Blur));  cut(r, d) = r <= 0 ? 0 : max(r - d, 0);  grow(r, d) = r <= 0 ? 0 : max(r + d, 0)
 output              = premultiplied: a = coverage * color.a * clip; rgb = rgb * a;  blend One, OneMinusSrcAlpha
 ```
 
 - Quads are inflated by one device px (shadows by 3 sigma) so the edge ramp has room.
 - Transforms are applied to vertices on the CPU (2D affine). `AX = 1/|grad LX|`, `AY = 1/|grad LY|` in device space.
 - For clips, the innermost clip goes to the shader. Every outer clip that the inner clip does not already imply cuts the polygons on the CPU (Sutherland-Hodgman), as a rectangle without its round corners. With no clip, `CHX = CHY = 1e6`.
+- `clip-path` polygons are a second clip chain (`ClipKind.Polygon`, `EscapeState.PolygonClip`, `PaintStep.PolygonClip`), triangulated by ear clipping (`PolygonTriangulation`) and cut on the CPU one triangle at a time. The innermost rounded-rect clip still goes to the shader; only the polygon triangles force CPU cutting of the other clips.
 - `background-image` gradients and masks are baked to a texture by `GradientBaker`. Baking happens at device size, or for one `background-size` tile that repeats. Moving a background only changes its UVs (its texture coordinates). It never rebakes.
 - Glyphs under a transform that has no translate and no scale snap to a quarter px in x and to whole px in y. They map 1:1 to texels (one glyph pixel per texture pixel).
 - Paint order inside a stacking context is: background, negative z, in-flow blocks, inline and text, positioned boxes with z auto or 0 in tree order, positive z. The properties `transform`, `opacity < 1`, `z-index`, and `position: fixed` create stacking contexts.
@@ -317,7 +318,7 @@ public sealed class UiPage {
   bool Navigate(NavDirection); bool Submit(); bool Cancel(); Element HitTest(float x, float y);
   Element FocusedElement; bool Focus(Element, bool visible = true); void Blur(); Element ModalRoot /* last <dialog open>, or null */;
   Element EditedField; void TypeText(string); void PressEditKey(EditKey, bool select = false, bool word = false); string SelectedText;
-  event Action<Element> FocusChanged; event Action<Element> HoverChanged; event Action<Element> Activated; }
+  event Action<Element?> FocusChanged; event Action<Element?> HoverChanged; event Action<Element> Activated; }
 public static class PageElements { Element Get(this UiPage, string id); Element AddFromTemplate(this UiPage, string templateId, Element parent); }
 ```
 
@@ -384,7 +385,7 @@ Check a change with the tests. They pass when they report no failures.
 
 - Tests are NUnit files in `Tests~/Editor/<Layer>/`. Run them with `Tools~/test.ps1 [-Layer Css]`. This needs no Editor. To run them in the Unity Test Runner too, rename `Tests~` to `Tests` in a local copy.
 - `.editorconfig` holds the style rules. The projects in `Tools~` turn a violation in `Runtime/` into an error.
-- `Tests~/Editor/Conformance` compares 64 small pages with positions, sizes, text lines, and colours captured from a browser (`Tools~/capture-layout.ps1`). It also loads every example of the guide.
+- `Tests~/Editor/Conformance` compares 66 small pages with positions, sizes, text lines, and colours captured from a browser (`Tools~/capture-layout.ps1`). It also loads every example of the guide.
 - `Tests~/Editor/Unity/GpuMatchesRasterTests` runs only in the Unity Test Runner. The shader must give the same picture as the C# renderer.
 - `Tools~/htmlui.ps1 render|check|reference`: see section 12 of the guide. `reference` writes `css-reference.md`.
 - `Tools~/build/Unity/check-shader.ps1`: compiles `HtmlUiCore.hlsl` and `HtmlUiColor.hlsl` with `dxc` (no Unity needed), so a shader edit that breaks compilation fails in seconds instead of inside the Editor.
@@ -396,13 +397,13 @@ Each kind of feature has one place to add it:
 
 | To add | Touch |
 |---|---|
-| a CSS property | one `PropertyDefinition` in `Css/Properties/`, a field in `ComputedStyle`, then the layer that reads it |
+| a CSS property | one `Longhand<T>` (or `ShorthandHandler`) in `Css/Properties/`, a field in `ComputedStyle`, then the layer that reads it |
 | a selector pseudo-class | `Css/Selectors/PseudoClasses.cs` registry |
 | a layout mode (grid) | a `Display` value and one `IFormattingContext` |
 | an image kind | a `CssImage` record, its parser, one baker |
 | a gradient kind | a `GradientImage` record, its reader in `GradientPreludes`, one `GradientSampler` and its line in `GradientSampler.For` |
 | a transform function | one `TransformFunction` record and its line in the transform parser |
-| a paint effect | a `PaintMode`, `PixelShader.cs`, `HtmlUi.shader`, section 5.5 |
+| a paint effect | a `PaintMode`, `PixelShader.cs`, `HtmlUiCore.hlsl` + `HtmlUi.shader`, section 5.5 |
 | a platform without file access | one `IResourceLoader`, set in `HtmlUiView.Services` |
 
 ## Next steps

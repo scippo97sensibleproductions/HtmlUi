@@ -23,6 +23,7 @@ internal sealed class HtmlUiHotReload : IDisposable
     private int broken;
     private bool warned;
     private bool disposed;
+    private bool failed;
 
     /// <summary>Creates a watcher that invokes reload on the main thread after file changes.</summary>
     public HtmlUiHotReload(Action reload)
@@ -38,6 +39,8 @@ internal sealed class HtmlUiHotReload : IDisposable
     {
         FolderPath = folder ?? "";
         nextRetryAt = 0.0;
+        failed = false;
+        warned = false;
         TryAttachFolder();
     }
 
@@ -49,7 +52,7 @@ internal sealed class HtmlUiHotReload : IDisposable
     {
         if (disposed || !IsAllowed) return;
         if (Interlocked.Exchange(ref broken, 0) != 0) Stop();
-        if (watcher == null && nowSeconds >= nextRetryAt)
+        if (!failed && watcher == null && nowSeconds >= nextRetryAt)
         {
             nextRetryAt = nowSeconds + RetrySeconds;
             TryAttachFolder();
@@ -110,6 +113,7 @@ internal sealed class HtmlUiHotReload : IDisposable
         {
             if (!warned) Debug.LogWarning(LogPrefix + "watch skipped: " + ex.Message);
             warned = true;
+            failed = true;
             Stop();
         }
     }

@@ -6,8 +6,9 @@ using HtmlUi.Css;
 namespace HtmlUi.Paint;
 
 /// <summary>
-/// Borders. Equal colours use one Border-mode quad; different colours use one mitred Solid
-/// polygon per side so each side keeps its own colour, with the outer radii kept round.
+/// Borders. Equal colours use one Border-mode quad; different colours use one Border-mode quad
+/// per side (clipped to its mitred half by the polygon) so inner corners stay rounded and the
+/// diagonal seams are anti-aliased by the shader ramp.
 /// </summary>
 internal static class BorderPainter
 {
@@ -23,11 +24,19 @@ internal static class BorderPainter
         var radii = BoxGeometry.BorderRadii(box);
         if (BoxGeometry.HasBorder(box))
         {
-            var tc = style.BorderColor.Top;
-            bool equal = tc == style.BorderColor.Right
-                && style.BorderColor.Right == style.BorderColor.Bottom
-                && style.BorderColor.Bottom == style.BorderColor.Left;
-            if (equal) PaintRing(emit, step, tc, opacity, e, w, h, radii);
+            // Sides with zero width do not constrain the ring colour (avoids the slow path for one-sided borders).
+            Color4? ring = null;
+            bool equal = true;
+            foreach (var (width, color) in new[] { (e.Top, style.BorderColor.Top), (e.Right, style.BorderColor.Right), (e.Bottom, style.BorderColor.Bottom), (e.Left, style.BorderColor.Left) })
+            {
+                if (width <= 0f) continue;
+                if (ring is { } existing)
+                {
+                    if (existing != color) { equal = false; break; }
+                }
+                else ring = color;
+            }
+            if (equal && ring is { } ringColor) PaintRing(emit, step, ringColor, opacity, e, w, h, radii);
             else PaintSides(emit, step, style, e, w, h, radii, opacity);
         }
         PaintOutline(emit, step, style, w, h, radii, opacity);
@@ -51,18 +60,18 @@ internal static class BorderPainter
         float w, float h, Corners<float> radii, float opacity)
     {
         float t = e.Top, r = e.Right, b = e.Bottom, l = e.Left;
-        PaintSide(emit, step, style.BorderColor.Top, opacity, w, h, radii,
+        PaintSide(emit, step, style.BorderColor.Top, opacity, w, h, radii, e,
             (0f, 0f), (w, 0f), (w - r, t), (l, t));
-        PaintSide(emit, step, style.BorderColor.Right, opacity, w, h, radii,
+        PaintSide(emit, step, style.BorderColor.Right, opacity, w, h, radii, e,
             (w, 0f), (w, h), (w - r, h - b), (w - r, t));
-        PaintSide(emit, step, style.BorderColor.Bottom, opacity, w, h, radii,
+        PaintSide(emit, step, style.BorderColor.Bottom, opacity, w, h, radii, e,
             (0f, h), (w, h), (w - r, h - b), (l, h - b));
-        PaintSide(emit, step, style.BorderColor.Left, opacity, w, h, radii,
+        PaintSide(emit, step, style.BorderColor.Left, opacity, w, h, radii, e,
             (0f, 0f), (l, t), (l, h - b), (0f, h));
     }
 
     private static void PaintSide(QuadEmitter emit, in PaintStep step, Color4 color, float opacity,
-        float w, float h, Corners<float> radii,
+        float w, float h, Corners<float> radii, Edges<float> inner,
         (float X, float Y) p0, (float X, float Y) p1, (float X, float Y) p2, (float X, float Y) p3)
     {
         var c = BoxGeometry.WithOpacity(color, opacity);
@@ -76,8 +85,10 @@ internal static class BorderPainter
         {
             X = 0f, Y = 0f, W = w, H = h,
             BoxCx = w * 0.5f, BoxCy = h * 0.5f, BoxHx = w * 0.5f, BoxHy = h * 0.5f,
-            Radii = radii, Mode = PaintMode.Solid, Color = c,
-            Texture = TextureRef.None, U1 = 1f, V1 = 1f,
+            // Border mode subtracts the rounded inner padding box in the shader, so the inner
+            // corners stay round; the polygon only clips this side's mitred half.
+            Radii = radii, Mode = PaintMode.Border, Color = c,
+            Texture = TextureRef.None, Inner = inner, U1 = 1f, V1 = 1f,
         };
         emit.EmitPolygon(points, shape, step);
     }
@@ -92,7 +103,8 @@ internal static class BorderPainter
         float y = -offset - ow;
         float rw = w + 2f * (offset + ow);
         float rh = h + 2f * (offset + ow);
-        if (rw <= 2f * ow || rh <= 2f * ow) return;
+        if (rw <= 0f || rh <= 0f) return;
+        // Negative offset may close the inner hole; the shader hole degenerates safely, so do not drop the outline.
         var c = BoxGeometry.WithOpacity(style.OutlineColor, opacity);
         if (c.A <= 0f) return;
         float grow = offset + ow;

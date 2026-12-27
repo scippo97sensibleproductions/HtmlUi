@@ -6,8 +6,9 @@ namespace HtmlUi.Paint;
 
 /// <summary>
 /// Box shadows. Sigma is half the CSS blur radius. Outer shadows sit behind the border box with
-/// the element cut out via the shader hole fields; the shader takes the spread off the radii again to
-/// get those of the element. Inset shadows sit inside the padding box; the shader takes the spread off its radii for the hole.
+/// the element cut out via the shader hole fields; the shader adds the spread back to the hole
+/// radii it is given to get the outer radii. Inset shadows sit inside the padding box; the shader
+/// takes the spread off its radii for the hole.
 /// </summary>
 internal static class ShadowPainter
 {
@@ -51,7 +52,9 @@ internal static class ShadowPainter
             BoxCy = h * 0.5f + oy,
             BoxHx = sw * 0.5f,
             BoxHy = sh2 * 0.5f,
-            Radii = GrowRadii(radii, spread),
+            // Radii are the hole (element) radii: the shader derives spread = outerHalf - holeHalf
+            // and grows them back, so we never clamp radius + spread to zero here.
+            Radii = radii,
             Mode = PaintMode.OuterShadow,
             Color = color,
             Sigma = sigma,
@@ -114,16 +117,4 @@ internal static class ShadowPainter
     }
 
     private static float SigmaOf(Shadow sh) => Math.Max(BoxTransforms.Clean(sh.Blur), 0f) * 0.5f;
-
-    /// <summary>
-    /// Spread grows a corner radius only when that radius is positive; a sharp corner stays sharp.
-    /// Negative spread shrinks a positive radius, but never below zero.
-    /// </summary>
-    private static Corners<float> GrowRadii(Corners<float> r, float spread) => new(
-        GrowOne(r.TopLeft, spread), GrowOne(r.TopRight, spread),
-        GrowOne(r.BottomRight, spread), GrowOne(r.BottomLeft, spread));
-
-    /// <summary>One corner after spread: sharp stays sharp, positive never goes negative.</summary>
-    private static float GrowOne(float radius, float spread) =>
-        radius <= 0f ? 0f : Math.Max(radius + spread, 0f);
 }

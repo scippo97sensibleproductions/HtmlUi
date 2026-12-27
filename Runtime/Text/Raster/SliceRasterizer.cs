@@ -65,6 +65,8 @@ internal struct SliceRasterizer : IEdgeSink
         if (lastCell < firstCell) return;
 
         float dxSlice = xAtHi - xAtLo;
+        if (!float.IsFinite(dxSlice) || MathF.Abs(dxSlice) < 1e-12f) return;
+        if (!float.IsFinite(xAtLo) || !float.IsFinite(xAtHi)) return;
         for (int c = firstCell; c <= lastCell; c++)
         {
             float ya = yLo + (c - xAtLo) / dxSlice * h;

@@ -17,7 +17,7 @@ internal static class CssReports
     internal const string InvalidValueCode = "CSS011";
     internal const string PartlySupportedCode = "CSS014";
 
-    /// <summary>CSS014: the value works in part; the hintophobic limit says which part is not drawn.</summary>
+    /// <summary>CSS014: the value works in part; the hint says which part is not drawn.</summary>
     internal static void PartlySupported(DiagnosticBag bag, string source, string property, string value, string limit, int line, int col)
         => bag.Warn(PartlySupportedCode, $"{property}: {value.Trim()} is only partly drawn", limit, source, line, col);
 

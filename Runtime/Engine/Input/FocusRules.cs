@@ -8,9 +8,9 @@ namespace HtmlUi.Engine;
 /// <summary>Which elements can hold the keyboard or gamepad focus.</summary>
 internal static class FocusRules
 {
-    /// <summary>True for controls, links with an href and elements with a tabindex, unless disabled or not shown.</summary>
+    /// <summary>True for controls, links with an href and elements with a tabindex, unless disabled, detached or not shown.</summary>
     public static bool CanFocus(Element? element)
-        => element != null && IsFocusTarget(element) && !element.HasAttribute("disabled") && IsShown(element);
+        => element != null && element.IsAttachedToDocument && IsFocusTarget(element) && !element.HasAttribute("disabled") && IsShown(element);
 
     /// <summary>True for what Tab, arrow keys and gamepad reach. A negative tabindex leaves an element to the pointer and to code.</summary>
     public static bool CanNavigateTo(Element? element) => CanFocus(element) && !(TabIndexOf(element!) < 0);

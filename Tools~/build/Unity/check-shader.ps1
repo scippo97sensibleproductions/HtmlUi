@@ -9,13 +9,21 @@
     The script exits non-zero when dxc is missing or compilation fails.
 #>
 [CmdletBinding()]
-param([string]$Dxc = 'C:\Program Files (x86)\Windows Kits\10\Redist\D3D\x64\dxc.exe')
+param([string]$Dxc = '')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $core = Join-Path $root 'Runtime\Unity\Resources\HtmlUi\HtmlUiCore.hlsl'
 $color = Join-Path $root 'Runtime\Unity\Resources\HtmlUi\HtmlUiColor.hlsl'
 foreach ($file in @($core, $color)) { if (-not (Test-Path $file)) { throw "Missing $file" } }
-if (-not (Test-Path $Dxc)) { throw "dxc not found at $Dxc" }
+if ([string]::IsNullOrWhiteSpace($Dxc)) {
+    $found = Get-Command dxc -ErrorAction SilentlyContinue
+    if ($found) { $Dxc = $found.Source }
+    else {
+        $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Redist\D3D\x64\dxc.exe'
+        if (Test-Path $kits) { $Dxc = $kits }
+    }
+}
+if ([string]::IsNullOrWhiteSpace($Dxc) -or -not (Test-Path $Dxc)) { throw "dxc not found; pass -Dxc <path to dxc.exe>" }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("htmlui-shader-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {

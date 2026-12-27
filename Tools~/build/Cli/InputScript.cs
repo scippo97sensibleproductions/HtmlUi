@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -39,12 +40,13 @@ internal sealed class InputScript
     }
 
     /// <summary>Compiles one word into a step, or null when it is not a known step.</summary>
-    private static Step Parse(string word)
+    private static Step? Parse(string word)
     {
         string[] parts = word.Split(':', 2);
         if (parts is ["type", var typed]) return (UiPage page, ref double _) => page.TypeText(typed.Replace('_', ' '));
         if (parts is ["key", var name]) return Enum.TryParse(name, ignoreCase: true, out EditKey key) ? (UiPage page, ref double _) => page.PressEditKey(key) : null;
-        float[] numbers = parts.Length == 2 ? ParseNumbers(parts[1]) : [];
+        float[]? numbers = parts.Length == 2 ? ParseNumbers(parts[1]) : [];
+        if (numbers == null) return null;
         return (parts[0], numbers) switch
         {
             ("left", []) => (UiPage page, ref double _) => page.Navigate(NavDirection.Left),
@@ -53,12 +55,12 @@ internal sealed class InputScript
             ("down", []) => (UiPage page, ref double _) => page.Navigate(NavDirection.Down),
             ("submit", []) => (UiPage page, ref double _) => page.Submit(),
             ("cancel", []) => (UiPage page, ref double _) => page.Cancel(),
-            ("hover", [var x, var y]) => (UiPage page, ref double _) => page.PointerMove(x, y),
-            ("press", [var x, var y]) => (UiPage page, ref double _) => Press(page, x, y),
+            ("hover", [var x, var y]) when float.IsFinite(x) && float.IsFinite(y) => (UiPage page, ref double _) => page.PointerMove(x, y),
+            ("press", [var x, var y]) when float.IsFinite(x) && float.IsFinite(y) => (UiPage page, ref double _) => Press(page, x, y),
             ("release", []) => (UiPage page, ref double _) => page.PointerUp(0),
-            ("click", [var x, var y]) => (UiPage page, ref double _) => Click(page, x, y),
-            ("wheel", [var distance]) => (UiPage page, ref double _) => page.Wheel(0f, distance),
-            ("wait", [var seconds and >= 0f]) => (UiPage _, ref double time) => time += seconds,
+            ("click", [var x, var y]) when float.IsFinite(x) && float.IsFinite(y) => (UiPage page, ref double _) => Click(page, x, y),
+            ("wheel", [var distance]) when float.IsFinite(distance) => (UiPage page, ref double _) => page.Wheel(0f, distance),
+            ("wait", [var seconds]) when float.IsFinite(seconds) && seconds >= 0f => (UiPage _, ref double time) => time += seconds,
             _ => null,
         };
     }
@@ -78,7 +80,7 @@ internal sealed class InputScript
     }
 
     /// <summary>Null when one of them is no number, which matches no step.</summary>
-    private static float[] ParseNumbers(string text)
+    private static float[]? ParseNumbers(string text)
     {
         string[] words = text.Split(',');
         var numbers = new float[words.Length];

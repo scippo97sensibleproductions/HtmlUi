@@ -138,11 +138,11 @@ internal sealed class AnimatedStyle
             if (!moving.Contains(transition.Property)) moving.Add(transition.Property);
     }
 
-    /// <summary>Writes all animation values, then all transition values, over the target.</summary>
+    /// <summary>Writes transitions first, then animations: in the cascade animations win over transitions.</summary>
     private void WriteRuns(ComputedStyle target)
     {
-        foreach (var animation in animations) animation.Write(target);
         foreach (var transition in transitions) transition.Write(target);
+        foreach (var animation in animations) animation.Write(target);
     }
 
     /// <summary>Ends all animations and transitions at once (the element left or re-entered rendering).</summary>

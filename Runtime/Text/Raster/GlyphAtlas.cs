@@ -93,6 +93,7 @@ public sealed class GlyphAtlas
             if (KeepsWhenFull || !packer.TryPack(bmp.Width, bmp.Height, out rect))
             {
                 IsTooSmall = true;
+                refused.Add(key);
                 return false;
             }
         }

@@ -119,7 +119,7 @@ internal static class BackgroundProperties
         if (a.Length != b.Length) return t < 0.5f ? a : b;
         for (int i = 0; i < a.Length; i++)
             if (!Equals(a[i], b[i])) return t < 0.5f ? a : b;
-        return [.. a];
+        return a;
     }
 
     private static ImmutableArray<(BackgroundSizeMode Mode, Length X, Length Y)> MixSizes(
@@ -130,11 +130,11 @@ internal static class BackgroundProperties
         var result = new (BackgroundSizeMode Mode, Length X, Length Y)[a.Length];
         for (int i = 0; i < a.Length; i++)
         {
-            if (a[i].Mode != BackgroundSizeMode.Explicit || b[i].Mode != BackgroundSizeMode.Explicit || a[i].Mode != b[i].Mode)
+            if (a[i].Mode != BackgroundSizeMode.Explicit || b[i].Mode != BackgroundSizeMode.Explicit)
                 return t < 0.5f ? a : b;
             result[i] = (a[i].Mode, Mix.Length(a[i].X, b[i].X, t), Mix.Length(a[i].Y, b[i].Y, t));
         }
-        return [.. result];
+        return ImmutableArray.Create(result);
     }
 
     private static ImmutableArray<(Length X, Length Y)> MixPositions(
@@ -144,6 +144,6 @@ internal static class BackgroundProperties
         var result = new (Length X, Length Y)[a.Length];
         for (int i = 0; i < a.Length; i++)
             result[i] = (Mix.Length(a[i].X, b[i].X, t), Mix.Length(a[i].Y, b[i].Y, t));
-        return [.. result];
+        return ImmutableArray.Create(result);
     }
 }

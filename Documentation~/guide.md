@@ -479,6 +479,7 @@ small br hr dialog template`. Input types: `text` (default), `password`, `number
 | `mask-image` on a background picture | a picture with transparent parts |
 | elliptical or `%` corners in `border-radius` | px, or `999px` for a pill |
 | blur of `text-shadow` | sharp shadows; several with different offsets |
+| `clip-path` shapes other than `polygon()` / `none` (circle, inset, url) | `polygon()`; edges are not anti-aliased and `clip-path` does not animate |
 | 3D transforms | `scale()`, `skew()` |
 | `<select>`, `<textarea>`, `<table>`, `<svg>`, `<video>` | buttons in a dialog; one `input` per line; flex rows; a picture; `runtime:` texture |
 | `::placeholder` | `:placeholder-shown` |

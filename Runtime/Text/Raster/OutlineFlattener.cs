@@ -116,7 +116,7 @@ internal static class OutlineFlattener
             float ddx = bx - mx;
             float ddy = by - my;
 
-            if (MathF.Sqrt(ddx * ddx + ddy * ddy) <= Tolerance || sp > 80)
+            if (ddx * ddx + ddy * ddy <= Tolerance * Tolerance || sp > 80)
             {
                 sink.Edge(ax, ay, ex, ey);
                 continue;

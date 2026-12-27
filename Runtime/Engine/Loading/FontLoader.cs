@@ -94,7 +94,7 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
     {
         if (parsedByKey.TryGetValue(url, out FontFace? cached))
             return cached;
-        if (!loader.TryReadBytes(url, out byte[]? bytes))
+        if (!loader.TryReadBytes(url, out byte[]? bytes) || bytes == null)
             return null;
         return ParseOnce(url, bytes);
     }
@@ -106,7 +106,7 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
         string key = "local:" + name;
         if (parsedByKey.TryGetValue(key, out FontFace? cached))
             return cached;
-        if (!localFonts.TryRead(name, out byte[]? bytes))
+        if (!localFonts.TryRead(name, out byte[]? bytes) || bytes == null)
             return null;
         return ParseOnce(key, bytes);
     }

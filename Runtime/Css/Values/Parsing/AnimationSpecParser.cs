@@ -1,4 +1,6 @@
 #nullable enable
+using System.Collections.Immutable;
+
 namespace HtmlUi.Css;
 
 /// <summary>Parses one animation shorthand where token order is free but the two times are positional.</summary>
@@ -42,6 +44,26 @@ internal static class AnimationSpecParser
         spec = spec with { Name = token };
         return true;
     }
+
+    /// <summary>Comma list of non-negative durations (shared by animation/transition longhands).</summary>
+    public static bool ParseDurations(string text, in ValueContext context, out ImmutableArray<float> durations)
+        => CommaList.TryParse(text, ParseDuration, out durations);
+
+    /// <summary>One non-negative time.</summary>
+    public static bool ParseDuration(string part, out float seconds)
+        => LengthParser.TryParseTime(part, out seconds) && seconds >= 0f;
+
+    /// <summary>Comma list of delays (shared).</summary>
+    public static bool ParseDelays(string text, in ValueContext context, out ImmutableArray<float> delays)
+        => CommaList.TryParse(text, ParseDelay, out delays);
+
+    /// <summary>One time; negative starts partway through, as CSS allows.</summary>
+    public static bool ParseDelay(string part, out float seconds)
+        => LengthParser.TryParseTime(part, out seconds);
+
+    /// <summary>Comma list of timing functions (shared).</summary>
+    public static bool ParseEasings(string text, in ValueContext context, out ImmutableArray<Easing> easings)
+        => CommaList.TryParse(text, EasingParser.TryParse, out easings);
 
     /// <summary>Reports whether a token is a valid custom identifier (keyframe name or property).</summary>
     public static bool IsIdentifierLike(string token)

@@ -70,7 +70,9 @@ internal sealed class RuntimeTextures
         if (!RuntimeImage.TryGetName(url, out string? name)) return ResolvedTexture.Missing;
         if (!registered.TryGetValue(name, out Entry? entry) || entry.Texture == null) return ResolvedTexture.Missing;
         bool isSrgb = GraphicsFormatUtility.IsSRGBFormat(entry.Texture.graphicsFormat);
-        return new ResolvedTexture(entry.Texture, true, false, false, isSrgb);
+        // RenderTextures follow the platform UV origin; ordinary textures are top-left too.
+        bool flipV = entry.Texture is RenderTexture ? SystemInfo.graphicsUVStartsAtTop : true;
+        return new ResolvedTexture(entry.Texture, flipV, false, false, isSrgb);
     }
 
     /// <summary>Reports the size of a registered texture for layout.</summary>

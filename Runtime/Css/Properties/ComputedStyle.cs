@@ -163,8 +163,14 @@ public sealed class ComputedStyle
     /// <summary>Colour painted behind the background images.</summary>
     public Color4 BackgroundColor { get; internal set; } = Color4.Transparent;
 
-    /// <summary>Composed background layers; first on top. Built from <see cref="BackgroundLists"/>.</summary>
-    public ImmutableArray<BackgroundLayer> Backgrounds { get; internal set; } = [];
+    private ImmutableArray<BackgroundLayer>? backgroundsCache;
+
+    /// <summary>Composed background layers; first on top. Built lazily from <see cref="BackgroundLists"/>.</summary>
+    public ImmutableArray<BackgroundLayer> Backgrounds
+    {
+        get => backgroundsCache ??= BackgroundLists.ToLayers();
+        internal set => backgroundsCache = value;
+    }
 
     /// <summary>Mask layers (in practice one gradient).</summary>
     public ImmutableArray<MaskLayer> Masks { get; internal set; } = [];
@@ -217,11 +223,22 @@ public sealed class ComputedStyle
     /// <summary>True for nearest-neighbour image scaling (sharp square pixels).</summary>
     public bool ImagePixelated { get; internal set; }
 
-    /// <summary>Running animation definitions. Built from <see cref="AnimationLists"/>.</summary>
-    public ImmutableArray<AnimationSpec> Animations { get; internal set; } = [];
+    private ImmutableArray<AnimationSpec>? animationsCache;
+    private ImmutableArray<TransitionSpec>? transitionsCache;
 
-    /// <summary>Transition definitions. Built from <see cref="TransitionLists"/>.</summary>
-    public ImmutableArray<TransitionSpec> Transitions { get; internal set; } = [];
+    /// <summary>Running animation definitions. Built lazily from <see cref="AnimationLists"/>.</summary>
+    public ImmutableArray<AnimationSpec> Animations
+    {
+        get => animationsCache ??= AnimationLists.ToSpecs();
+        internal set => animationsCache = value;
+    }
+
+    /// <summary>Transition definitions. Built lazily from <see cref="TransitionLists"/>.</summary>
+    public ImmutableArray<TransitionSpec> Transitions
+    {
+        get => transitionsCache ??= TransitionLists.ToSpecs();
+        internal set => transitionsCache = value;
+    }
 
     /// <summary>Text of a pseudo-element; null means no pseudo box (or <c>normal</c>/<c>none</c>).</summary>
     public string? Content { get; internal set; }
@@ -235,36 +252,36 @@ public sealed class ComputedStyle
     /// <summary>Outline style; kept separate from the width so the adjuster can wire them together.</summary>
     internal BorderStyle OutlineStyle { get; set; } = global::HtmlUi.Css.BorderStyle.None;
 
-    /// <summary>What Backgrounds is made from.</summary>
+    /// <summary>What Backgrounds is made from. Writing invalidates the lazy cache (no eager allocation).</summary>
     internal BackgroundLists BackgroundLists
     {
         get;
         set
         {
             field = value;
-            Backgrounds = value.ToLayers();
+            backgroundsCache = null;
         }
     } = BackgroundLists.Initial;
 
-    /// <summary>What Animations is made from.</summary>
+    /// <summary>What Animations is made from. Writing invalidates the lazy cache.</summary>
     internal AnimationLists AnimationLists
     {
         get;
         set
         {
             field = value;
-            Animations = value.ToSpecs();
+            animationsCache = null;
         }
     } = AnimationLists.Initial;
 
-    /// <summary>What Transitions is made from.</summary>
+    /// <summary>What Transitions is made from. Writing invalidates the lazy cache.</summary>
     internal TransitionLists TransitionLists
     {
         get;
         set
         {
             field = value;
-            Transitions = value.ToSpecs();
+            transitionsCache = null;
         }
     } = TransitionLists.Initial;
 

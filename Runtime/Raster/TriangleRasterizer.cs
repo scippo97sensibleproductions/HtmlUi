@@ -33,6 +33,7 @@ internal static class TriangleRasterizer
         bool tl0 = IsTopLeft(dy0, dx0, dy1, dx1);
         bool tl1 = IsTopLeft(dy1, dx1, dy2, dx2);
         bool tl2 = IsTopLeft(dy2, dx2, dy0, dx0);
+        double invArea = 1.0 / Math.Abs(area2);
         bool needsTexture = (int)v0.Mode == (int)PaintMode.Texture || (int)v0.Mode == (int)PaintMode.Glyph;
 
         var interp = v0; // Everything that does not vary; the loop replaces the rest.
@@ -51,7 +52,6 @@ internal static class TriangleRasterizer
                 bool etl2 = flip ? !tl0 : tl0;
                 if (w0 < 0 || w1 < 0 || w2 < 0) continue;
                 if ((w0 == 0 && !etl0) || (w1 == 0 && !etl1) || (w2 == 0 && !etl2)) continue;
-                double invArea = 1.0 / Math.Abs(area2);
                 float b0 = (float)(w0 * invArea), b1 = (float)(w1 * invArea), b2 = (float)(w2 * invArea);
 
                 interp.LX = b0 * v0.LX + b1 * v1.LX + b2 * v2.LX;

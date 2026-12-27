@@ -31,7 +31,6 @@ internal static class UnsupportedProperties
         ["line-clamp"] = "use white-space: nowrap with text-overflow: ellipsis, or max-height with overflow: hidden",
         ["box-orient"] = "use display: flex with flex-direction",
         ["font-variant"] = "use text-transform: uppercase with a smaller font-size",
-        ["outline"] = "use border or box-shadow",
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private static readonly string[] VendorPrefixes = ["-webkit-", "-moz-", "-ms-", "-o-"];

@@ -19,7 +19,11 @@ internal readonly record struct LineAlignment(float Start, float ExtraPerSpace)
             case TextAlign.Justify when !isLast && !line.ForcedEnd:
                 int spaces = 0;
                 foreach (var item in items)
-                    if (item.Kind == InlineItemKind.Text) spaces += text.AsSpan(item.Start, item.Length).Count(' ');
+                {
+                    if (item.Kind != InlineItemKind.Text) continue;
+                    var span = text.AsSpan(item.Start, item.Length);
+                    spaces += span.Count(' ') + span.Count('\u00A0');
+                }
                 return new(0f, spaces > 0 ? free / spaces : 0f);
             default: return default;
         }

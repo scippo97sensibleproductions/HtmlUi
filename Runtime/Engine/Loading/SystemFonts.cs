@@ -23,6 +23,9 @@ public sealed class SystemFonts : ILocalFonts
         "/Library/Fonts",
     ];
 
+    /// <summary>Font files larger than this are refused (64 MB).</summary>
+    private const long MaxFontBytes = 64L * 1024 * 1024;
+
     /// <summary>The object that all pages share.</summary>
     public static SystemFonts Shared { get; } = new();
 
@@ -40,6 +43,8 @@ public sealed class SystemFonts : ILocalFonts
             return false;
         try
         {
+            var info = new FileInfo(path);
+            if (!info.Exists || info.Length <= 0 || info.Length > MaxFontBytes) return false;
             bytes = File.ReadAllBytes(path);
             return true;
         }

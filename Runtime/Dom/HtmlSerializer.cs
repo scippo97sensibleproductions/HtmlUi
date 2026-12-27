@@ -47,7 +47,7 @@ internal static class HtmlSerializer
     }
 
     /// <summary>Escapes the characters that would change meaning in text content.</summary>
-    private static string EscapeText(string text)
+    internal static string EscapeText(string text)
     {
         var sb = new StringBuilder(text.Length);
         for (int i = 0; i < text.Length; i++)

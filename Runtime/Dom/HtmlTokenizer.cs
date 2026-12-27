@@ -122,8 +122,9 @@ internal sealed class HtmlTokenizer
         AdvanceBy(2);
         var name = ReadTagName();
         while (!Eof && Peek() != '>') Advance();
+        bool cutOff = Eof;
         if (!Eof) Advance();
-        return new HtmlToken { Kind = HtmlTokenKind.EndTag, Tag = name.ToLowerInvariant(), Line = startLine, Column = startCol };
+        return new HtmlToken { Kind = HtmlTokenKind.EndTag, Tag = name.ToLowerInvariant(), Line = startLine, Column = startCol, IsCutOff = cutOff };
     }
 
     /// <summary>Reads a start tag with its attributes; a trailing <c>/&gt;</c> sets SelfClosing and end-of-input marks it cut off.</summary>
@@ -215,10 +216,11 @@ internal sealed class HtmlTokenizer
     }
 
     /// <summary>Reads raw text up to and including the matching end tag (style/script), without entity decoding.</summary>
-    internal string ReadRawText(string tag, out int rawLine, out int rawColumn)
+    internal string ReadRawText(string tag, out int rawLine, out int rawColumn, out bool closed)
     {
         rawLine = line;
         rawColumn = column;
+        closed = false;
         var sb = new StringBuilder();
         string closer = "</" + tag;
         while (!Eof)
@@ -231,6 +233,7 @@ internal sealed class HtmlTokenizer
                     AdvanceBy(closer.Length);
                     while (!Eof && Peek() != '>') Advance();
                     if (!Eof) Advance();
+                    closed = true;
                     break;
                 }
             }

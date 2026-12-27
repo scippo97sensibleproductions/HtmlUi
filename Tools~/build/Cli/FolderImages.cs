@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,7 +28,7 @@ internal sealed class FolderImages : IImageMetrics
     {
         width = 0f;
         height = 0f;
-        RasterImage image = Get(url);
+        RasterImage? image = Get(url);
         if (image == null) return false;
         width = image.Width;
         height = image.Height;
@@ -35,15 +36,15 @@ internal sealed class FolderImages : IImageMetrics
     }
 
     /// <summary>Returns the decoded image for a path, or null when it is missing or damaged.</summary>
-    public RasterImage Get(string url)
+    public RasterImage? Get(string url)
     {
         if (string.IsNullOrEmpty(url)) return null;
-        if (images.TryGetValue(url, out RasterImage cached)) return cached;
+        if (images.TryGetValue(url, out RasterImage? cached)) return cached;
         if (failed.Contains(url)) return null;
-        RasterImage decoded = null;
+        RasterImage? decoded = null;
         try
         {
-            if (loader.TryReadBytes(url, out byte[] bytes)) decoded = PngReader.Decode(bytes);
+            if (loader.TryReadBytes(url, out byte[]? bytes) && bytes != null) decoded = PngReader.Decode(bytes);
         }
         catch (Exception ex) when (ex is InvalidDataException || ex is NotSupportedException || ex is ArgumentException)
         {

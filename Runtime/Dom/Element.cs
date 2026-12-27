@@ -100,7 +100,7 @@ public sealed class Element : Node
         set
         {
             Document owner = OwnerDocument;
-            for (int i = Children.Count - 1; i >= 0; i--) DetachChildAt(i, IsAttachedToDocument);
+            DetachAllChildren(IsAttachedToDocument);
             IReadOnlyList<Node> nodes = HtmlParser.ParseFragment(value ?? "", owner, "innerHTML", owner.Diagnostics);
             foreach (Node node in nodes) AttachFreshChild(ChildList.Count, node);
             Changed(DirtyFlags.Structure);
@@ -216,6 +216,9 @@ public sealed class Element : Node
         bool changed = value == null ? attributes.Remove(key) : attributes.Set(key, value);
         if (!changed) return;
         OnAttributeChanged(key, oldValue);
+        // "class" is normalized on store ("  a   b  " -> "a b"); if that yields the previous
+        // normalized value, nothing actually changed and the document must not go dirty.
+        if (key == "class" && string.Equals(oldValue ?? "", GetAttribute("class") ?? "", StringComparison.Ordinal)) return;
         Changed(IsContent(key) ? DirtyFlags.Style | DirtyFlags.Layout : DirtyFlags.Style);
     }
 

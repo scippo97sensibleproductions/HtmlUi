@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using HtmlUi.Engine;
 
 namespace HtmlUi.Unity;
@@ -32,10 +33,14 @@ internal sealed class NavigationRepeat
             nextAt = DelaySeconds;
             return true;
         }
-        nextAt -= deltaSeconds;
+        double step = double.IsFinite(deltaSeconds) ? Math.Max(deltaSeconds, 0.0) : 0.0;
+        nextAt -= step;
         if (nextAt > 0.0) return false;
         result = current.Value;
+        // Keep sub-interval carry-over (tested); cap multi-interval debt so a long hitch
+        // fires one step rather than a burst of catch-up steps on following frames.
         nextAt = IntervalSeconds + nextAt;
+        if (nextAt < 0.0) nextAt = 0.0;
         return true;
     }
 

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using HtmlUi.Engine;
 using HtmlUi.Paint;
@@ -38,7 +39,7 @@ internal sealed class PageTextures : IRasterTextures
             case TextureKind.Baked:
                 return TryBaked(texture.Id, out result);
             case TextureKind.Image:
-                return TryImage(texture.Url, texture.Repeat, texture.Pixelated, out result);
+                return texture.Url is { } url && TryImage(url, texture.Repeat, texture.Pixelated, out result);
             default:
                 return false;
         }
@@ -58,7 +59,7 @@ internal sealed class PageTextures : IRasterTextures
     private bool TryBaked(int id, out RasterTexture result)
     {
         result = default;
-        BakedTexture texture = baked.Get(id);
+        BakedTexture? texture = baked.Get(id);
         if (texture == null) return false;
         result = new RasterTexture(texture.Rgba, texture.Width, texture.Height, 4, texture.Repeat, false);
         return result.IsValid;
@@ -73,7 +74,7 @@ internal sealed class PageTextures : IRasterTextures
             result = new RasterTexture(checker.Data, checker.Width, checker.Height, 4, repeat, pixelated);
             return true;
         }
-        RasterImage image = images.Get(url);
+        RasterImage? image = images.Get(url);
         if (image == null) return false;
         result = new RasterTexture(image.Rgba, image.Width, image.Height, 4, repeat, pixelated);
         return result.IsValid;

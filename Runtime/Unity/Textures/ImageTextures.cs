@@ -12,6 +12,9 @@ internal sealed class ImageTextures : IDisposable
 {
     private const int MaxImageBytes = 64 * 1024 * 1024;
 
+    /// <summary>Byte budget per decoded image: 64M pixels = 256 MB RGBA worst case.</summary>
+    private const long MaxPixels = 64L * 1024 * 1024;
+
     private readonly IResourceLoader loader;
     private readonly Action<Diagnostic> report;
     /// <summary>Decoded images by URL.</summary>
@@ -66,9 +69,18 @@ internal sealed class ImageTextures : IDisposable
         images.Clear();
     }
 
+    /// <summary>True for http(s) URLs, which are never fetched.</summary>
+    private static bool IsRemote(string url)
+        => url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Reads, size-checks and decodes one image; failures warn once by URL.</summary>
     private Texture2D? Load(string url)
     {
+        if (IsRemote(url))
+        {
+            MarkFailedCode(url, "LOAD003", "images from the web are not loaded", "save the file next to the page");
+            return null;
+        }
         if (!loader.TryReadBytes(url, out byte[]? bytes) || bytes == null || bytes.Length == 0 || bytes.Length > MaxImageBytes)
         {
             MarkFailed(url, "could not read image file");
@@ -79,12 +91,13 @@ internal sealed class ImageTextures : IDisposable
             MarkFailed(url, "only PNG and JPEG images work");
             return null;
         }
-        if (Math.Max(width, height) > Math.Min(SystemInfo.maxTextureSize, 16384))
+        long pixels = (long)width * height;
+        if (Math.Max(width, height) > Math.Min(SystemInfo.maxTextureSize, 16384) || pixels > MaxPixels)
         {
             MarkFailed(url, "image is larger than the graphics card can hold");
             return null;
         }
-        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, true) { name = "HtmlUiImage" };
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, true) { name = "HtmlUiImage", wrapMode = TextureWrapMode.Clamp };
         if (!ImageConversion.LoadImage(tex, bytes, true))
         {
             UnityObjects.Release(tex);
@@ -96,15 +109,18 @@ internal sealed class ImageTextures : IDisposable
     }
 
     /// <summary>Reports LOAD002 for a URL once.</summary>
-    private void MarkFailed(string url, string message)
+    private void MarkFailed(string url, string message) => MarkFailedCode(url, "LOAD002", message, "Check the path and that the file is a valid image.");
+
+    /// <summary>Reports a coded failure for a URL once.</summary>
+    private void MarkFailedCode(string url, string code, string message, string hint)
     {
         if (!failed.Add(url)) return;
         report?.Invoke(new Diagnostic
         {
             Severity = DiagnosticSeverity.Warning,
-            Code = "LOAD002",
+            Code = code,
             Message = message + ": " + url,
-            Hint = "Check the path and that the file is a valid image.",
+            Hint = hint,
             Source = url,
             Line = 0,
             Column = 0,

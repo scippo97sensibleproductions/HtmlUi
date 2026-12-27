@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.IO;
 using HtmlUi.Dom;
@@ -23,7 +24,8 @@ internal sealed class CheckCommand
                 return 1;
             }
             // Styles and their diagnostics are read only for what is shown, so the revealed
-            // state needs an update before its problems can be reported.
+            // state needs an update (at the default viewport, so @media evaluates) before reporting.
+            page.SetViewport(1920, 1080);
             page.Update(0);
         }
         return PrintDiagnostics(page.Diagnostics, line.Strict);

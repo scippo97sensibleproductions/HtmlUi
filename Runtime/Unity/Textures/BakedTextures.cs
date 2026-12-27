@@ -44,7 +44,8 @@ internal sealed class BakedTextures : IDisposable
             Array.Copy(baked.Rgba, padded, Math.Min(baked.Rgba.Length, expected));
             tex.LoadRawTextureData(padded);
         }
-        tex.Apply(false, false);
+        // Free the CPU copy: the managed Rgba in the cache remains the re-upload source.
+        tex.Apply(false, true);
         textures[id] = new Entry { Texture = tex };
         return tex;
     }

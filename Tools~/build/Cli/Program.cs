@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -28,8 +29,10 @@ internal static class Program
     internal static bool IsUnderRoot(string rootFull, string candidate)
     {
         string root = rootFull.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return candidate.Equals(root, StringComparison.OrdinalIgnoreCase)
-            || candidate.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        // Same rule as PathMapping.IsInsideRoot: case-insensitive on Windows, ordinal elsewhere.
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return candidate.Equals(root, comparison)
+            || candidate.StartsWith(root + Path.DirectorySeparatorChar, comparison);
     }
 
     /// <summary>Prints usage on a bad command line, otherwise dispatches to the requested command.</summary>

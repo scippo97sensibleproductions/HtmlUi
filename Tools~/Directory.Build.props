@@ -18,4 +18,8 @@
     <!-- A value that may be missing says so in its type; forgetting the check stops the build. -->
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
   </PropertyGroup>
+  <!-- File-line-limit analyzer (CUSTOM001 warning @600, CUSTOM002 error @1200). Tools-only: never referenced by any asmdef, so Unity never sees it. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'HtmlUi.Analyzers'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Analyzers/HtmlUi.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
 </Project>

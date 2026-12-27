@@ -120,27 +120,8 @@ internal sealed class PageLoader(IResourceLoader loader)
         diagnostics.Error("LOAD001", $"page '{path}' not found", NotFoundHint, path, 1, 1);
         var html = new StringBuilder();
         html.Append("""<!doctype html><html><head><title>Page not found</title></head><body style="background:#000;color:#f00">""");
-        html.Append(Escape(path));
+        html.Append(HtmlSerializer.EscapeText(path));
         html.Append("</body></html>");
         return html.ToString();
-    }
-
-    /// <summary>HTML-escapes a path for the not-found page.</summary>
-    private static string Escape(string text)
-    {
-        var escaped = new StringBuilder(text.Length);
-        foreach (char c in text)
-        {
-            switch (c)
-            {
-                case '&': escaped.Append("&amp;"); break;
-                case '<': escaped.Append("&lt;"); break;
-                case '>': escaped.Append("&gt;"); break;
-                case '"': escaped.Append("&quot;"); break;
-                case '\'': escaped.Append("&#39;"); break;
-                default: escaped.Append(c); break;
-            }
-        }
-        return escaped.ToString();
     }
 }

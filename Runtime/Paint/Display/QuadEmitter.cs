@@ -112,7 +112,11 @@ internal sealed class QuadEmitter
     private void EmitPolygonInternal(in QuadShape shape, in PaintStep step)
     {
         var (cx, cy, hx, hy) = ShapeBox(shape);
-        var radii = BoxGeometry.ScaleRadii(shape.Radii, 2f * hx, 2f * hy);
+        // OuterShadow radii are the hole radii (scaled against the hole box Inner.Bottom/Left),
+        // not the shadow box; every other mode scales against its own box.
+        var radii = shape.Mode == PaintMode.OuterShadow
+            ? BoxGeometry.ScaleRadii(shape.Radii, 2f * shape.Inner.Bottom, 2f * shape.Inner.Left)
+            : BoxGeometry.ScaleRadii(shape.Radii, 2f * hx, 2f * hy);
         int innermost = step.Clip;
         bool hasPolygon = step.PolygonClip >= 0 || sequence.HasPolygonClip(innermost);
         if (!hasPolygon)
@@ -126,7 +130,9 @@ internal sealed class QuadEmitter
         foreach (var piece in piecesA)
         {
             if (piece.Count < 3) continue;
-            WriteFan(piece, shape, step, cx, cy, hx, hy, radii, -1);
+            // Keep the innermost rounded-rect clip in the shader: CPU cutting against rect clips
+            // would lose its corners if we passed -1 here.
+            WriteFan(piece, shape, step, cx, cy, hx, hy, radii, innermost);
         }
         Recycle(piecesA);
     }

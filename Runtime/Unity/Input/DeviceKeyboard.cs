@@ -54,9 +54,15 @@ internal sealed class DeviceKeyboard : IHtmlUiKeyboard
     /// <summary>Finds a letter by what is printed on the key, for keyboards that are not QWERTY.</summary>
     private static bool WasTyped(Keyboard keyboard, string letter) => keyboard.FindKeyOnCurrentKeyboardLayout(letter) is { wasPressedThisFrame: true };
 
-    /// <summary>Highest-priority held editing key (backspace first).</summary>
+    /// <summary>Held editing key; the most recently pressed wins when several are held at once.</summary>
     private static EditKey? HeldEditKey(Keyboard keyboard)
     {
+        if (keyboard.backspaceKey.wasPressedThisFrame) return EditKey.Backspace;
+        if (keyboard.deleteKey.wasPressedThisFrame) return EditKey.Delete;
+        if (keyboard.leftArrowKey.wasPressedThisFrame) return EditKey.Left;
+        if (keyboard.rightArrowKey.wasPressedThisFrame) return EditKey.Right;
+        if (keyboard.homeKey.wasPressedThisFrame) return EditKey.Home;
+        if (keyboard.endKey.wasPressedThisFrame) return EditKey.End;
         if (keyboard.backspaceKey.isPressed) return EditKey.Backspace;
         if (keyboard.deleteKey.isPressed) return EditKey.Delete;
         if (keyboard.leftArrowKey.isPressed) return EditKey.Left;

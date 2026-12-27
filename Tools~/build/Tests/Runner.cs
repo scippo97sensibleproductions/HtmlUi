@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -11,7 +12,7 @@ internal static class Runner
     /// <summary>Runs the suite; exit 101 when nothing ran, else the failure count (capped at 100).</summary>
     private static int Main(string[] args)
     {
-        string layer = Option(args, "--layer"), text = Option(args, "--filter");
+        string? layer = Option(args, "--layer"), text = Option(args, "--filter");
         var runner = new NUnitTestAssemblyRunner(new DefaultTestAssemblyBuilder());
         runner.Load(Assembly.GetExecutingAssembly(), new Dictionary<string, object>());
         ITestResult result = runner.Run(TestListener.NULL, new NameFilter(layer, text));
@@ -22,7 +23,7 @@ internal static class Runner
     }
 
     /// <summary>Value after a --name flag, or null.</summary>
-    private static string Option(string[] args, string name) =>
+    private static string? Option(string[] args, string name) =>
         Array.IndexOf(args, name) is >= 0 and var i && i + 1 < args.Length ? args[i + 1] : null;
 
     /// <summary>Prints failures depth-first, own failures of a suite included.</summary>
@@ -34,7 +35,7 @@ internal static class Runner
     }
 
     /// <summary>Selects test cases by layer namespace and by a part of the full name.</summary>
-    private sealed class NameFilter(string layer, string text) : TestFilter
+    private sealed class NameFilter(string? layer, string? text) : TestFilter
     {
         public override bool Match(ITest test) => !test.IsSuite
             && (layer is null || test.FullName.StartsWith($"HtmlUi.Tests.{layer}.", StringComparison.OrdinalIgnoreCase))

@@ -111,7 +111,7 @@ internal static class MediaQueryParser
         {
             string rangeHint = name.Contains("height") ? "write (min-height: 600px)" : "write (min-width: 600px)";
             CssReports.SyntaxError(bag, source, "range syntax in @media is not supported", rangeHint, openLine, openCol);
-            while (!s.Eof && s.Cur != ')') s.Advance();
+            SkipNested(s);
             if (!s.Eof) s.Advance();
             return MediaFeature.Broken;
         }
@@ -121,18 +121,30 @@ internal static class MediaQueryParser
             s.Advance();
             s.SkipWsAndComments();
             int start = s.Pos;
-            while (!s.Eof && s.Cur != ')') s.Advance();
+            SkipNested(s);
             value = s.Text[start..s.Pos].Trim();
         }
         else
         {
-            while (!s.Eof && s.Cur != ')') s.Advance();
+            SkipNested(s);
         }
         if (s.Eof || s.Cur != ')') { Error(s, source, bag, "unclosed @media feature"); return null; }
         s.Advance();
         var feature = MediaFeatureTable.Read(name, value, out string? problem, out string? featureHint);
         if (problem != null) CssReports.SyntaxError(bag, source, problem, featureHint ?? "", openLine, openCol);
         return feature;
+    }
+
+    /// <summary>Advances to the closing ')' of this feature, tracking nested parens (e.g. calc(...)).</summary>
+    private static void SkipNested(CssScanner s)
+    {
+        int depth = 0;
+        while (!s.Eof && (depth > 0 || s.Cur != ')'))
+        {
+            if (s.Cur == '(') depth++;
+            else if (s.Cur == ')') depth--;
+            s.Advance();
+        }
     }
 
     /// <summary>Reports a prelude syntax error at the cursor.</summary>

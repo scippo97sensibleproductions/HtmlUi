@@ -50,15 +50,56 @@ internal sealed class CmapTable
         if (best is null)
             throw new FormatException("cmap: no supported subtable");
         SfntReader.Slice table = best.Value;
-        if (bestFormat == Format4)
+        try
         {
-            ValidateFormat4(table);
+            if (bestFormat == Format4) ValidateFormat4(table);
+            else if (bestFormat == Format12) ValidateFormat12(table);
         }
-        else if (bestFormat == Format12)
+        catch (FormatException)
         {
-            ValidateFormat12(table);
+            // A truncated preferred subtable must not kill the font when a fallback exists.
+            var fallback = FindFallback(cmap, bestFormat);
+            if (fallback is not { } fb) throw;
+            table = fb.Slice;
+            bestFormat = fb.Format;
         }
         return new CmapTable(table, bestFormat);
+    }
+
+    /// <summary>Best valid subtable of a different format than <paramref name="excludeFormat"/>, or null.</summary>
+    private static (SfntReader.Slice Slice, int Format)? FindFallback(SfntReader.Slice cmap, int excludeFormat)
+    {
+        int count = cmap.U16(2);
+        SfntReader.Slice? best = null;
+        int bestRank = int.MaxValue;
+        int bestFormat = 0;
+        for (int i = 0; i < count; i++)
+        {
+            long rec = 4L + (long)i * 8;
+            if (rec + 8 > cmap.Length) break;
+            int platform = cmap.U16((int)rec);
+            int encoding = cmap.U16((int)rec + 2);
+            uint offset = cmap.U32((int)rec + 4);
+            if (offset == 0 || offset >= (uint)cmap.Length) continue;
+            int rel = (int)offset;
+            if (rel + 2 > cmap.Length) continue;
+            int format = cmap.U16(rel);
+            if (format == excludeFormat) continue;
+            int rank = Rank(platform, encoding, format);
+            if (rank >= bestRank) continue;
+            var slice = cmap.Sub(rel, cmap.Length - rel, "cmap");
+            try
+            {
+                if (format == Format4) ValidateFormat4(slice);
+                else if (format == Format12) ValidateFormat12(slice);
+                else continue;
+            }
+            catch (FormatException) { continue; }
+            bestRank = rank;
+            bestFormat = format;
+            best = slice;
+        }
+        return best is { } b ? (b, bestFormat) : null;
     }
 
     // Only formats 4 and 12 are candidates; anything else is not selectable.

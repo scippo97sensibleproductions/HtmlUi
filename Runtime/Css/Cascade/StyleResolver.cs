@@ -16,7 +16,12 @@ internal sealed class StyleResolver(DiagnosticBag diagnostics)
     /// <summary>Shorthands of the current element, each applied once to a style of its own; null when the value is invalid.</summary>
     private readonly Dictionary<CompiledDeclaration, ComputedStyle?> shorthands = [];
 
-    private readonly HashSet<CompiledDeclaration> reported = [];
+    /// <summary>Cap on remembered CSS012 reports; keyed by source position so fresh declarations cannot grow it forever.</summary>
+    private const int MaxReported = 1024;
+    private readonly HashSet<(string Source, int Line, int Column, string Message)> reported = [];
+
+    /// <summary>Forgets CSS012 reports; called when the stylesheets are dropped so dead declarations are not retained.</summary>
+    internal void ClearReports() => reported.Clear();
 
     /// <summary>Viewport width in CSS px, for vw units.</summary>
     public float ViewportWidth { get; set; }
@@ -109,11 +114,12 @@ internal sealed class StyleResolver(DiagnosticBag diagnostics)
         return false;
     }
 
-    /// <summary>Reports CSS012 once per declaration, so a bad var() used by many elements warns once.</summary>
+    /// <summary>Reports CSS012 once per declaration site, so a bad var() used by many elements warns once.</summary>
     private void Report(CompiledDeclaration winner, string message)
     {
-        if (!reported.Add(winner)) return;
         var (source, line, column) = (winner.Source.Source, winner.Source.Line, winner.Source.Column);
+        if (reported.Count >= MaxReported) return;
+        if (!reported.Add((source, line, column, message))) return;
         diagnostics.Warn("CSS012", message, "define the variable on :root or give a fallback: var(--name, value)", source, line, column);
     }
 }

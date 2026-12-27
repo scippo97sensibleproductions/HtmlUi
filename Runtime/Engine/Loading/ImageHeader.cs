@@ -24,9 +24,10 @@ public static class ImageHeader
     {
         (width, height) = (0, 0);
         if (file.Length < 24) return false;
+        if (!file[12..16].SequenceEqual((ReadOnlySpan<byte>)[(byte)'I', (byte)'H', (byte)'D', (byte)'R'])) return false;
         width = BinaryPrimitives.ReadInt32BigEndian(file[16..]);
         height = BinaryPrimitives.ReadInt32BigEndian(file[20..]);
-        return true;
+        return width > 0 && height > 0;
     }
 
     /// <summary>A JPEG is a row of segments: FF, kind, length, data. One of the kinds C0 to CF describes the picture.</summary>

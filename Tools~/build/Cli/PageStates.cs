@@ -1,6 +1,8 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using HtmlUi.Dom;
+using HtmlUi.Engine;
 
 namespace HtmlUi.Cli;
 
@@ -103,11 +105,7 @@ internal sealed class PageStates
         else if (FormControls.IsRadio(control))
         {
             if (control.HasAttribute("checked")) return true;
-            string name = control.GetAttribute("name");
-            if (!string.IsNullOrEmpty(name))
-                foreach (Element other in control.OwnerDocument.Elements)
-                    if (FormControls.IsRadio(other) && other.GetAttribute("name") == name) other.RemoveAttribute("checked");
-            control.SetAttribute("checked", "");
+            RadioGroup.Choose(control);
         }
         else return false;
         control.DispatchEvent(new UiEvent("input"));

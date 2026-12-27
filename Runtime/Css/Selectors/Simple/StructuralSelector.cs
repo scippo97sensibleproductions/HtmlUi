@@ -15,12 +15,26 @@ internal sealed class StructuralSelector(StructuralKind kind) : SimpleSelector
         StructuralKind.FirstOfType => IsEndOfType(element, siblings, fromEnd: false),
         StructuralKind.LastOfType => IsEndOfType(element, siblings, fromEnd: true),
         StructuralKind.OnlyOfType => IsEndOfType(element, siblings, fromEnd: false) && IsEndOfType(element, siblings, fromEnd: true),
-        StructuralKind.Empty => element.Children == null || element.Children.Count == 0,
+        StructuralKind.Empty => IsEmpty(element),
         StructuralKind.Root => element.OwnerDocument != null && ReferenceEquals(element, element.OwnerDocument.Root),
         StructuralKind.Link => string.Equals(element.TagName, "a", StringComparison.Ordinal) && element.HasAttribute("href"),
         StructuralKind.PlaceholderShown => FormControls.ShowsPlaceholder(element),
         _ => false,
     };
+
+    /// <summary>True when the element has no children at all, or only empty text nodes.</summary>
+    private static bool IsEmpty(Element element)
+    {
+        var children = element.Children;
+        if (children == null || children.Count == 0) return true;
+        for (int i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (child is TextNode text && text.Data.Length == 0) continue;
+            return false;
+        }
+        return true;
+    }
 
     /// <summary>True when the element is the first (or last) of its tag among its siblings.</summary>
     private static bool IsEndOfType(Element element, SiblingIndex? siblings, bool fromEnd)

@@ -118,6 +118,18 @@ internal sealed class DeclarationReader(CssScanner s, string source, DiagnosticB
     {
         var start = s.Mark();
         var range = s.ConsumeUntil(";}");
+        // An unclosed '(' consumed to EOF would eat the rest of the stylesheet; recover at the
+        // last ';' or '}' inside the range so following rules survive (FinishValue reports it).
+        if (range.Stop is '(' or '[')
+        {
+            int at = LastRecoveryPoint(s.Text.AsSpan(range.Start, range.End - range.Start));
+            if (at > 0)
+            {
+                s.Reset(start);
+                while (s.Pos < range.Start + at && !s.Eof) s.Advance();
+                range = new ScanRange(range.Start, range.Start + at, ';', range.Unclosed, range.OpenString);
+            }
+        }
         string raw = s.Text[range.Start..range.End];
         if (head.Custom) { EndValue(range); return new RawValue(raw, range, false); }
         int colon = DeclarationValue.FirstTopLevelColon(raw);
@@ -153,6 +165,20 @@ internal sealed class DeclarationReader(CssScanner s, string source, DiagnosticB
             return null;
         }
         return new Declaration { Property = head.Name, Value = value, Important = important, Source = source, Line = head.Line, Column = head.Col };
+    }
+
+    /// <summary>Index just past the last top-level ';' or '}' in <paramref name="text"/>, or -1 (strings/comments skipped).</summary>
+    private static int LastRecoveryPoint(ReadOnlySpan<char> text)
+    {
+        int last = -1;
+        var scan = new StyleTextReader(text);
+        while (scan.MoveNext())
+        {
+            if (scan.IsComment) continue;
+            char c = scan.Current;
+            if (scan.Depth == 0 && c is ';' or '}') last = scan.End;
+        }
+        return last;
     }
 
     /// <summary>Steps over the ';' that ended a value, when one was found.</summary>

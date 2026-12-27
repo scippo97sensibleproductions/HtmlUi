@@ -12,7 +12,9 @@ public static class StyleAttribute
     {
         ArgumentNullException.ThrowIfNull(element);
         if (string.IsNullOrWhiteSpace(property)) return;
-        string text = StyleDeclarations.Apply(element.GetAttribute("style") ?? "", property.Trim().ToLowerInvariant(), value?.Trim() ?? "");
+        string name = property.Trim();
+        if (!name.StartsWith("--", StringComparison.Ordinal)) name = name.ToLowerInvariant();
+        string text = StyleDeclarations.Apply(element.GetAttribute("style") ?? "", name, value?.Trim() ?? "");
         element.SetAttribute("style", text.Length > 0 ? text : null);
     }
 }
