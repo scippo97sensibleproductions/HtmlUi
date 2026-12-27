@@ -2,6 +2,15 @@
 
 This file lists what each version of HtmlUi contains.
 
+## 0.1.3
+
+- Fixed: changes that keep the number of vertices (hover colours, transitions, scrolling, moving bars) stayed invisible until something else changed. Since 0.1.2 the mesh upload was skipped by comparing counts; it now goes by the new `DisplayList.Version`.
+- Fixed: `clip-path` polygons on boxes of one size that start at the same point took each other's shape. The triangulation cache of 0.1.2 is gone.
+- Fixed: every border allocated memory on every repaint.
+- Faster: gradients that were shown a moment ago are kept (up to 16 MB for each page), so moving the focus between controls with a pattern does not bake it again each time.
+- Faster: restyling does less work for each element.
+- Docs: how to test caches and skipped work.
+
 ## 0.1.2
 
 Hardening release: correctness, security, memory and allocation fixes from two full-tree reviews. No public API removals; `FormInput.Choose` moves behind the new public `RadioGroup.Choose`, and `DrawBatch` becomes a readonly struct.

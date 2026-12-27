@@ -260,9 +260,9 @@ public enum PaintMode { Solid = 0, Border = 1, Texture = 2, Glyph = 3, OuterShad
 public enum TextureKind { None, GlyphPage, Baked, Image }
 public readonly record struct TextureRef { TextureKind Kind; int Id; string Url; bool Pixelated; bool Repeat; }
 public struct DrawBatch { TextureRef Texture; int IndexStart, IndexCount; }
-public sealed class DisplayList { PaintVertex[] Vertices; int VertexCount; int[] Indices; int IndexCount; IReadOnlyList<DrawBatch> Batches; void Clear(); }
+public sealed class DisplayList { PaintVertex[] Vertices; int VertexCount; int[] Indices; int IndexCount; IReadOnlyList<DrawBatch> Batches; int Version; void Clear(); }
 public sealed record BakedTexture { int Id, Width, Height; byte[] Rgba /* not premultiplied, row 0 = top */; bool Repeat; }
-public sealed class BakedTextureCache { BakedTexture Get(int id); int GetOrBake(in BakeRequest); void Trim(); }
+public sealed class BakedTextureCache { BakedTexture Get(int id); int GetOrBake(in BakeRequest); void Trim(); /* keeps up to 16 MB that is not shown now */ }
 public readonly record struct BakeRequest(Image, Mask, Width, Height, Scale, Repeat, Tile);   // equal requests share a texture; GradientTile = the size and place of one repeated tile
 public sealed class PaintContext { GlyphAtlas Atlas; BakedTextureCache Baked; IImageMetrics Images; float Scale; }
 public sealed class PaintOrder { static PaintOrder Of(LayoutBox root); void Build(LayoutBox root); }   // shared by painting and input
@@ -386,10 +386,22 @@ Check a change with the tests. They pass when they report no failures.
 - Tests are NUnit files in `Tests~/Editor/<Layer>/`. Run them with `Tools~/test.ps1 [-Layer Css]`. This needs no Editor. To run them in the Unity Test Runner too, rename `Tests~` to `Tests` in a local copy.
 - `.editorconfig` holds the style rules. The projects in `Tools~` turn a violation in `Runtime/` into an error.
 - `Tests~/Editor/Conformance` compares 66 small pages with positions, sizes, text lines, and colours captured from a browser (`Tools~/capture-layout.ps1`). It also loads every example of the guide.
-- `Tests~/Editor/Unity/GpuMatchesRasterTests` runs only in the Unity Test Runner. The shader must give the same picture as the C# renderer.
+- `Tests~/Editor/Unity/GpuMatchesRasterTests` runs only in the Unity Test Runner. The shader must give the same picture as the C# renderer, for the first frame and after a change. `Tools~/test.ps1` cannot run it, so run it in the Editor before each release that touches `Runtime/Unity`.
+- Every cache, and every check that skips work, needs a "same size, other content" test. See below.
 - `Tools~/htmlui.ps1 render|check|reference`: see section 12 of the guide. `reference` writes `css-reference.md`.
 - `Tools~/build/Unity/check-shader.ps1`: compiles `HtmlUiCore.hlsl` and `HtmlUiColor.hlsl` with `dxc` (no Unity needed), so a shader edit that breaks compilation fails in seconds instead of inside the Editor.
 - `Tools~/capture-layout.ps1`: regenerates the browser captures the conformance tests compare against (see the `Conformance` bullet above).
+
+### Testing caches and skipped work
+
+Version 0.1.2 skipped the mesh upload when the numbers of vertices, indices and batches were the same. A hover colour or a moved bar keeps all these numbers, so the screen kept the old picture. No test noticed, because the test of the renderer drew each page only once. When you add a cache or skip a step:
+
+1. Compare what the result depends on: the full content, or a version that every change raises (`DisplayList.Version`). Counts, sizes, and first elements are not enough.
+2. Test the second frame. Load a page, update it, change it, update it again, and check the new result.
+3. Choose a change that keeps every cheap property. For the display list: another colour, `left`, `opacity`, a scroll. For a keyed cache: two inputs that differ only in what the key could leave out, such as polygons with the same size, point count, and first point.
+4. Test the skip too: without a change, the work must not run again.
+
+Examples: `UiPageLayoutTests.ARecolouredBoxGivesTheDisplayListANewVersion`, `ClipPathPaintTests.PolygonsThatStartAlikeKeepTheirOwnShape`, `GpuMatchesRasterTests`.
 
 ## 9. How to extend
 

@@ -19,7 +19,7 @@ public sealed class GpuMatchesRasterTests
     private const int Size = 256;
     private const string Head = "<!doctype html><title>t</title><meta name=\"viewport\" content=\"width=256, height=256\"><style>body { margin: 0; background: #203040; } div, img { position: absolute; left: 40px; top: 40px; width: 160px; height: 120px; }</style>";
 
-    /// <summary>Same picture.</summary>
+    /// <summary>Same picture, also after a change that keeps the number of vertices.</summary>
     [TestCase("<div style=\"background: #e06020\"></div>")]
     [TestCase("<div style=\"background: rgba(200, 100, 50, .5); border-radius: 40px 0 20px 5px\"></div>")]
     [TestCase("<div style=\"border: 6px solid #fc0; border-left-width: 20px; border-radius: 30px\"></div>")]
@@ -55,11 +55,19 @@ public sealed class GpuMatchesRasterTests
             material = new Material(Resources.Load<Shader>("HtmlUi/HtmlUi"));
             renderer = new HtmlUiRenderer(material);
             renderer.EnsureTarget(Size, Size);
-            renderer.Render(page, textures);
+            AssertSame("first picture");
+            foreach (var element in page.Document.Elements)
+                if (element.TagName is "div" or "img") element.SetStyle("left", "60px");
+            Assert.IsTrue(page.Update(0.1));
+            AssertSame("after a move");
 
-            var expected = new RasterImage(Size, Size);
-            new SoftwareRasterizer().Render(page.DisplayList, new SoftwareTextures(page, pixels), expected, Color4.Black);
-            Assert.Less(Difference(ReadBack(renderer.Target), expected), 1.0, "mean difference of a channel, of 255");
+            void AssertSame(string when)
+            {
+                renderer.Render(page, textures);
+                var expected = new RasterImage(Size, Size);
+                new SoftwareRasterizer().Render(page.DisplayList, new SoftwareTextures(page, pixels), expected, Color4.Black);
+                Assert.Less(Difference(ReadBack(renderer.Target), expected), 1.0, when + ": mean difference of a channel, of 255");
+            }
         }
         finally
         {

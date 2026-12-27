@@ -65,7 +65,7 @@ public sealed class BakedTextureCacheTests
     [Test]
     public void IdsNeverReused()
     {
-        var c = new BakedTextureCache();
+        var c = new BakedTextureCache(maxIdleBytes: 0);
         int a = c.GetOrBake(Req(Img()));
         c.Trim(); c.Trim();
         Assert.That(c.Get(a), Is.Null);
@@ -78,7 +78,7 @@ public sealed class BakedTextureCacheTests
     [Test]
     public void Trim_KeepsRecentlyRequested()
     {
-        var c = new BakedTextureCache();
+        var c = new BakedTextureCache(maxIdleBytes: 0);
         int a = c.GetOrBake(Req(Img()));
         int b = c.GetOrBake(Req(Img(45)));
         c.Trim();
@@ -97,12 +97,38 @@ public sealed class BakedTextureCacheTests
     [Test]
     public void Trim_Twice_DropsUnrequested()
     {
-        var c = new BakedTextureCache();
+        var c = new BakedTextureCache(maxIdleBytes: 0);
         int a = c.GetOrBake(Req(Img()));
         c.Trim();
         Assert.That(c.Get(a), Is.Not.Null);
         c.Trim();
         Assert.That(c.Get(a), Is.Null);
+    }
+
+    /// <summary>The focus goes back and forth between controls; their patterns must not be baked again each time.</summary>
+    [Test]
+    public void WhatWasShownAMomentAgoIsNotBakedAgain()
+    {
+        var c = new BakedTextureCache();
+        int a = c.GetOrBake(Req(Img(45)));
+        for (int i = 0; i < 10; i++) c.Trim();
+        Assert.That(c.GetOrBake(Req(Img(45))), Is.EqualTo(a));
+    }
+
+    /// <summary>An animated gradient asks for another texture every frame, which must not fill the memory.</summary>
+    [Test]
+    public void AnAnimatedGradientKeepsALimitedNumber()
+    {
+        var c = new BakedTextureCache();
+        var ids = new List<int>();
+        for (int i = 0; i < 300; i++)
+        {
+            ids.Add(c.GetOrBake(Req(Img(i))));
+            c.Trim();
+        }
+        Assert.That(ids.Count(id => c.Get(id) != null), Is.InRange(2, 70));
+        Assert.That(c.Get(ids[^1]), Is.Not.Null, "the newest stays");
+        Assert.That(c.Get(ids[0]), Is.Null, "the oldest goes first");
     }
 
     /// <summary>Get unknown id returns null.</summary>

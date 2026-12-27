@@ -26,9 +26,13 @@ public sealed class DisplayList
     /// <summary>Draw calls in order, grouped by texture.</summary>
     public IReadOnlyList<DrawBatch> Batches => batches;
 
+    /// <summary>Goes up with every rebuild, so that a renderer knows whether it already holds this content. Counts cannot tell: a moved or recoloured shape keeps them.</summary>
+    public int Version { get; private set; }
+
     /// <summary>Resets counts but keeps array capacity, so a repaint after a small change does not allocate.</summary>
     public void Clear()
     {
+        Version++;
         VertexCount = 0;
         IndexCount = 0;
         batches.Clear();

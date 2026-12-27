@@ -45,6 +45,19 @@ public sealed class ClipPathPaintTests
         Assert.That(DisplayTestHelpers.Px(img, 80, 20).G, Is.EqualTo(255));
     }
 
+    /// <summary>Boxes of one size whose polygons start at the same point still keep their own shapes.</summary>
+    [Test]
+    public void PolygonsThatStartAlikeKeepTheirOwnShape()
+    {
+        var root = DisplayTestHelpers.Box(0, 0, 200, 100);
+        DisplayTestHelpers.Box(0, 0, 100, 100, s => { s.BackgroundColor = Red; s.ClipPath = RightTriangle(); }, parent: root);
+        DisplayTestHelpers.Box(100, 0, 100, 100, s => { s.BackgroundColor = Red; s.ClipPath = Polygon((0f, 0f), (100f, 0f), (100f, 100f)); }, parent: root);
+        var img = DisplayTestHelpers.RenderBox(root, DisplayTestHelpers.Context(), 200, 100);
+        Assert.That(DisplayTestHelpers.Px(img, 20, 80).G, Is.LessThan(15), "first: lower left");
+        Assert.That(DisplayTestHelpers.Px(img, 180, 20).G, Is.LessThan(15), "second: upper right");
+        Assert.That(DisplayTestHelpers.Px(img, 120, 80).G, Is.EqualTo(255), "second: lower left stays empty");
+    }
+
     /// <summary>Percentage points resolve against the border box.</summary>
     [Test]
     public void PercentPointsResolveAgainstTheBorderBox()

@@ -4,8 +4,17 @@ using System.Collections.Generic;
 namespace HtmlUi.Paint;
 
 /// <summary>Caches baked gradient textures by value so a repaint with unchanged inputs never rebakes.</summary>
-public sealed class BakedTextureCache
+/// <param name="maxIdleBytes">How much is kept of what the page does not show now, such as the pattern of a control that had the focus.</param>
+public sealed class BakedTextureCache(long maxIdleBytes = BakedTextureCache.DefaultIdleBytes)
 {
+    private const long DefaultIdleBytes = 16L * 1024 * 1024;
+
+    /// <summary>An animated gradient makes a new small texture every frame; their number is limited too.</summary>
+    private const int MaxIdleEntries = 64;
+
+    /// <summary>Scratch list of entries that were not requested lately.</summary>
+    private readonly List<Entry> idle = [];
+
     /// <summary>Budget for baked RGBA bytes; oldest entries are dropped first.</summary>
     private const long MaxBytes = 256L * 1024 * 1024;
     private long bytes;
@@ -20,6 +29,9 @@ public sealed class BakedTextureCache
     /// <summary>One baked texture plus when it was last requested.</summary>
     private sealed class Entry
     {
+        /// <summary>What it was baked from.</summary>
+        public required BakeRequest Key;
+
         /// <summary>Lazy texture (textures above the size cap stay unbacked).</summary>
         public required BakedTexture Texture;
 
@@ -42,27 +54,38 @@ public sealed class BakedTextureCache
 
         int id = nextId++;
         var tex = GradientBaker.Bake(id, r);
-        var entry = new Entry { Texture = tex, LastRequestedGen = generation };
+        var entry = new Entry { Key = key, Texture = tex, LastRequestedGen = generation };
         byKey.Add(key, entry);
         byId.Add(id, entry);
-        bytes += (long)tex.Width * tex.Height * 4;
+        bytes += SizeOf(entry);
         if (bytes > MaxBytes) TrimToBudget();
         return id;
     }
 
-    /// <summary>Drops every entry not requested since the previous Trim; ids are never reused.</summary>
+    /// <summary>Drops the oldest entries not requested since the previous Trim that are over the idle limits; ids are never reused.</summary>
     public void Trim()
     {
         generation++;
         int cutoff = generation - 1;
-        List<BakeRequest>? dead = null;
-        foreach (var (k, e) in byKey)
+        long idleBytes = 0;
+        idle.Clear();
+        foreach (var entry in byKey.Values)
         {
-            if (e.LastRequestedGen < cutoff) (dead ??= new List<BakeRequest>()).Add(k);
+            if (entry.LastRequestedGen >= cutoff) continue;
+            idle.Add(entry);
+            idleBytes += SizeOf(entry);
         }
-        if (dead == null) return;
-        foreach (var k in dead) Remove(k);
+        if (idleBytes <= maxIdleBytes && idle.Count <= MaxIdleEntries) return;
+        idle.Sort(static (a, b) => a.LastRequestedGen.CompareTo(b.LastRequestedGen));
+        for (int i = 0; i < idle.Count && (idleBytes > maxIdleBytes || idle.Count - i > MaxIdleEntries); i++)
+        {
+            idleBytes -= SizeOf(idle[i]);
+            Remove(idle[i].Key);
+        }
+        idle.Clear();
     }
+
+    private static long SizeOf(Entry entry) => (long)entry.Texture.Width * entry.Texture.Height * 4;
 
     /// <summary>Drops oldest pre-current-frame entries until under budget; current-frame entries are never evicted.</summary>
     private void TrimToBudget()
@@ -82,7 +105,7 @@ public sealed class BakedTextureCache
         if (!byKey.TryGetValue(k, out var e)) return;
         byKey.Remove(k);
         byId.Remove(e.Texture.Id);
-        bytes -= (long)e.Texture.Width * e.Texture.Height * 4;
+        bytes -= SizeOf(e);
         if (bytes < 0) bytes = 0;
     }
 }

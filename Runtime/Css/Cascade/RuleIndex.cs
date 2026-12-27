@@ -14,8 +14,9 @@ internal sealed class RuleIndex
         [PseudoElement.None] = new(), [PseudoElement.Before] = new(), [PseudoElement.After] = new(),
     };
 
-    /// <summary>Rule orders already kept while collecting, for the strongest-per-rule pass.</summary>
-    private readonly HashSet<int> kept = [];
+    /// <summary>By rule order: the last pass that kept the rule. Numbers instead of a set, because this runs for every element of every restyle.</summary>
+    private int[] keptInPass = [];
+    private int pass;
 
     /// <summary>Next source-order number handed out.</summary>
     private int nextOrder;
@@ -38,6 +39,7 @@ internal sealed class RuleIndex
     {
         result.Clear();
         buckets[pseudo].Collect(element, siblings, result);
+        if (result.Count < 2) return;
         result.Sort(static (a, b) => (b.IsUserAgent, a.Specificity, a.Order).CompareTo((a.IsUserAgent, b.Specificity, b.Order)));
         KeepStrongestOfEachRule(result);
     }
@@ -45,10 +47,16 @@ internal sealed class RuleIndex
     /// <summary>A rule whose selector list matches more than once counts with its highest specificity.</summary>
     private void KeepStrongestOfEachRule(List<MatchedBlock> sorted)
     {
-        kept.Clear();
+        if (keptInPass.Length < nextOrder) keptInPass = new int[nextOrder];
+        pass++;
         int start = sorted.Count;
         for (int i = sorted.Count - 1; i >= 0; i--)
-            if (kept.Add(sorted[i].Order)) sorted[--start] = sorted[i];
+        {
+            ref int last = ref keptInPass[sorted[i].Order];
+            if (last == pass) continue;
+            last = pass;
+            sorted[--start] = sorted[i];
+        }
         sorted.RemoveRange(0, start);
     }
 }

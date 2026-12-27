@@ -12,6 +12,15 @@ namespace HtmlUi.Paint;
 /// </summary>
 internal static class BorderPainter
 {
+    /// <summary>The colour that all sides with a width share, or null when they differ. Runs for every border of every repaint, so it allocates nothing.</summary>
+    private static Color4? RingColor(in Edges<float> widths, in Edges<Color4> colors)
+    {
+        var color = widths.Top > 0f ? colors.Top : widths.Right > 0f ? colors.Right : widths.Bottom > 0f ? colors.Bottom : colors.Left;
+        bool isShared = (widths.Top <= 0f || colors.Top == color) && (widths.Right <= 0f || colors.Right == color)
+            && (widths.Bottom <= 0f || colors.Bottom == color) && (widths.Left <= 0f || colors.Left == color);
+        return isShared ? color : null;
+    }
+
     /// <summary>Paints the border ring (or mitred sides) and the outline outside it.</summary>
     public static void Paint(QuadEmitter emit, in PaintStep step)
     {
@@ -24,19 +33,7 @@ internal static class BorderPainter
         var radii = BoxGeometry.BorderRadii(box);
         if (BoxGeometry.HasBorder(box))
         {
-            // Sides with zero width do not constrain the ring colour (avoids the slow path for one-sided borders).
-            Color4? ring = null;
-            bool equal = true;
-            foreach (var (width, color) in new[] { (e.Top, style.BorderColor.Top), (e.Right, style.BorderColor.Right), (e.Bottom, style.BorderColor.Bottom), (e.Left, style.BorderColor.Left) })
-            {
-                if (width <= 0f) continue;
-                if (ring is { } existing)
-                {
-                    if (existing != color) { equal = false; break; }
-                }
-                else ring = color;
-            }
-            if (equal && ring is { } ringColor) PaintRing(emit, step, ringColor, opacity, e, w, h, radii);
+            if (RingColor(e, style.BorderColor) is { } color) PaintRing(emit, step, color, opacity, e, w, h, radii);
             else PaintSides(emit, step, style, e, w, h, radii, opacity);
         }
         PaintOutline(emit, step, style, w, h, radii, opacity);

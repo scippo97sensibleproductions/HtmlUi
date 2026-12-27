@@ -52,10 +52,9 @@ internal sealed class HtmlUiRenderer : IDisposable
     private RenderTexture? target;
     private bool disposed;
     private bool reportedTooLarge;
-    private int syncedVertexCount = -1;
-    private int syncedIndexCount = -1;
-    private int syncedBatchCount = -1;
-    private int syncedBatchHash;
+    /// <summary>The list and version the mesh holds; a reloaded page brings another list.</summary>
+    private DisplayList? syncedList;
+    private int syncedVersion;
 
     /// <summary>Creates a renderer with its own dynamic mesh and shared page material.</summary>
     public HtmlUiRenderer(Material pageMaterial)
@@ -179,18 +178,12 @@ internal sealed class HtmlUiRenderer : IDisposable
         Graphics.ExecuteCommandBuffer(commandBuffer);
     }
 
-    /// <summary>Copies vertices/indices into the mesh buffers, growing them when needed; skips when geometry is unchanged.</summary>
+    /// <summary>Copies vertices/indices into the mesh buffers, growing them when needed; skips a list that was not rebuilt, as when only a runtime texture changed.</summary>
     private void SyncMesh(DisplayList list)
     {
+        if (ReferenceEquals(list, syncedList) && list.Version == syncedVersion) return;
         int vertexCount = list.VertexCount;
         int indexCount = list.IndexCount;
-        int batchHash = 0;
-        unchecked
-        {
-            foreach (var b in list.Batches) batchHash = batchHash * 31 + b.IndexStart * 397 + b.IndexCount;
-        }
-        if (vertexCount == syncedVertexCount && indexCount == syncedIndexCount
-            && list.Batches.Count == syncedBatchCount && batchHash == syncedBatchHash) return;
         const MeshUpdateFlags Unchecked = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds;
         if (EnsureCapacity(vertexCount, indexCount))
         {
@@ -200,10 +193,8 @@ internal sealed class HtmlUiRenderer : IDisposable
         mesh.SetVertexBufferData(list.Vertices, 0, 0, vertexCount, 0, Unchecked);
         mesh.SetIndexBufferData(list.Indices, 0, 0, indexCount, Unchecked);
         SetBatches(list.Batches, vertexCount, Unchecked);
-        syncedVertexCount = vertexCount;
-        syncedIndexCount = indexCount;
-        syncedBatchCount = list.Batches.Count;
-        syncedBatchHash = batchHash;
+        syncedList = list;
+        syncedVersion = list.Version;
     }
 
     /// <summary>

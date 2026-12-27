@@ -162,6 +162,8 @@ public sealed class StyleEngine
     private DirtyFlags Restyle(Element element, PseudoElement pseudo, StyleSlot slot, in StyleContext context, SiblingIndex siblings, double time)
     {
         rules.Collect(element, pseudo, siblings, blocks);
+        // Most elements have no ::before or ::after, now or before.
+        if (pseudo != PseudoElement.None && blocks.Count == 0 && slot.Current == null) return DirtyFlags.None;
         var changes = DirtyFlags.None;
         if (slot.TakeOver(blocks, context))
         {

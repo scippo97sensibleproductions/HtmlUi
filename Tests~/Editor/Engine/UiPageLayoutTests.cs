@@ -22,6 +22,20 @@ public sealed class UiPageLayoutTests
     /// <summary>Box.</summary>
     private static LayoutBox Box(UiPage page, string id) => page.Document.GetElementById(id).GetBox();
 
+    /// <summary>A renderer uploads by version, because a new colour keeps every count.</summary>
+    [Test] public void ARecolouredBoxGivesTheDisplayListANewVersion()
+    {
+        var page = Open("div { height: 20px; background: #f00 }", "<div id=b></div>");
+        var list = page.DisplayList;
+        var (version, vertices, indices) = (list.Version, list.VertexCount, list.IndexCount);
+        Assert.IsFalse(page.Update(0.1));
+        Assert.AreEqual(version, list.Version, "nothing changed");
+        page.Document.GetElementById("b").SetStyle("background", "#00f");
+        Assert.IsTrue(page.Update(0.2));
+        Assert.AreEqual((vertices, indices), (page.DisplayList.VertexCount, page.DisplayList.IndexCount));
+        Assert.AreNotEqual(version, page.DisplayList.Version);
+    }
+
     [Test] public void ButtonContentIsCentredVertically()
     {
         var page = Open("button { height: 100px; padding: 10px 0 30px; border: 0 } span { display: block; height: 20px }", "<button id=b><span id=s></span></button>");

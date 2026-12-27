@@ -21,4 +21,6 @@ Run the tests from the repository folder. You need the .NET 10 SDK:
 .\Tools~\test.ps1
 ```
 
+If your change adds a cache or skips work, also add the test described in [Testing caches and skipped work](Documentation~/architecture.md#testing-caches-and-skipped-work).
+
 To learn how the package is built, read the [architecture document](Documentation~/architecture.md).
