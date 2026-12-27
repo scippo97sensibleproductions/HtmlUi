@@ -31,10 +31,48 @@ older.
 
 ## Install
 
-Choose one of these ways:
+> **Read this first: this repository uses SHA-256.**
+> Without one Git setting, the Package Manager fails with
+> `fatal: mismatched algorithms: client sha1; server sha256`.
 
-- In the Package Manager, choose **Add package from git URL** and enter the URL of this repository.
-- Copy this folder to `Packages/com.htmlui` in your project.
+### Why SHA-256
+
+The author prefers the extra security where it is available. SHA-1, the default in Git, has known practical collisions. SHA-256 gives a much
+larger margin, also with future quantum and AI-assisted computing in mind. It protects the integrity of the Git history. It does not sign the
+package or prove who wrote it.
+
+### Install from the Git URL
+
+Unity fetches into an empty repository that uses your Git default, which is SHA-1. Change the default before you add the package. You need a
+Git version that supports SHA-256; this was tested with 2.54.
+
+1. Run:
+
+```powershell
+git config --global init.defaultObjectFormat sha256
+```
+
+2. In the Package Manager, choose **Add package from git URL** and enter `https://github.com/scippo97sensibleproductions/HtmlUi.git#v0.1.1`.
+3. If the error stays, restart Unity Hub and the Editor.
+
+The setting applies to your user, not only to this package:
+
+- Every new `git init` creates a SHA-256 repository. For a SHA-1 one, use `git init --object-format=sha1`.
+- Other Git packages from SHA-1 repositories can then fail with the reverse error.
+
+To undo it:
+
+```powershell
+git config --global --unset init.defaultObjectFormat
+```
+
+Unity can fetch the package again only while the setting is on, for example after you delete the `Library` folder or change the version. Every
+person and build machine that resolves your project needs it too.
+
+### Install without changing Git settings
+
+Clone this repository (a normal `git clone` detects SHA-256 by itself) and copy the folder to `Packages/com.htmlui` in your project.
+Leave out the `.git` folder if your project is under version control.
 
 ## Show your first page
 
