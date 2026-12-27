@@ -1,0 +1,48 @@
+name: Benchmarks (Dry, report-only)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "BenchmarkDotNet job"
+        type: choice
+        options: [Dry, Short, Long]
+        default: Dry
+      filter:
+        description: "Filter pattern (empty = all)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Run benchmarks (Dry smoke on push; chosen job on manual runs)
+        shell: pwsh
+        run: |
+          $job = if ($env:JOB_OVERRIDE) { $env:JOB_OVERRIDE }
+                 elseif ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.job }}' }
+                 else { 'Dry' }
+          $filter = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.filter }}' } else { '' }
+          ./Tools~/bench.ps1 -Job $job -Filter $filter
+        env:
+          JOB_OVERRIDE: ""
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks-${{ github.sha }}
+          path: |
+            Tools~/build/Benchmarks/BenchmarkDotNet.Artifacts/
+            BenchmarkDotNet.Artifacts/
+          if-no-files-found: warn
+          retention-days: 30

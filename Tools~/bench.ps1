@@ -11,7 +11,7 @@
 param([string]$Filter, [string]$Job = "Dry")
 $env:MSBUILDDISABLENODEREUSE = "1"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$args = @("run", "--project", (Join-Path $here "build\Benchmarks\HtmlUi.Benchmarks.csproj"), "-c", "Release", "--job", $Job)
+$args = @("run", "--project", (Join-Path $here "build/Benchmarks/HtmlUi.Benchmarks.csproj"), "-c", "Release", "--job", $Job)
 $args += @("--filter", $(if ($Filter) { $Filter } else { "*" }))
 & dotnet @args
 exit $LASTEXITCODE

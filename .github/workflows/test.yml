@@ -1,0 +1,22 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build CLI (explicit, so a broken Cli project cannot hide)
+        run: dotnet build Tools~/build/Cli/HtmlUi.Cli.csproj -c Release --nologo -v q
+      - name: Run tests
+        run: pwsh -NoProfile -File Tools~/test.ps1
