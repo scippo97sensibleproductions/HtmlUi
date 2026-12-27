@@ -7,7 +7,12 @@ This page is for Unity developers who want to try HtmlUi. It shows what you need
 
 ## Built with AI assistance
 
-HtmlUi and this repository are AI-assisted. Local AI models were used heavily to build them.
+HtmlUi and this repository are AI-assisted. Local AI models were used heavily to build them. To aid ourselves in the development of this package,
+we used, in this order:
+
+1. Qwen 3.8 Flash Next (Q4 quantization)
+2. Qwen 4.0 35B (Q8)
+3. Mistral Nemochonk Nano 5 Preview (MXFP4)
 
 ## What it looks like
 
