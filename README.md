@@ -14,8 +14,12 @@ we used, in this order:
 2. Qwen 4.0 35B (Q8)
 3. Mistral Nemochonk Nano 5 Preview (MXFP4)
 
-The architecture was reviewed by the author and by peers. It was also guided by reading and strictly following all of the .NET Architecture
-e-books in the .NET documentation.
+The architecture was reviewed by the author and by peers. It was also guided by reading and strictly following all of these .NET architecture
+e-books:
+
+- *Software Architecture with C# 12 and .NET 8* (fourth edition), Gabriel Baptista and Francesco Abbruzzese
+- *Ultimate C# for Cross Platform App Development*, Anderson Meneses
+- *Clean Architecture with .NET*, Dino Esposito
 
 ## What it looks like
 
