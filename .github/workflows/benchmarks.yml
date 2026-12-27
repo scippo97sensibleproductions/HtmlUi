@@ -22,7 +22,10 @@ jobs:
   benchmarks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # SHA-256 repo: checkout-by-SHA fails ("couldn't find remote ref"); fetch by ref instead.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
