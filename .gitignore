@@ -3,3 +3,6 @@
 Tools~/**/*.png
 *.capture.html
 *.capture-wrap.html
+BenchmarkDotNet.Artifacts/
+Tools~/build/Benchmarks/BenchmarkDotNet.Artifacts/
+bench*.log
