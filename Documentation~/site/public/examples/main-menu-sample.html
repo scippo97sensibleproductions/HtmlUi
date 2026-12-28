@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starfall Arena — sample main menu</title>
+<meta name="viewport" content="width=1920, height=1080">
+<style>
+  /* Original sample created for the HtmlUi documentation site.
+     It recreates a main-menu technique (layered backdrop, skewed tiles,
+     footer hints, quit dialog) with original names and styles. */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 100vw; height: 100vh; overflow: hidden;
+    font-family: "Segoe UI", system-ui, sans-serif; color: #fff;
+    background: linear-gradient(160deg, #26324e 0%, #10182a 55%, #0a0d18 100%);
+  }
+  #backdrop, #menu { position: absolute; inset: 0; }
+  #backdrop { background-image: url(backdrop.png); background-size: cover; background-position: center; }
+  .kicker { position: absolute; left: 72px; top: 54px; font-size: 22px; font-weight: 700; letter-spacing: 16px; color: rgba(255,255,255,.7); }
+  .brand { position: absolute; left: 72px; top: 86px; margin: 0; font-size: 92px; font-weight: 800; font-style: italic; line-height: 1; text-shadow: 6px 6px 0 #000; }
+  .chip {
+    position: absolute; right: 72px; top: 60px; display: flex; align-items: center; gap: 16px;
+    padding: 12px 28px 12px 12px; background: #101828; box-shadow: 8px 8px 0 #000;
+  }
+  .avatar { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; background: #c2274b; font-size: 32px; font-weight: 800; font-style: italic; }
+  #pilot-name { font-size: 24px; font-weight: 700; }
+  #link-state { color: rgba(255,255,255,.6); font-size: 18px; }
+  .tiles { position: absolute; left: 72px; right: 72px; bottom: 104px; display: flex; align-items: flex-end; gap: 20px; }
+  .tile { position: relative; min-width: 0; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .tile .fill, .tile .frame { position: absolute; inset: 0; transform: skewX(-8deg); }
+  .tile .frame { left: 10px; top: 10px; background: #000; }
+  .tile .fill { background: #2b3245; }
+  .tile.hero .fill { background: #c2274b; }
+  .tile.danger .fill { background: #3a3a3a; }
+  .tile .over { position: absolute; left: 24px; top: 16px; font-size: 15px; letter-spacing: 2px; white-space: nowrap; text-shadow: 2px 2px 0 #000; }
+  .tile .label { position: absolute; left: 22px; bottom: 14px; font-size: 38px; font-weight: 700; font-style: italic; text-shadow: 3px 3px 0 #000; white-space: nowrap; }
+  .tile.hero .label { font-size: 96px; }
+  .tile:focus { transform: translate(6px, -10px); outline: none; }
+  .tile:focus .frame { outline: 3px solid #ffd23f; outline-offset: 2px; }
+  #play { flex: 1.7 1 0; height: 270px; }
+  #hangar, #briefing, #crew, #settings { flex: 1.1 1 0; height: 180px; }
+  #quit { flex: .6 1 0; height: 110px; }
+  .rule { position: absolute; left: 0; right: 0; bottom: 60px; height: 12px; background: repeating-linear-gradient(90deg, #ffd23f 0 14px, #111 14px 28px); }
+  footer { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 32px; height: 60px; padding: 0 72px; background: rgba(0,0,0,.7); font-size: 20px; }
+  #version { margin-left: auto; color: rgba(255,255,255,.5); font-weight: 700; letter-spacing: 3px; }
+  dialog { border: 1px solid #444; background: #1a1a1a; color: #fff; padding: 28px; }
+  dialog button { padding: 12px 32px; margin-right: 8px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body data-focus-on-hover data-cancel="quit">
+  <div id="backdrop"></div>
+  <main id="menu">
+    <p class="kicker">STARFALL</p>
+    <h1 class="brand">ARENA</h1>
+    <section class="chip">
+      <div class="avatar">V</div>
+      <div><div id="pilot-name">PILOT</div><div id="link-state">Connected</div></div>
+    </section>
+    <nav class="tiles">
+      <button id="play" class="tile hero" data-nav-left="none" autofocus>
+        <span class="frame"></span><span class="fill"></span>
+        <span class="over">Quick race or private lobby</span><span class="label">PLAY</span>
+      </button>
+      <button id="hangar" class="tile">
+        <span class="frame"></span><span class="fill"></span>
+        <span class="over">Tune your machine</span><span class="label">HANGAR</span>
+      </button>
+      <button id="briefing" class="tile">
+        <span class="frame"></span><span class="fill"></span>
+        <span class="over">Lessons and rules</span><span class="label">BRIEFING</span>
+      </button>
+      <button id="crew" class="tile">
+        <span class="frame"></span><span class="fill"></span>
+        <span class="over">Tune your pilot</span><span class="label">CREW</span>
+      </button>
+      <button id="settings" class="tile">
+        <span class="frame"></span><span class="fill"></span>
+        <span class="over">Display, sound, keys</span><span class="label">SETTINGS</span>
+      </button>
+      <button id="quit" class="tile danger" data-nav-right="none" commandfor="quit-dialog" command="show-modal">
+        <span class="frame"></span><span class="fill"></span>
+        <span class="label">QUIT</span>
+      </button>
+    </nav>
+    <div class="rule"></div>
+    <footer>
+      <span><b>◄ ►</b> Move</span><span><b>ENTER</b> Select</span><span><b>ESC</b> Quit</span>
+      <span id="version">SAMPLE BUILD 0.1.0</span>
+    </footer>
+  </main>
+  <dialog id="quit-dialog" data-cancel="quit-stay">
+    <h2>Quit to desktop?</h2>
+    <button id="quit-stay" autofocus commandfor="quit-dialog" command="close">STAY</button>
+    <button id="quit-confirm">QUIT</button>
+  </dialog>
+</body>
+</html>

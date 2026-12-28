@@ -1,0 +1,102 @@
+/* Design tokens — the single source of the Metro palette (ui-style-guide.md
+   §2/§10). Components never hard-code hex for themeable surfaces; accents
+   are fixed in both themes. */
+
+/* ME221 Metro tokens. Dark by default. */
+:root {
+  --metro-bg: #0a0a0a;
+  --metro-surface: #1a1a1a;
+  --metro-sidebar: #1f2937;
+  --metro-card: #222222;
+  --metro-card-hover: #2a2a2a;
+  --metro-border: #333333;
+  --metro-border-subtle: #1f1f1f;
+  --metro-input-bg: #1a1a1a;
+  --metro-input-border: #444444;
+  --metro-blue: #0078d7;
+  --metro-teal: #00a5a5;
+  --metro-purple: #6b2c91;
+  --metro-orange: #d83b01;
+  --metro-green: #107c10;
+  --metro-red: #e81123;
+  --metro-yellow: #ffb900;
+  --metro-text: #ffffff;
+  --metro-text-secondary: #a0a0a0;
+  --metro-text-disabled: #9a9a9a;
+  --metro-text-body: #d9d9d9;
+  --metro-link: #4db2ff;
+  --metro-success-text: #46d369;
+  --metro-error-text: #ff6b6b;
+}
+
+/* Light theme (guide §10 sanctioned override): near-white page, white cards,
+   grey sidebar/header, dark text. Accent variables intentionally not listed. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --metro-bg: #f5f5f5;
+  --metro-surface: #ffffff;
+  --metro-sidebar: #f3f2f1;
+  --metro-card: #ffffff;
+  --metro-card-hover: #f5f5f5;
+  --metro-border: #d2d0ce;
+  --metro-border-subtle: #edebe9;
+  --metro-input-bg: #ffffff;
+  --metro-input-border: #8a8886;
+  --metro-text: #1b1a19;
+  --metro-text-secondary: #605e5c;
+  --metro-text-disabled: #6e6c6a;
+  --metro-text-body: #323130;
+  --metro-link: #005a9e;
+  --metro-success-text: #107c10;
+  --metro-error-text: #e81123;
+}
+
+@theme inline {
+  --color-metro-bg: var(--metro-bg);
+  --color-metro-surface: var(--metro-surface);
+  --color-metro-sidebar: var(--metro-sidebar);
+  --color-metro-card: var(--metro-card);
+  --color-metro-card-hover: var(--metro-card-hover);
+  --color-metro-border: var(--metro-border);
+  --color-metro-border-subtle: var(--metro-border-subtle);
+  --color-metro-input-bg: var(--metro-input-bg);
+  --color-metro-input-border: var(--metro-input-border);
+  --color-metro-blue: var(--metro-blue);
+  --color-metro-teal: var(--metro-teal);
+  --color-metro-purple: var(--metro-purple);
+  --color-metro-orange: var(--metro-orange);
+  --color-metro-green: var(--metro-green);
+  --color-metro-red: var(--metro-red);
+  --color-metro-yellow: var(--metro-yellow);
+  --color-metro-text: var(--metro-text);
+  --color-metro-text-secondary: var(--metro-text-secondary);
+  --color-metro-text-disabled: var(--metro-text-disabled);
+  --color-metro-text-body: var(--metro-text-body);
+  --color-metro-link: var(--metro-link);
+  --color-metro-success-text: var(--metro-success-text);
+  --color-metro-error-text: var(--metro-error-text);
+
+  --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+
+/* shadcn CSS-variable aliases, pointed at Metro (radius/shadow/ring flattened). */
+:root {
+  --background: var(--metro-bg);
+  --foreground: var(--metro-text);
+  --card: var(--metro-card);
+  --card-foreground: var(--metro-text);
+  --primary: var(--metro-blue);
+  --primary-foreground: #ffffff;
+  --secondary: var(--metro-card);
+  --secondary-foreground: var(--metro-text);
+  --muted: var(--metro-card);
+  --muted-foreground: var(--metro-text-secondary);
+  --accent: var(--metro-card-hover);
+  --accent-foreground: var(--metro-text);
+  --destructive: var(--metro-red);
+  --border: var(--metro-border);
+  --input: var(--metro-input-border);
+  --ring: var(--metro-blue);
+  --radius: 2px;
+}

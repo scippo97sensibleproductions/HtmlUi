@@ -145,6 +145,7 @@ Some files have their own licenses. See [NOTICE.md](NOTICE.md).
 
 ## Next steps
 
+- [Documentation site](https://scippo97sensibleproductions.github.io/HtmlUi/): the full guide as a visual walkthrough — live demos, step-by-step recipes, searchable CSS reference and diagnostics. Built from `Documentation~/site` and deployed by `.github/workflows/site.yml`.
 - [Guide](Documentation~/guide.md): how to write a screen, with complete examples.
 - [CSS reference](Documentation~/css-reference.md): every property and value that works.
 - [Architecture](Documentation~/architecture.md): how the package is built, if you want to change it.

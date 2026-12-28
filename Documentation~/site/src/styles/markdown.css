@@ -1,0 +1,30 @@
+/* Rendered repository markdown (guide / CSS reference / architecture /
+   changelog / README), produced by components/markdown. */
+
+.md-body { font-size: 14px; line-height: 1.65; color: var(--metro-text-body); }
+.md-body > *:first-child { margin-top: 0; }
+.md-body h1 { font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.5px; color: var(--metro-text); line-height: 1.1; margin: 0 0 16px; }
+.md-body h2 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--metro-text); border-left: 4px solid #0078d7; padding-left: 12px; margin: 32px 0 12px; scroll-margin-top: 64px; }
+.md-body h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--metro-text); margin: 24px 0 8px; scroll-margin-top: 64px; }
+.md-body h4 { font-size: 12px; font-weight: 700; color: var(--metro-text); margin: 16px 0 6px; }
+.md-body p { margin: 10px 0; }
+.md-body ul, .md-body ol { margin: 10px 0; padding-left: 22px; }
+.md-body ul { list-style: none; }
+.md-body ul li { position: relative; margin: 4px 0; }
+.md-body ul li::before { content: ""; position: absolute; left: -16px; top: 9px; width: 6px; height: 6px; background: #0078d7; }
+.md-body ol { list-style: decimal; }
+.md-body ol li { margin: 4px 0; }
+.md-body ol li::marker { color: #0078d7; font-family: var(--font-mono); font-size: 12px; }
+.md-body code { background: var(--metro-card); border: 1px solid var(--metro-border-subtle); padding: 1px 5px; font-family: var(--font-mono); font-size: 12.5px; color: var(--metro-text); }
+.md-body pre { background: var(--metro-surface); border: 1px solid var(--metro-border); padding: 16px; overflow-x: auto; margin: 12px 0; }
+.md-body pre code { background: none; border: none; padding: 0; font-size: 12.5px; line-height: 1.6; color: var(--metro-text-body); }
+.md-body a { color: var(--metro-link); text-decoration: underline; text-underline-offset: 3px; }
+.md-body a:hover { color: var(--metro-text); }
+.md-body strong { color: var(--metro-text); font-weight: 600; }
+.md-body blockquote { border-left: 4px solid #d83b01; background: var(--metro-card); margin: 16px 0; padding: 10px 16px; }
+.md-body blockquote p { margin: 4px 0; }
+.md-body hr { border: none; border-top: 1px solid var(--metro-border-subtle); margin: 28px 0; }
+.md-body table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 13px; display: block; overflow-x: auto; }
+.md-body th { background: var(--metro-sidebar); color: var(--metro-text); text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+.md-body td { background: var(--metro-card); border-top: 1px solid var(--metro-border-subtle); padding: 8px 12px; vertical-align: top; }
+.md-body img { max-width: 100%; border: 1px solid var(--metro-border); margin: 12px 0; display: block; }

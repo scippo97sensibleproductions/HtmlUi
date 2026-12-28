@@ -20,6 +20,21 @@ The following rules hold for the whole package:
 6. **A value that may be missing says so in its type.** Every file starts with `#nullable enable`. A forgotten null check stops the build in `Tools~/`. Data that must be present is `required` or a constructor argument. Code does not check for it again at every use.
 7. **Every piece of knowledge has one home** (section 2.1).
 
+**Apply the rules, step by step:**
+
+1. Put the code in the layer that owns the knowledge (section 2 table). If the change needs a layer below yours, it does not belong in your layer.
+2. Report every unknown input as a `Diagnostic` with file, line, column and a "did you mean" hint where one exists. Never throw because of page content, and never drop a value silently — a partially applied value is CSS014, with the missing part named.
+3. Register new features in the existing registry (section 9). A `switch` that grows in three layers is three bugs waiting to disagree.
+4. Keep the frame cheap: setting an attribute, class or state to the value it already has must not mark the document dirty, and a static page must not allocate per frame.
+
+**You should see:** an unknown property in a page produces one coded message naming the nearest supported property; the same page edited and saved reloads with no stale handlers (handlers live in `Loaded`, guide section 7).
+
+**Wrong vs right — diagnosing instead of guessing:**
+
+| Wrong | Right |
+|---|---|
+| `try { ... } catch { /* ignore */ }` around a parse step, or returning `null` with no message | `DiagnosticBag.Warn("CSS010", ...)` with source, line, column and `PropertyRegistry.Suggest(name)`. The CLI and the Unity console carry the same message, so one fix path serves both |
+
 ## 2. Layers
 
 The code lives under `Runtime/`. One folder is one assembly (one compiled library) and one namespace `HtmlUi.<Layer>`. The `Editor/` folder uses `HtmlUi.Editor`.
@@ -379,6 +394,21 @@ Each element has a `StyleSlot` per box. A `StyleSlot` remembers what its style w
 
 Animations never touch this. `StyleAnimator` keeps the running transitions and keyframes. It writes an `AnimatedStyle` over the computed one each frame.
 
+**Trace one frame, step by step:**
+
+1. `HtmlParser.Parse` builds the `Document`; `CssParser.Parse` builds the `Stylesheet`. Both collect `Diagnostic`s instead of failing.
+2. `StyleEngine.Update(document, time)` runs the cascade (`RuleIndex` → `CascadedValues` → `StyleResolver`) and returns the `DirtyFlags` that must be redone. Style slots skip recomputation when their `StyleContext` is unchanged; animations overlay via `StyleAnimator` without touching slots.
+3. `LayoutEngine.Layout(document, context)` builds boxes (`BoxTreeBuilder`, `BoxLayout`, formatting contexts), then the post-flow passes (relative offsets, positioned boxes top-down, scroll extents bottom-up).
+4. `DisplayListBuilder.Build` walks `PaintOrder` and emits batches; `Unity` uploads only when `Update` returned true and `DisplayList.Version` changed; `Raster` writes the PNG the CLI shows.
+
+**You should see:** a colour-only hover change repaints with no layout (`Paint`); a text change lays out only its ancestors (`Layout` with box reuse); a viewport change does not recompile rules. `Document.Dirty` is the receipt for each claim — `Structure|Style` runs everything, `Layout` runs layout + paint, `Paint` runs paint only.
+
+**Wrong vs right — keying a cache:**
+
+| Wrong | Right |
+|---|---|
+| Keying on vertex/index/batch counts (the 0.1.2 bug: same counts, stale picture) | Key on full content or a version every change raises (`DisplayList.Version`). Counts, sizes and first elements are not enough — see "Testing caches" below |
+
 ## 8. Tests and tools
 
 Check a change with the tests. They pass when they report no failures.
@@ -417,6 +447,21 @@ Each kind of feature has one place to add it:
 | a transform function | one `TransformFunction` record and its line in the transform parser |
 | a paint effect | a `PaintMode`, `PixelShader.cs`, `HtmlUiCore.hlsl` + `HtmlUi.shader`, section 5.5 |
 | a platform without file access | one `IResourceLoader`, set in `HtmlUiView.Services` |
+
+**Add a CSS property, step by step:**
+
+1. Add one `Longhand<T>` (or a `ShorthandHandler` for a shorthand) in `Css/Properties/`. Declare its syntax, initial value, inherited and animatable flags — these generate `css-reference.md`, so the reference and the engine cannot disagree.
+2. Add the field to `ComputedStyle` and mark which `DirtyFlags` a change to it returns (`Paint` for colour/transform/opacity/background; `Layout` for anything that can move a box).
+3. Wire the reading layer (layout, paint or engine) to the new field. Unknown values must report CSS011 with what fits; a partially applied value reports CSS014 naming the missing part.
+4. Run `htmlui.ps1 reference` to regenerate `css-reference.md` (the file carries a "do not edit" header — change the definition, not the file), then `Tools~/test.ps1` and `check` on a page using the property.
+
+**You should see:** the property listed in `css-reference.md` with syntax and example; `check` silent on a correct page and coded (CSS010/CSS011/CSS014) on a wrong one; tests green, including a second-frame test if the change touches a cache.
+
+**Wrong vs right — where a feature lives:**
+
+| Wrong | Right |
+|---|---|
+| A `switch` on the property name in Css, again in Layout, again in Paint | One registry entry (`PropertyRegistry`) plus one `ComputedStyle` field. Layers read the field; they never re-parse the name |
 
 ## Next steps
 

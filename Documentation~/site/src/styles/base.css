@@ -1,0 +1,74 @@
+/* Base element styles, scrollbars, the one sanctioned gradient utility,
+   and the demo font. Visual tokens live in tokens.css. */
+
+html { color-scheme: dark; }
+body {
+  background: var(--metro-bg);
+  color: var(--metro-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+::selection { background: var(--metro-blue); color: #fff; }
+
+/* Flat scrollbars to match the dashboard. */
+* { scrollbar-width: thin; scrollbar-color: #444 transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #444; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+@utility metro-btn-primary-gradient {
+  background: linear-gradient(180deg, #0078d7 0%, #005a9e 100%);
+}
+
+/* The same @font-face mechanism HtmlUi pages use, demonstrated on this site
+   with the example fonts shipped in Documentation~/examples/fonts. */
+@font-face {
+  font-family: "HtmlUiDemo";
+  src: url("../assets/fonts/RobotoCondensed-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "HtmlUiDemo";
+  src: url("../assets/fonts/RobotoCondensed-Bold.ttf");
+  font-weight: 700;
+}
+.font-demo { font-family: "HtmlUiDemo", var(--font-sans); }
+
+/* Demo keyframes used by the Animation page playgrounds. Kept here (not in
+   inline <style> tags) so transitions/animations survive re-renders. */
+@keyframes demoPulse { from { opacity: .45; transform: scale(1); } to { opacity: 1; transform: scale(1.2); } }
+@keyframes demoPop { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Shiki dual-theme output: each token carries a light and a dark colour.
+   The active site theme selects one; colour never encodes meaning alone
+   because identifiers and punctuation remain readable in body text. */
+.htmlui-shiki .shiki,
+.htmlui-shiki .shiki span {
+  color: var(--shiki-dark);
+  background-color: transparent;
+}
+:root[data-theme="light"] .htmlui-shiki .shiki,
+:root[data-theme="light"] .htmlui-shiki .shiki span {
+  color: var(--shiki-light);
+}
+
+/* Light mode note: components use semantic tokens (text-metro-text,
+   text-metro-text-body, text-metro-text-secondary, text-metro-link, ...)
+   everywhere on themeable surfaces, so no per-class overrides are needed.
+   `text-white` is reserved for white text on saturated accent fills
+   (MetroTile, solid buttons/badges, hero banner) and must stay white in
+   both themes. Demo screens that imitate authored HtmlUi pages keep
+   their hex colours deliberately — they demonstrate page content, not
+   site chrome. */
+
+/* Light-mode demo panels: authored screens remain dark, but their
+   surrounding captions, chips, controls, and dialogs use site tokens. */
+:root[data-theme="light"] .mm-demo-caption { color: var(--metro-text-secondary) !important; }
+:root[data-theme="light"] .mm-demo-dialog { background: var(--metro-card); color: var(--metro-text); border-color: var(--metro-border); }
+:root[data-theme="light"] .mm-demo-dialog .mm-demo-muted { color: var(--metro-text-secondary); }
+:root[data-theme="light"] .mm-demo-lobby { background: var(--metro-card); border-color: var(--metro-border); }
+:root[data-theme="light"] .mm-demo-lobby-name { color: var(--metro-text); }
+:root[data-theme="light"] .mm-demo-lobby-meta { color: var(--metro-text-secondary); }

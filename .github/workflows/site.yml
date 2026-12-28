@@ -1,0 +1,50 @@
+name: Site
+
+# Builds Documentation~/site (React + Vite + shadcn) and deploys it to
+# GitHub Pages. One-time setup: Settings > Pages > Source: "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Documentation~/site/**'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # SHA-256 repo: runner git defaults to SHA-1 ("mismatched algorithms"); set the format first.
+      - name: Configure git for SHA-256
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: Documentation~/site/package-lock.json
+      - name: Install and build
+        working-directory: Documentation~/site
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Documentation~/site/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
