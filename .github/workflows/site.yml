@@ -46,5 +46,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: Documentation~/site/dist
+      # deploy-pages can flake fetching the artifact metadata ("Fetching
+      # artifact metadata failed... githubstatus.com"); it is idempotent, so
+      # retry the step instead of failing the whole deploy on a transient.
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Retry deployment
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
