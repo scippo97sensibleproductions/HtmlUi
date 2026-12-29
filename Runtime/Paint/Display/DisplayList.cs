@@ -26,6 +26,9 @@ public sealed class DisplayList
     /// <summary>Draw calls in order, grouped by texture.</summary>
     public IReadOnlyList<DrawBatch> Batches => batches;
 
+    /// <summary>Number of layers that batches are drawn into before the page; 0 unless overlapping shapes fade together.</summary>
+    public int LayerCount { get; private set; }
+
     /// <summary>Goes up with every rebuild, so that a renderer knows whether it already holds this content. Counts cannot tell: a moved or recoloured shape keeps them.</summary>
     public int Version { get; private set; }
 
@@ -35,6 +38,7 @@ public sealed class DisplayList
         Version++;
         VertexCount = 0;
         IndexCount = 0;
+        LayerCount = 0;
         batches.Clear();
     }
 
@@ -83,6 +87,23 @@ public sealed class DisplayList
             return;
         }
 
-        batches.Add(new DrawBatch(texture, IndexCount, 0));
+        StartBatch(texture);
+    }
+
+    /// <summary>Starts a new batch in any case.</summary>
+    internal void StartBatch(TextureRef texture) => batches.Add(new DrawBatch(texture, IndexCount, 0));
+
+    /// <summary>Draws all triangles from an index on into a layer, except those that already have one. The next shape must start a new batch.</summary>
+    internal void MoveToLayer(int firstIndex, int layer)
+    {
+        LayerCount = Math.Max(LayerCount, layer);
+        int i = batches.Count - 1;
+        for (; i >= 0 && batches[i].IndexStart >= firstIndex; i--)
+            if (batches[i].Layer == 0) batches[i] = batches[i].From(batches[i].IndexStart, layer);
+        if (i < 0 || batches[i].IndexStart + batches[i].IndexCount <= firstIndex) return;
+        // The group started in the middle of a batch.
+        var shared = batches[i];
+        batches[i] = shared.WithCount(firstIndex - shared.IndexStart);
+        batches.Insert(i + 1, shared.From(firstIndex, layer));
     }
 }

@@ -38,12 +38,13 @@ internal sealed class HtmlUiInput : IDisposable
     /// <summary>Forces the next Poll to skip input, so the press that opened the page is not consumed twice.</summary>
     public void SkipNextFrame() => skipNextFrame = true;
 
-    /// <summary>Clears hover, held press and navigation repeat, and stops listening to the keyboard until the next Poll.</summary>
+    /// <summary>Clears hover, held press, drag and navigation repeat, and stops listening to the keyboard until the next Poll.</summary>
     public void ClearHover()
     {
         hoverInside = false;
         navigation.Reset();
         page.PointerLeave();
+        page.CancelDrag();
         editing.Dispose();
     }
 
@@ -62,6 +63,7 @@ internal sealed class HtmlUiInput : IDisposable
         {
             PollNavigate(deltaTime);
             if (source.SubmitPressed) page.Submit();
+            else if (source.GrabPressed) page.Grab();
         }
         if (source.NextPressed) page.MoveFocus();
         if (source.PreviousPressed) page.MoveFocus(backwards: true);

@@ -3,226 +3,147 @@ import { ArrowRight, Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
-import {Callout, CodeBlock, DataTable, InlineCode, P, PageHeader, Procedure, SectionHeader, WrongRight, DocLink } from '@/components/docs';
+import { Callout, CodeBlock, DocLink, InlineCode, P, PageHeader, Procedure, SectionHeader, WrongRight } from '@/components/docs';
+import { HUD_CS, HUD_HTML, PAUSE_CS, PAUSE_HTML, SETTINGS_CS, SETTINGS_HTML } from '@/components/docs/IntroSnippets';
 import { cn } from '@/lib/utils';
 
-/* The three-screen tutorial rebuilt as build-along projects: each project is
-   a live replica, the full HTML + C# that produces it in Unity, a step-by-step
-   procedure with a verify line, and a wrong-vs-right contrast. Code strings
-   mirror guide.md §4 verbatim; keep them in sync when the guide changes. */
+/* Three screens in rising order: focus, then data from the game, then
+   controls and a dialog. Each has a browser replica to try, the whole page
+   and C# (IntroSnippets.ts), what the parts do, and a way to check it. */
 
-const PAUSE_HTML = `<!doctype html>
-<html lang="en">
-<head>
-<title>Pause</title>
-<meta name="viewport" content="width=1920, height=1080">
-<style>
-  :root { --accent: #ffb000; }
-  * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
-         background: rgba(0, 0, 0, .7); color: #fff; font: 32px sans-serif; }
-  .menu { display: flex; flex-direction: column; gap: 16px; width: 480px; }
-  h1 { margin: 0 0 24px; font-size: 72px; }
-  button { height: 80px; padding: 0 32px; border: 0; background: #222; color: #fff;
-           font: inherit; text-align: left; transition: transform .12s; }
-  button:focus { background: var(--accent); color: #000; transform: translateX(16px); }
-</style>
-</head>
-<body data-focus-on-hover data-cancel="resume">
-  <div class="menu">
-    <h1 id="title">Paused</h1>
-    <button id="resume" autofocus>Resume</button>
-    <button id="quit">Quit</button>
-  </div>
-</body>
-</html>`;
-
-const PAUSE_CS = `using HtmlUi.Engine;
-using HtmlUi.Unity;
-using UnityEngine;
-
-[RequireComponent(typeof(HtmlUiView))]
-public sealed class PauseScreen : MonoBehaviour
-{
-    private HtmlUiView view;
-
-    private void Awake()
-    {
-        view = GetComponent<HtmlUiView>();
-        view.Loaded += OnLoaded;
-    }
-
-    // Runs after the first load and after every reload: the page is new,
-    // so connect everything again here.
-    private void OnLoaded(HtmlUiView loaded)
-    {
-        UiPage page = loaded.Current;
-        page.Get("resume").OnClick(() => view.Visible = false);
-        page.Get("quit").OnClick(Application.Quit);
-    }
-}`;
-
-const HUD_HTML = `<!doctype html>
-<html lang="en">
-<head>
-<title>HUD</title>
-<meta name="viewport" content="width=1920, height=1080">
-<style>
-  body { margin: 0; color: #fff; font: 28px sans-serif; pointer-events: none; }
-  .corner { position: absolute; padding: 16px 24px; background: rgba(0, 0, 0, .5); }
-  .speed { right: 40px; bottom: 40px; font-size: 64px; }
-  .health { left: 40px; bottom: 40px; width: 360px; }
-  progress { width: 100%; height: 20px; margin: 8px 0 0; background: rgba(255, 255, 255, .2); }
-  progress::before { background: #46d369; }
-  .health.low progress::before { background: #ff4040; }
-  .health.low { animation: warn .5s infinite alternate; }
-  @keyframes warn { to { background: rgba(120, 0, 0, .7); } }
-</style>
-</head>
-<body>
-  <div class="corner speed"><span id="speed">0</span> km/h</div>
-  <div id="health" class="corner health">Health<br><progress id="health-bar" value="1"></progress></div>
-</body>
-</html>`;
-
-const HUD_CS = `page.Get("speed").TextContent = speed.ToString();
-page.Get("health-bar").SetAttribute("value",
-    health.ToString(CultureInfo.InvariantCulture));        // 0..1
-page.Get("health").ClassList.Set("low", health < 0.25f);`;
-
-const SETTINGS_HTML = `<!doctype html>
-<html lang="en">
-<head>
-<title>Settings</title>
-<meta name="viewport" content="width=1920, height=1080">
-<style>
-  body { margin: 0; padding: 80px; color: #fff; background: #112; font: 28px sans-serif; }
-  .row { display: flex; align-items: center; width: 900px; height: 72px; }
-  .row:focus-within { background: rgba(255, 255, 255, .1); }
-  .row label { flex: 1; }
-  input[type=range] { width: 400px; height: 12px; background: #445; }
-  input[type=range]::before { background: #ffb000; }
-  input[type=range]::after { width: 24px; height: 24px; margin-top: -12px;
-                             left: calc(var(--value) * (100% - 24px)); background: #fff; }
-  input[type=checkbox] { width: 36px; height: 36px; border: 4px solid #fff; background: transparent; }
-  input[type=checkbox]:checked { background: #ffb000; }
-  .text { width: 400px; height: 48px; padding: 0 12px; font: inherit; }
-  .text:placeholder-shown { color: #888; }
-</style>
-</head>
-<body>
-  <div class="row"><label for="volume">Volume</label>
-    <input id="volume" type="range" min="0" max="100" value="80"></div>
-  <div class="row"><label for="shake">Camera shake</label>
-    <input id="shake" type="checkbox" checked></div>
-  <div class="row"><label for="name">Name</label>
-    <input id="name" class="text" maxlength="20" placeholder="Your name"></div>
-</body>
-</html>`;
-
-const SETTINGS_CS = `var volume = page.Get("volume");
-volume.AddEventListener("input",  _ => SetVolume(RangeValue.Of(volume).Fraction)); // while it moves
-volume.AddEventListener("change", _ => Save());                                     // when released
-page.Get("shake").AddEventListener("change",
-    e => SetShake(e.Target.HasAttribute("checked")));
-page.Get("name").AddEventListener("change",
-    e => SetName(e.Target.GetAttribute("value")));`;
+const STAGE = 'my-4 border border-metro-border';
+const NOTE = 'border-t border-metro-border bg-metro-card px-4 py-3 font-mono text-[11px] leading-relaxed text-metro-text-secondary';
 
 function PauseDemo() {
-  // One highlight, like data-focus-on-hover: hovering moves real focus.
-  // Nullable state — nothing looks focused until focus actually lands.
   const [focused, setFocused] = React.useState<string | null>(null);
-  const [visible, setVisible] = React.useState(true);
+  const [isVisible, setVisible] = React.useState(true);
   return (
-    <div className="relative h-64 overflow-hidden border border-metro-border" style={{ background: 'linear-gradient(135deg,#1b1f3b,#3a1c5c)' }}>
-      <div className={cn('absolute left-1/2 top-1/2 w-64 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-200', visible ? 'opacity-100' : 'pointer-events-none opacity-0')}>
-        <p className="mb-4 text-3xl font-bold text-white">Paused</p>
-        <div className="flex flex-col gap-2">
-          {(['Resume', 'Restart', 'Quit'] as const).map((item) => (
-            <button key={item} type="button"
-              onFocus={() => setFocused(item)}
-              onMouseEnter={(e) => e.currentTarget.focus()}
-              onClick={() => { if (item === 'Resume') setVisible(false); }}
-              className={cn('h-12 px-5 text-left text-[15px] font-bold transition-all duration-150 focus:outline-none',
-                focused === item ? 'translate-x-3 bg-[#FFB000] text-black' : 'border border-white/20 bg-[#222222]/80 text-white')}>
-              {item}
-            </button>
-          ))}
-        </div>
+    <div className={STAGE}>
+      <div className="flex h-60 items-center justify-center" style={{ background: 'linear-gradient(135deg,#1b1f3b,#3a1c5c)' }}>
+        {isVisible ? (
+          <div className="w-64">
+            <p className="mb-4 text-3xl font-bold text-white">Paused</p>
+            <div className="flex flex-col gap-2">
+              {(['Resume', 'Quit'] as const).map((item) => (
+                <button key={item} type="button"
+                  onFocus={() => setFocused(item)}
+                  onMouseEnter={(e) => e.currentTarget.focus()}
+                  onClick={() => { if (item === 'Resume') setVisible(false); }}
+                  className={cn('h-12 px-5 text-left text-[15px] transition-transform duration-100 focus:outline-none',
+                    focused === item ? 'translate-x-2 bg-[#FFB000] text-black' : 'bg-[#222222] text-white')}>
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <Button onClick={() => { setFocused(null); setVisible(true); }}>Pause again</Button>
+        )}
       </div>
-      {!visible && (
-        <button type="button" onClick={() => setVisible(true)} className="absolute inset-x-0 bottom-0 bg-black/60 py-2 font-mono text-[11px] text-white">
-          Hidden but still loaded (Visible = false). Click to show again — no reload.
-        </button>
-      )}
+      <p aria-live="polite" className={NOTE}>
+        {isVisible ? 'Browser replica. Point at a button or press Tab: there is only one highlight.' : 'view.Visible = false: the page is hidden but still loaded.'}
+      </p>
     </div>
   );
 }
+
+const GOALS = ['Find the harbour', 'Light the lantern'];
 
 function HudDemo() {
+  const id = React.useId();
   const [health, setHealth] = React.useState([72]);
-  const [speed, setSpeed] = React.useState([128]);
-  const low = health[0] < 25;
+  const [done, setDone] = React.useState<readonly string[]>([]);
+  const isLow = health[0] < 25;
   return (
-    <div>
-      <div className="relative h-52 border border-metro-border bg-[#151A24]">
-        <div className={cn('absolute bottom-4 left-4 w-60 p-4 text-white transition-colors duration-300', low ? 'bg-[rgba(120,0,0,0.75)]' : 'bg-black/50')}>
-          <span className="text-[11px] font-bold uppercase tracking-wider">Health</span>
-          <div className="mt-2 h-4 w-full bg-white/20">
-            <div className={cn('h-full transition-all duration-150', low ? 'bg-[#FF4040]' : 'bg-[#46D369]')} style={{ width: `${health[0]}%` }} />
-          </div>
-          <span className="mt-1 block font-mono text-[11px] text-white/70">{health[0]} / 100{low ? ' — .low class applied, warn running' : ''}</span>
+    <div className={STAGE}>
+      <div className="flex h-60 flex-col justify-between bg-[#151A24] p-4 text-white">
+        <div className="w-52 bg-black/50 p-3 text-[13px]">
+          Goals
+          {GOALS.map((goal) => <p key={goal} className={cn('mt-1', done.includes(goal) && 'line-through opacity-50')}>{goal}</p>)}
         </div>
-        <div className="absolute bottom-4 right-4 bg-black/50 px-4 py-3 font-mono text-xl text-white">
-          {speed[0]} <span className="text-[11px] text-white/60">km/h</span>
+        <div className="flex items-end justify-between gap-4">
+          <div className={cn('w-44 p-3 text-[13px] transition-colors duration-300', isLow ? 'bg-[rgba(120,0,0,0.75)]' : 'bg-black/50')}>
+            Health
+            <div className="mt-2 h-3 bg-white/20"><div className={cn('h-full', isLow ? 'bg-[#FF4040]' : 'bg-[#46D369]')} style={{ width: `${health[0]}%` }} /></div>
+          </div>
+          <div className="bg-black/50 px-4 py-2 text-xl">128 km/h</div>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap gap-6">
-        <div className="block w-52">
-          <span id="hud-health-label" className="mb-1 block text-[10px] font-bold uppercase tracking-[0.5px] text-metro-text-secondary">health (drives .low &lt; 25)</span>
-          <Slider aria-labelledby="hud-health-label" value={health} onValueChange={setHealth} max={100} step={1} />
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-t border-metro-border bg-metro-card p-4">
+        <div className="w-52">
+          <span id={`${id}-health`} className="mb-2 block text-[12px] text-metro-text">Health: {health[0]}{isLow && ' (class low is set)'}</span>
+          <Slider aria-labelledby={`${id}-health`} value={health} onValueChange={setHealth} max={100} step={1} />
         </div>
-        <div className="block w-52">
-          <span id="hud-speed-label" className="mb-1 block text-[10px] font-bold uppercase tracking-[0.5px] text-metro-text-secondary">speed (TextContent)</span>
-          <Slider aria-labelledby="hud-speed-label" value={speed} onValueChange={setSpeed} max={320} step={1} />
-        </div>
+        {GOALS.map((goal) => (
+          <label key={goal} htmlFor={`${id}-${goal}`} className="flex items-center gap-2 text-[12px] text-metro-text">
+            <Checkbox id={`${id}-${goal}`} checked={done.includes(goal)}
+              onCheckedChange={(on) => setDone((old) => (on === true ? [...old, goal] : old.filter((g) => g !== goal)))} />
+            {goal}
+          </label>
+        ))}
       </div>
     </div>
   );
 }
 
-function SettingsReplica() {
-  const [volume, setVolume] = React.useState([80]);
-  const [shake, setShake] = React.useState(true);
-  const [name, setName] = React.useState('Robin');
-  const [log, setLog] = React.useState('Drag Volume, flip the checkbox, edit the name. The log shows what C# receives.');
+const DEFAULTS = { volume: 80, shake: true, quality: 'high' };
+
+function SettingsDemo() {
+  const id = React.useId();
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const [settings, setSettings] = React.useState(DEFAULTS);
+  const [log, setLog] = React.useState('Browser replica. Move the slider and let go: input arrives many times, change once.');
+  const row = 'grid min-h-14 grid-cols-[1fr_minmax(0,200px)] items-center gap-4 px-4 focus-within:bg-white/10';
   return (
-    <div className="border border-metro-border bg-metro-card">
-      <div className="grid gap-0 sm:grid-cols-[1fr_220px]">
-        <div className="px-5 py-2">
-          <div className="flex h-14 items-center gap-4 border-b border-metro-border-subtle">
-            <span className="w-28 text-[13px] text-metro-text">Volume</span>
-            <Slider value={volume} onValueChange={(v) => { setVolume(v); setLog(`input → SetVolume(${(v[0] / 100).toFixed(2)}) — live preview`); }} onValueCommit={() => setLog('change → Save() — released, fires once')} max={100} step={1} className="flex-1" />
-            <span className="w-12 text-right font-mono text-[12px] text-metro-text">{volume[0]}</span>
-          </div>
-          <div className="flex h-14 items-center gap-4 border-b border-metro-border-subtle">
-            <span className="w-28 text-[13px] text-metro-text">Camera shake</span>
-            <Checkbox checked={shake} onCheckedChange={(v) => { setShake(v === true); setLog(`change → SetShake(${v === true})`); }} />
-            <span className="font-mono text-[11px] text-metro-text-secondary">{shake ? 'checked' : 'unchecked'}</span>
-          </div>
-          <div className="flex h-14 items-center gap-4">
-            <span className="w-28 text-[13px] text-metro-text">Name</span>
-            <Input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="max-w-56" />
-          </div>
+    <div className={STAGE}>
+      <div className="bg-[#111122] py-4 text-[14px] text-white">
+        <div className={row}>
+          <span id={`${id}-volume`}>Volume</span>
+          <Slider aria-labelledby={`${id}-volume`} value={[settings.volume]} max={100} step={1}
+            onValueChange={([volume]) => { setSettings((s) => ({ ...s, volume })); setLog(`input: the volume is ${volume} now`); }}
+            onValueCommit={([volume]) => setLog(`change: ${volume} is saved`)} />
         </div>
-        <div className="border-t border-metro-border-subtle px-4 py-3 sm:border-l sm:border-t-0">
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.5px] text-metro-text-disabled">event log (what C# receives)</p>
-          <p className="font-mono text-[11px] leading-relaxed text-metro-text-body">{log}</p>
+        <div className={row}>
+          <label htmlFor={`${id}-shake`}>Camera shake</label>
+          <Checkbox id={`${id}-shake`} checked={settings.shake}
+            onCheckedChange={(on) => { setSettings((s) => ({ ...s, shake: on === true })); setLog(`change: shake is ${on === true ? 'on' : 'off'}`); }} />
         </div>
+        <div className={row}>
+          <label htmlFor={`${id}-quality`}>Quality</label>
+          <select id={`${id}-quality`} value={settings.quality}
+            onChange={(e) => { setSettings((s) => ({ ...s, quality: e.target.value })); setLog(`change: quality is "${e.target.value}"`); }}
+            className="h-9 w-full border-2 border-[#777788] bg-[#333344] px-2 text-white focus:border-[#FFB000] focus:outline-none">
+            <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+          </select>
+        </div>
+        <button type="button" onClick={() => dialog.current?.showModal()} className="ml-4 mt-3 h-10 bg-[#333344] px-4 text-white focus:bg-[#FFB000] focus:text-black focus:outline-none">
+          Reset to defaults
+        </button>
       </div>
+      <p aria-live="polite" className={NOTE}>{log}</p>
+      <dialog ref={dialog} aria-labelledby={`${id}-ask`} className="m-auto w-full max-w-md bg-[#222222] p-6 text-white backdrop:bg-black/80">
+        <p id={`${id}-ask`} className="mb-4">Reset all settings?</p>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => dialog.current?.close()}>Keep them</Button>
+          <Button variant="danger" onClick={() => { dialog.current?.close(); setSettings(DEFAULTS); setLog('reset: the page is loaded again with the defaults'); }}>Reset</Button>
+        </div>
+      </dialog>
     </div>
+  );
+}
+
+/** What the parts of a page do: a term and its explanation, one under the other on a narrow screen. */
+function Parts({ items }: { items: readonly (readonly [string, React.ReactNode])[] }) {
+  return (
+    <dl className="my-4 border border-metro-border bg-metro-card">
+      {items.map(([part, text]) => (
+        <div key={part} className="grid gap-x-4 gap-y-1 border-b border-metro-border-subtle px-4 py-2.5 last:border-b-0 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <dt className="font-mono text-[12.5px] leading-relaxed text-metro-text [overflow-wrap:anywhere]">{part}</dt>
+          <dd className="text-[13.5px] leading-relaxed text-metro-text-body">{text}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -230,175 +151,166 @@ export default function Tutorial() {
   return (
     <div>
       <PageHeader
-        eyebrow="Learn · End-to-end tutorial"
-        title="Build three screens, in order"
-        lead="Build three screens in one sitting: a pause menu, a HUD, and settings with a confirm dialog. Each project gives you a live replica, the complete page and C# that produce it in Unity, numbered build steps, and the failure each step prevents. If a verification line fails, stop there — fix that step before you move on."
+        eyebrow="Learn · Tutorial"
+        title="Build three screens"
+        lead="A pause menu, a HUD and a settings screen. Each one adds a few new ideas to the one before, and each works with mouse, keyboard and gamepad."
         accent="#0078D7"
       />
-      <div className="mb-2 flex flex-wrap gap-2">
-        <Badge variant="blue">≈ 30 minutes</Badge>
-        <Badge variant="green">checkpoints included</Badge>
-        <Badge variant="orange">no prior HtmlUi needed</Badge>
-      </div>
       <P>
-        Prerequisites: <DocLink to="getting-started">Getting started</DocLink> done (package installed, one button shown),
-        and a scene with an <InlineCode>HtmlUiView</InlineCode>. Each project below is self-contained — copy the page
-        first, then add the C# — and each ends with the same outside-Unity proof the guide uses: <InlineCode>check</InlineCode> silent,
-        then a render driven with arrows.
+        First install HtmlUi and show one button, as in <DocLink to="getting-started">Getting started</DocLink>. For each screen:
+        save the page in <InlineCode>Assets/StreamingAssets/ui</InlineCode>, add the C# to a GameObject with an{' '}
+        <InlineCode>HtmlUiView</InlineCode>, and set the <strong className="text-metro-text">Page</strong> of the view to the file.
       </P>
+      <ol className="my-4 grid gap-px border border-metro-border bg-metro-border sm:grid-cols-3">
+        {[
+          ['1 · Pause menu', 'Focus, one highlight, a way back'],
+          ['2 · HUD', 'Values and a list from your game'],
+          ['3 · Settings', 'Grid, slider, dropdown, dialog'],
+        ].map(([title, text]) => (
+          <li key={title} className="bg-metro-card p-4">
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-metro-text">{title}</span>
+            <span className="block text-[13px] text-metro-text-secondary">{text}</span>
+          </li>
+        ))}
+      </ol>
 
-      {/* ------------------------------------------------------------------ */}
-      <SectionHeader accent="#0078D7">
-        <span className="flex items-center gap-2">Project 1 — Pause menu
-          <a href="#/full-guide" className="ml-2 inline-flex items-center gap-1 text-[10px] normal-case tracking-normal text-metro-link underline underline-offset-4">open the guide chapter <ArrowRight size={12} strokeWidth={1.5} /></a>
-        </span>
-      </SectionHeader>
-      <P><strong className="text-metro-text">Outcome:</strong> a centred flex column where <InlineCode>:focus</InlineCode> alone moves the player&apos;s choice, and Escape returns to Resume.</P>
+      <SectionHeader accent="#0078D7">Screen 1: pause menu</SectionHeader>
+      <P>Two buttons, one highlight, and Escape goes back to the game. If you built it in Getting started, read on from “What the parts do”.</P>
       <PauseDemo />
-      <P>Drive it: Tab or click to focus, arrows to move, Enter to activate, Escape to resume. Resume hides the page with <InlineCode>Visible = false</InlineCode> — still loaded, no reload (the bar at the bottom brings it back).</P>
-      <Procedure
-        title="build the pause menu"
-        steps={[
-          <>Save <InlineCode>pause.html</InlineCode> with the viewport line. Reset the buttons first (<InlineCode>border: 0; background: none; color: inherit; font: inherit;</InlineCode>), then skin them; put <InlineCode>autofocus</InlineCode> on Resume.</>,
-          <>Style <InlineCode>button:focus</InlineCode> (amber fill + <InlineCode>translateX</InlineCode>) and put <InlineCode>data-cancel="resume"</InlineCode> on <InlineCode>&lt;body&gt;</InlineCode> so Escape clicks Resume.</>,
-          <>Add <InlineCode>HtmlUiView</InlineCode>, set <InlineCode>Page</InlineCode> to <InlineCode>pause.html</InlineCode>, subscribe to <InlineCode>Loaded</InlineCode> in <InlineCode>Awake</InlineCode>.</>,
-          <>Wire inside <InlineCode>OnLoaded</InlineCode> only: Resume → <InlineCode>view.Visible = false</InlineCode>; Quit → <InlineCode>Application.Quit</InlineCode>.</>,
-          <>Run <InlineCode>htmlui.ps1 check pause.html</InlineCode>, then <InlineCode>render … --input "right submit"</InlineCode>.</>,
-        ]}
-        verify="arrows and the pad move the amber block; Escape hides the menu (still loaded); after saving the file mid-game the menu still works because handlers reconnect in Loaded. Console: no messages."
-      />
       <CodeBlock code={PAUSE_HTML} language="html" />
       <CodeBlock code={PAUSE_CS} language="csharp" />
+      <h3 className="mt-6 text-[13px] font-bold text-metro-text">What the parts do</h3>
+      <Parts items={[
+        ['<meta name="viewport" …>', <>You design for 1920 × 1080. HtmlUi scales the page to every other screen.</>],
+        ['height: 100vh; display: flex', <>The body is as high as the screen, so that it can centre the menu.</>],
+        ['button:focus', <>The one rule for the chosen button. The keyboard, the gamepad and the mouse all move the focus.</>],
+        ['data-focus-on-hover', <>The mouse moves the focus too. Without it, the player could see two highlights.</>],
+        ['autofocus', <>Resume has the focus when the page opens.</>],
+        ['data-cancel="resume"', <>Escape and gamepad B click Resume.</>],
+        ['view.Loaded += OnLoaded', <>Runs after every load. When you save the page, a new one is loaded, and its buttons must be connected again.</>],
+      ]} />
+      <P>
+        <strong className="text-metro-text">Try it:</strong> add a Restart button between the two. Write the button with an{' '}
+        <InlineCode>id</InlineCode>, and connect it in <InlineCode>OnLoaded</InlineCode>. The keys find it without any change.
+      </P>
       <WrongRight
         pairs={[
           {
-            title: 'Hiding a menu',
-            wrong: <><InlineCode>view.enabled = false</InlineCode> to “close” the menu — the page unloads, and re-enabling reloads it and re-raises <InlineCode>Loaded</InlineCode>.</>,
-            right: <><InlineCode>view.Visible = false</InlineCode> — off screen but still loaded. Use this for menus that open and close over live gameplay.</>,
-          },
-          {
-            title: 'Reconnecting after a hot reload',
-            wrong: <>Handlers connected once in <InlineCode>Awake</InlineCode> alone — after the first save the page is new and the old handlers point at a dead page (guide §10: “C# has no effect after saving”).</>,
-            right: <>Everything connected inside <InlineCode>OnLoaded</InlineCode>. <InlineCode>Loaded</InlineCode> fires after the first load and after every reload.</>,
+            title: 'Closing the menu',
+            wrong: <><InlineCode>view.enabled = false</InlineCode> unloads the page. The next pause loads it again.</>,
+            right: <><InlineCode>view.Visible = false</InlineCode> hides it and keeps it ready. To open the menu, set it to <InlineCode>true</InlineCode>.</>,
           },
         ]}
       />
 
-      {/* ------------------------------------------------------------------ */}
-      <SectionHeader accent="#107C10">
-        <span className="flex items-center gap-2">Project 2 — HUD
-          <a href="#/patterns" className="ml-2 inline-flex items-center gap-1 text-[10px] normal-case tracking-normal text-metro-link underline underline-offset-4">open the patterns <ArrowRight size={12} strokeWidth={1.5} /></a>
-        </span>
-      </SectionHeader>
-      <P><strong className="text-metro-text">Outcome:</strong> corners that never steal clicks, values updated by <InlineCode>id</InlineCode>, a <InlineCode>.low</InlineCode> state at low health.</P>
+      <SectionHeader accent="#107C10">Screen 2: HUD</SectionHeader>
+      <P>A HUD shows what your game knows: a speed, the health and a list of goals. The player never clicks it.</P>
       <HudDemo />
-      <P>Drag health below 25: C# adds <InlineCode>.low</InlineCode>, the bar repaints red and the warning animation runs. The whole HUD sits over <InlineCode>pointer-events: none</InlineCode>, so clicks fall through to the game.</P>
-      <Procedure
-        title="build the HUD"
-        steps={[
-          <>Give <InlineCode>body</InlineCode> <InlineCode>pointer-events: none</InlineCode>; pin each card with <InlineCode>position: absolute</InlineCode> to its corner.</>,
-          <>Paint the bar with <InlineCode>progress::before</InlineCode> (the track is the element&apos;s own background); colour it by the <InlineCode>.low</InlineCode> class and animate the warning with <InlineCode>@keyframes</InlineCode>.</>,
-          <>From C#, set speed via <InlineCode>TextContent</InlineCode>, the bar via the <InlineCode>value</InlineCode> attribute (0–1, invariant culture), state via <InlineCode>ClassList.Set("low", …)</InlineCode>.</>,
-          <>Scale the selected slot with <InlineCode>scale</InlineCode>. Never change its width — that re-runs layout every frame.</>,
-          <>Drive it with arrows alone. A passive readout needs no focus; a control that needs focus must be a real <InlineCode>button</InlineCode>/<InlineCode>input</InlineCode>.</>,
-        ]}
-        verify="health under 25% flips the class and bar colour; clicks reach the game everywhere except directly on a card; setting the same text/class twice costs nothing."
-      />
       <CodeBlock code={HUD_HTML} language="html" />
       <CodeBlock code={HUD_CS} language="csharp" />
+      <h3 className="mt-6 text-[13px] font-bold text-metro-text">What the parts do</h3>
+      <Parts items={[
+        ['pointer-events: none', <>Clicks go through the HUD to the game.</>],
+        ['position: absolute', <>Puts each box into its corner.</>],
+        ['progress::before', <>The filled part of the bar. It follows the <InlineCode>value</InlineCode> attribute, from 0 to 1.</>],
+        ['ClassList.Set("low", …)', <>C# only says that the health is low. The CSS decides that this means red and blinking.</>],
+        ['<template id="goal">', <>One row of the list. It is not shown itself.</>],
+        ['AddList("goal", …, g => g.Id, FillRow)', <>Makes one row for each goal. The id tells which row belongs to which goal.</>],
+        ['list.Update(goals)', <>Call it whenever the goals change. It adds, moves, fills and removes only the rows that need it.</>],
+      ]} />
+      <P>
+        Call <InlineCode>Show</InlineCode> and <InlineCode>Finish</InlineCode> from your game. Setting the same text or class again costs
+        nothing, so <InlineCode>Show</InlineCode> can run in every frame.
+      </P>
       <WrongRight
         pairs={[
           {
-            title: 'Reading a bar position',
-            wrong: <>Measuring the fill&apos;s pixel width in C# to work out health.</>,
-            right: <>Set the <InlineCode>value</InlineCode> attribute (0–1) and let <InlineCode>::before</InlineCode> paint it. The engine owns the mapping.</>,
-          },
-          {
-            title: 'Stealing clicks',
-            wrong: <>A transparent full-screen HUD root without <InlineCode>pointer-events: none</InlineCode> — clicks land on the HUD, not the game.</>,
-            right: <><InlineCode>pointer-events: none</InlineCode> on the HUD root (and on any transparent overlay).</>,
+            title: 'Changing a list',
+            wrong: <>Clear the box and build all rows again for each change. In a list with buttons or text fields, the player loses the focus and what was typed.</>,
+            right: <>Keep the list that <InlineCode>AddList</InlineCode> returns, and call <InlineCode>Update</InlineCode>. Rows whose item is still there stay.</>,
           },
         ]}
       />
 
-      {/* ------------------------------------------------------------------ */}
-      <SectionHeader accent="#6B2C91">
-        <span className="flex items-center gap-2">Project 3 — Settings + confirm dialog
-          <a href="#/forms" className="ml-2 inline-flex items-center gap-1 text-[10px] normal-case tracking-normal text-metro-link underline underline-offset-4">open the controls chapter <ArrowRight size={12} strokeWidth={1.5} /></a>
-        </span>
-      </SectionHeader>
-      <P><strong className="text-metro-text">Outcome:</strong> live-preview controls that commit on <InlineCode>change</InlineCode>, plus a no-code confirm dialog for destructive actions.</P>
-      <SettingsReplica />
-      <P>The log shows the split that matters: <InlineCode>input</InlineCode> while the slider moves (preview), <InlineCode>change</InlineCode> on release (save once).</P>
-      <Procedure
-        title="build settings, then wire them"
-        steps={[
-          <>Rows of label + control in flex; skin range with <InlineCode>::before</InlineCode> (fill) and <InlineCode>::after</InlineCode> (thumb), positioned by <InlineCode>var(--value)</InlineCode> (0–1). Skin the checkbox with <InlineCode>:checked</InlineCode>.</>,
-          <>Wire <InlineCode>input</InlineCode> for preview, <InlineCode>change</InlineCode> for save; read values with <InlineCode>RangeValue.Of(el).Fraction</InlineCode> / <InlineCode>.Value</InlineCode> — never pixel math.</>,
-          <>Add the confirm dialog with <InlineCode>commandfor</InlineCode>/<InlineCode>command</InlineCode> and <InlineCode>data-cancel</InlineCode> on the safe button (full recipe: <DocLink to="patterns">Patterns</DocLink>).</>,
-          <>Run <InlineCode>htmlui.ps1 check</InlineCode>, then drive the screen with arrows alone and confirm Escape picks the safe button.</>,
-        ]}
-        verify="dragging previews live; releasing saves once; the dialog traps focus and Escape picks the safe button; focus returns to the trigger on close."
-      />
+      <SectionHeader accent="#6B2C91">Screen 3: settings</SectionHeader>
+      <P>Now the player changes values: a slider, a checkbox and a dropdown. A dialog asks before everything is reset.</P>
+      <SettingsDemo />
       <CodeBlock code={SETTINGS_HTML} language="html" />
       <CodeBlock code={SETTINGS_CS} language="csharp" />
+      <h3 className="mt-6 text-[13px] font-bold text-metro-text">What the parts do</h3>
+      <Parts items={[
+        ['grid-template-columns: 1fr 400px', <>Each row is a grid with two columns. All controls start at the same place, however long the label is.</>],
+        ['.row:focus-within', <>Lights up the row whose control has the focus.</>],
+        ['::before, ::after', <>The filled part and the thumb of the slider. <InlineCode>var(--value)</InlineCode> is its position from 0 to 1.</>],
+        ['select, option', <>A dropdown. Enter or gamepad A opens the list and chooses; Escape or B closes it without a choice. <InlineCode>::picker(select)</InlineCode> is the open list.</>],
+        ['input and change', <><InlineCode>input</InlineCode> arrives while the slider moves, so the player hears the volume. <InlineCode>change</InlineCode> arrives once, when it is time to save.</>],
+        ['commandfor, command', <>Open and close the dialog with no C#.</>],
+        ['data-cancel="keep"', <>In the dialog, Escape means the safe answer.</>],
+      ]} />
       <WrongRight
         pairs={[
           {
-            title: 'Preview vs commit',
-            wrong: <>Saving on <InlineCode>input</InlineCode> — settings apply while the player still drags the slider.</>,
-            right: <><InlineCode>input</InlineCode> previews (meter, volume); <InlineCode>change</InlineCode> commits (release, blur, Enter). Checkbox/text commit on <InlineCode>change</InlineCode>.</>,
+            title: 'One of a few values',
+            wrong: <>A slider from 0 to 2 for Low, Medium and High. The player has to guess what each position means.</>,
+            right: <>A <InlineCode>&lt;select&gt;</InlineCode>, or radio buttons when there is room to show all choices.</>,
           },
           {
-            title: 'Reading slider position',
-            wrong: <>Computing the value from the thumb&apos;s pixel position in C#.</>,
-            right: <><InlineCode>RangeValue.Of(slider).Fraction</InlineCode> (0–1) or <InlineCode>.Value</InlineCode> (min–max). For 1–99: <InlineCode>min="1" max="99"</InlineCode> and cast to <InlineCode>int</InlineCode>.</>,
+            title: 'Saving',
+            wrong: <>Save in <InlineCode>input</InlineCode>. One pull at the slider then saves many times.</>,
+            right: <>Preview in <InlineCode>input</InlineCode>, save in <InlineCode>change</InlineCode>.</>,
           },
         ]}
       />
 
-      {/* ------------------------------------------------------------------ */}
-      <SectionHeader accent="#0078D7" icon={<Check size={16} strokeWidth={1.5} />}>After the tutorial — prove each screen outside Unity</SectionHeader>
-      <P>Every project passes the same pre-flight (guide §11). Run it for all three before you style states:</P>
-      <Procedure
-        title="pre-flight checklist"
-        steps={[
-          <>Run <InlineCode>htmlui.ps1 check</InlineCode> on each page. It must print nothing; with <InlineCode>--strict</InlineCode> warnings become errors.</>,
-          <>Render every state with <InlineCode>--input "right submit"</InlineCode> and <InlineCode>--input "submit cancel"</InlineCode>, at 1920×1080, 1280×800 and 2560×1080. Preview runtime states with <InlineCode>--show</InlineCode>, <InlineCode>--class</InlineCode>, <InlineCode>--open</InlineCode>, <InlineCode>--check</InlineCode>.</>,
-          <>Reach every control with arrows alone in Unity; confirm the focused control is visible and Escape lands where a player expects.</>,
-          <>Swap in the longest texts (long names, big numbers, longest translation) and confirm nothing overflows its box.</>,
-        ]}
-        verify="check silent, renders matching at all three sizes, pad-only reachability, longest texts fitting. Stop at the first failure — an early failure invalidates every later check."
-      />
-      <CodeBlock language="powershell" code={`# Prove each screen outside Unity, at the sizes players use:
-./Tools~/htmlui.ps1 check Assets/StreamingAssets/ui/pause.html
-./Tools~/htmlui.ps1 render Assets/StreamingAssets/ui/pause.html -o out.png --input "right submit"
-./Tools~/htmlui.ps1 render Assets/StreamingAssets/ui/settings.html -o out.png --input "right submit cancel" --language it.txt`} />
-      <DataTable
-        head={['Screen', 'Prove this state', 'Command shape']}
-        rows={[
-          ['Pause menu', 'Focus moved, submit taken, Escape resumes', '--input "right submit" / --input "submit cancel"'],
-          ['HUD', '.low bar colour + warning at low health', '--class health:low'],
-          ['Settings', 'Slider fill from --value; checked box skinned', '--input "right right submit" / --check shake'],
-          ['Confirm dialog', 'Modal layout + autofocus on the safe button', '--open sure'],
-        ]}
-      />
+      <SectionHeader accent="#0078D7" icon={<Check size={16} strokeWidth={1.5} />}>Check your screens</SectionHeader>
       <P>
-        Next, follow your curiosity: texture a button (<DocLink to="styling">Buttons &amp; textures</DocLink>),
-        translate a page (<DocLink to="patterns">Patterns</DocLink>), animate a state change
-        (<DocLink to="animation">Animation</DocLink>), or read the <DocLink to="full-guide">Visual guide</DocLink> chapter by chapter.
+        The command-line tool finds mistakes and shows each state without a click in Unity. Run it from the folder of the HtmlUi package:
       </P>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button asChild><a href="#/full-guide" className="no-underline">Continue to the complete guide</a></Button>
-        <Button asChild variant="secondary"><a href="#/patterns" className="no-underline">Copy the patterns</a></Button>
-      </div>
-      <Callout tone="blue" title="If a step fails, stop there">
-        <p>
-          Each project ends on a <strong className="text-metro-text">You should see</strong> line. If yours differs, fix that step before moving on —
-          later steps assume it. The common first-day failures are all in the <DocLink to="diagnostics">symptom table</DocLink> (dead <InlineCode>%</InlineCode> height,
-          a box a little too wide, Windows-95 buttons); the <DocLink to="full-guide">Visual guide §15</DocLink> shows each broken/fixed pair live.
-        </p>
+      <CodeBlock language="powershell" code={`$ui = "C:/MyGame/Assets/StreamingAssets/ui"
+
+./Tools~/htmlui.ps1 check $ui/settings.html
+
+# The pause menu with Quit chosen
+./Tools~/htmlui.ps1 render $ui/pause.html -o pause.png --input "down wait:0.2"
+
+# The HUD with low health
+./Tools~/htmlui.ps1 render $ui/hud.html -o hud.png --class health:low --time 0.3
+
+# The settings with the open dropdown, and with the dialog
+./Tools~/htmlui.ps1 render $ui/settings.html -o quality.png --input "down down submit"
+./Tools~/htmlui.ps1 render $ui/settings.html -o dialog.png --open sure`} />
+      <P>
+        A picture is taken at once, so a transition would show its first moment. <InlineCode>wait:0.2</InlineCode> as a step,
+        or <InlineCode>--time 0.3</InlineCode> at the end, lets it run. The list of goals stays empty in the picture, because your
+        C# does not run there.
+      </P>
+      <Procedure
+        title="before you call a screen finished"
+        steps={[
+          <>Run <InlineCode>check</InlineCode> and fix each message.</>,
+          <>Draw every state, also at <InlineCode>--size 1280x800</InlineCode> and <InlineCode>--size 2560x1080</InlineCode>.</>,
+          <>Try the longest names, the largest numbers and the longest language.</>,
+          <>In Unity, reach every control with the arrow keys alone.</>,
+        ]}
+        verify="no messages, no text that leaves its box, and always one visible highlight."
+      />
+      <Callout tone="blue" title="Something looks different?">
+        <p>The symptom table in <DocLink to="diagnostics">Diagnostics &amp; CLI</DocLink> starts from what you see and names the cause.</p>
       </Callout>
+
+      <SectionHeader accent="#00A5A5">
+        <span className="flex flex-wrap items-center gap-2">Go on from here <Badge variant="green">three screens done</Badge></span>
+      </SectionHeader>
+      <ul className="my-3 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed text-metro-text-body">
+        <li>Let the player move items: drag and drop in <DocLink to="input-focus">Input &amp; focus</DocLink>.</li>
+        <li>Give panels and buttons a picture frame: <DocLink to="styling">Buttons &amp; textures</DocLink>.</li>
+        <li>Show thousands of rows, tabs or another language: <DocLink to="patterns">Patterns</DocLink>.</li>
+        <li>Lay out an inventory: <DocLink to="layout">Layout</DocLink>.</li>
+      </ul>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button asChild><DocLink to="showcase" className="no-underline">Copy a complete example <ArrowRight size={16} strokeWidth={1.5} /></DocLink></Button>
+        <Button asChild variant="secondary"><DocLink to="full-guide" className="no-underline">Read the guide</DocLink></Button>
+      </div>
     </div>
   );
 }

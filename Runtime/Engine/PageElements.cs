@@ -19,12 +19,18 @@ public static class PageElements
     /// </summary>
     public static Element AddFromTemplate(this UiPage page, string templateId, Element parent)
     {
+        var copy = page.CopyOfTemplate(templateId);
+        parent.AppendChild(copy);
+        return copy;
+    }
+
+    /// <summary>A copy of the one element in a template, not yet in the page.</summary>
+    internal static Element CopyOfTemplate(this UiPage page, string templateId)
+    {
         var template = page.Get(templateId);
         if (template.TagName != "template") throw new InvalidOperationException($"#{templateId} is a <{template.TagName}>, not a <template>.");
         if (template.FirstElementChild is not { NextElementSibling: null }) throw new InvalidOperationException($"<template id=\"{templateId}\"> must contain exactly one element.");
-        var copy = (Element)template.FirstElementChild!.CloneNode(deep: true);
-        parent.AppendChild(copy);
-        return copy;
+        return (Element)template.FirstElementChild!.CloneNode(deep: true);
     }
 
     /// <summary>Exception text naming the missing id, with the nearest existing one.</summary>

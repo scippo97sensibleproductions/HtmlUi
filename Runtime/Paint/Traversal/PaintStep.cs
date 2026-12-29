@@ -5,8 +5,10 @@ using HtmlUi.Layout;
 namespace HtmlUi.Paint;
 
 /// <summary>
-/// One step of the paint sequence: what to paint, where, at which opacity, under which clips.
-/// Clip is the innermost overflow clip index, or -1 when the step has none; PolygonClip is the
+/// One step of the paint sequence: what to paint, where, under which clips. Opacity is what a painter multiplies into its
+/// colours. It is 1 in a sequence, because boxes fade as a whole (<see cref="OpacityGroup"/>).
+/// Clip is the innermost overflow clip index, or -1 when the step has none (a box's own overflow counts only for its
+/// text and scrollbars; DisplayListBuilder adds it for images); PolygonClip is the
 /// innermost clip-path index (a positioned box keeps its ancestors' polygon clips even when it
 /// escapes their overflow clips), or -1 when the step has none.
 /// </summary>

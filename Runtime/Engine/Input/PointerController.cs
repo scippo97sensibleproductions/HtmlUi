@@ -13,6 +13,9 @@ internal sealed class PointerController(Func<float, float, Element?> hitTest, Ac
 {
     private const int ButtonCount = 3;
 
+    /// <summary>The button of an event that is about none.</summary>
+    private const int NoButton = -1;
+
     private readonly List<Element> hoverChain = [];
     private readonly List<Element> activeChain = [];
     private float x;
@@ -32,9 +35,14 @@ internal sealed class PointerController(Func<float, float, Element?> hitTest, Ac
             Leave();
             return;
         }
+        bool moved = !isInside || x != pageX || y != pageY;
         (x, y, isInside) = (pageX, pageY, true);
         Refresh();
+        if (moved && Hovered is { } target && target.Closest(static e => e.HasListener("pointermove")) != null) Send(target, "pointermove", NoButton);
     }
+
+    /// <summary>Puts the pointer back on the page after a drag; the next refresh looks at what is under it.</summary>
+    public void Resume(float pageX, float pageY) => (x, y, isInside) = (pageX, pageY, true);
 
     /// <summary>Looks again at what is under the pointer, for content that moved.</summary>
     public void Refresh()
@@ -127,7 +135,7 @@ internal sealed class PointerController(Func<float, float, Element?> hitTest, Ac
         ShowPress();
 
         int change = ++hoverChanges;
-        for (int i = 0; i < leaving.Length && change == hoverChanges; i++) leaving[i].DispatchEvent(new UiEvent("pointerleave", bubbles: false));
-        for (int i = entering.Length - 1; i >= 0 && change == hoverChanges; i--) entering[i].DispatchEvent(new UiEvent("pointerenter", bubbles: false));
+        for (int i = 0; i < leaving.Length && change == hoverChanges; i++) leaving[i].DispatchEvent(new UiEvent("pointerleave", bubbles: false) { X = x, Y = y, Button = NoButton });
+        for (int i = entering.Length - 1; i >= 0 && change == hoverChanges; i--) entering[i].DispatchEvent(new UiEvent("pointerenter", bubbles: false) { X = x, Y = y, Button = NoButton });
     }
 }

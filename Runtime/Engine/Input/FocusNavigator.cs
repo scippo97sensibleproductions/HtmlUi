@@ -16,26 +16,51 @@ internal sealed class FocusNavigator(Document document, FocusController focus, F
 
     /// <summary>
     /// The next control or null: data-nav-* attributes come first, then the nearest control in that direction. Without a
-    /// focus it is the first control.
+    /// focus it is the first control. A drag passes its own rule for what can be reached.
     /// </summary>
-    public Element? Next(NavDirection direction)
+    public Element? Next(NavDirection direction, Func<Element, bool>? canReach = null)
     {
-        CollectCandidates();
+        canReach ??= FocusRules.CanNavigateTo;
+        CollectCandidates(canReach);
         if (focus.Focused is not { } from) return FirstCandidate();
         if (NavigationHints.TryGet(from, direction, out var hinted))
         {
             // "none" (null target) stops movement; a real hint that can no longer take focus falls back.
             if (hinted == null) return null;
-            if (FocusRules.CanNavigateTo(hinted) && ModalScope.Allows(focus.Modal, hinted)) return hinted;
+            if (canReach(hinted) && ModalScope.Allows(focus.Modal, hinted)) return hinted;
         }
         int start = candidates.FindIndex(box => box.Element == from);
         if (start < 0) return null;
-        int next = SpatialNavigation.Nearest(candidateBounds[start], candidateBounds, direction);
-        return next >= 0 ? candidates[next].Element : null;
+        return NextInList(from, candidateBounds[start], direction) ?? Nearest(candidateBounds[start], direction);
+    }
+
+    private Element? Nearest(PageRect from, NavDirection direction)
+        => SpatialNavigation.Nearest(from, candidateBounds, direction) is >= 0 and var next ? candidates[next].Element : null;
+
+    /// <summary>
+    /// Up and down go through all rows of a list before they leave it. Rows that are scrolled out of view lie at the
+    /// same place as what is above or below the list, so distance alone cannot tell.
+    /// </summary>
+    private Element? NextInList(Element from, PageRect bounds, NavDirection direction)
+    {
+        if (direction is not (NavDirection.Up or NavDirection.Down)) return null;
+        for (var list = PageLists.ContainerAround(from); list != null; list = PageLists.ContainerAround(list))
+        {
+            var inside = new List<LayoutBox>();
+            var places = new List<PageRect>();
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (candidates[i].Element?.Closest(at => at == list) == null) continue;
+                inside.Add(candidates[i]);
+                places.Add(candidateBounds[i]);
+            }
+            if (SpatialNavigation.Nearest(bounds, places, direction) is >= 0 and var next) return inside[next].Element;
+        }
+        return null;
     }
 
     /// <summary>Refreshes navigable controls with their page bounds, inside the modal scope.</summary>
-    private void CollectCandidates()
+    private void CollectCandidates(Func<Element, bool> canReach)
     {
         candidates.Clear();
         candidateBounds.Clear();
@@ -43,7 +68,9 @@ internal sealed class FocusNavigator(Document document, FocusController focus, F
         BoxBounds.Collect(order, boxes);
         foreach (var (box, rect) in boxes)
         {
-            if (box.Element?.GetBox() != box || !FocusRules.CanNavigateTo(box.Element) || !ModalScope.Allows(focus.Modal, box.Element)) continue;
+            if (box.Element is not { } element || element.GetBox() != box) continue;
+            // The way starts at the focus, also where the arrows alone could not lead.
+            if (!canReach(element) && element != focus.Focused || !ModalScope.Allows(focus.Modal, element)) continue;
             candidates.Add(box);
             candidateBounds.Add(rect);
         }

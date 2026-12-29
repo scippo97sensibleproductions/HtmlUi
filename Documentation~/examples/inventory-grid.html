@@ -1,0 +1,39 @@
+<!-- Inventory example: slots fill the panel with repeat(auto-fill, ...), one
+     item covers two by two cells, and the details are placed by line numbers. -->
+<!doctype html>
+<html>
+<head><title>Inventory</title><meta name="viewport" content="width=1920, height=1080"><style>
+  @font-face { font-family: "UI"; src: url(fonts/RobotoCondensed-Regular.ttf); }
+  @font-face { font-family: "UI"; src: url(fonts/RobotoCondensed-Bold.ttf); font-weight: bold; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; padding: 70px 90px; display: grid; grid-template-columns: 1fr 460px; grid-template-rows: auto 1fr auto; gap: 30px; font-family: "UI"; color: #fff; font-size: 26px; background: linear-gradient(135deg, #14213d, #274060); }
+  h1 { margin: 0; font-size: 60px; line-height: 1; }
+  .gold { justify-self: end; align-self: center; color: #ffd23f; font-size: 34px; font-weight: bold; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); align-content: start; gap: 14px; padding: 24px; background: #00000055; border-radius: 22px; min-height: 0; overflow-y: auto; }
+  .slot { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; font: bold 24px "UI"; color: #fff; background: #ffffff14; border: 3px solid #ffffff26; border-radius: 14px; }
+  .slot:hover { background: #ffffff2b; }
+  .slot:focus { border-color: #ffd23f; background: #ffd23f33; }
+  .big { grid-column: span 2; grid-row: span 2; font-size: 38px; background: #3fd0c933; }
+  .count { position: absolute; place-self: end; margin: 0 9px 5px 0; font-size: 20px; color: #ffd23f; }
+  .info { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; align-content: start; gap: 16px 24px; padding: 34px; background: #00000055; border-radius: 22px; }
+  .info h2 { grid-column: 1 / -1; margin: 0; font-size: 42px; }
+  .info p { grid-column: 1 / -1; margin: 0; color: #ffffffb0; }
+  .value { justify-self: end; font-weight: bold; }
+  .keys { grid-column: 1 / -1; display: grid; grid-auto-flow: column; justify-content: end; gap: 40px; color: #ffffffb0; }
+</style></head>
+<body>
+  <h1>Inventory</h1><div class="gold">2,480 gold</div>
+  <div class="slots">
+    <button class="slot" autofocus>Rope</button><button class="slot">Torch<span class="count">12</span></button><button class="slot big">Shield</button><button class="slot">Map</button>
+    <button class="slot">Apple<span class="count">5</span></button><button class="slot">Key</button><button class="slot">Potion<span class="count">3</span></button><button class="slot">Arrow<span class="count">48</span></button>
+    <button class="slot">Lamp</button><button class="slot">Bread<span class="count">2</span></button><button class="slot"></button><button class="slot"></button>
+    <button class="slot"></button><button class="slot"></button><button class="slot"></button><button class="slot"></button>
+    <button class="slot"></button><button class="slot"></button><button class="slot"></button><button class="slot"></button>
+  </div>
+  <div class="info">
+    <h2>Rope</h2><p>Ten metres of good hemp. It holds two people, or one with a full backpack.</p>
+    <span>Weight</span><span class="value">1.5 kg</span><span>Value</span><span class="value">20 gold</span><span>Quality</span><span class="value">Fine</span>
+  </div>
+  <div class="keys"><span>[E] Use</span><span>[R] Drop</span><span>[Esc] Close</span></div>
+</body>
+</html>

@@ -29,8 +29,10 @@ internal sealed class CommandLine
 
         --input plays steps before the picture is taken:
           left right up down submit cancel   keys or gamepad
+          grab                               picks up the focused draggable or puts it down
           hover:X,Y click:X,Y                pointer, in px of the picture
           press:X,Y release                  the same in two steps, to drag
+          drag:X,Y,TOX,TOY                   drags and holds there; release drops
           type:some_text key:Backspace       writes in the text field; _ is a space
           wheel:N                            scrolls N px down at the pointer
           wait:SECONDS                       lets animations run

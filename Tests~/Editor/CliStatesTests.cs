@@ -118,4 +118,14 @@ public sealed class CliStatesTests
         Assert.AreEqual(("y", "two"), line.States.Classes[1]);
         Assert.IsTrue(line.States.HasAny);
     }
+
+    /// <summary>A mistake in the CSS is found on the plain page, not only with a state flag.</summary>
+    [Test]
+    public void CheckReportsCssMistakesWithoutAStateFlag()
+    {
+        string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"htmlui-check-{System.Guid.NewGuid():N}.html");
+        System.IO.File.WriteAllText(file, "<!doctype html><html><head><title>t</title><style>p { colr: red }</style></head><body><p>hi</p></body></html>");
+        try { Assert.AreEqual(1, new CheckCommand().Run(Parse("check", file))); }
+        finally { System.IO.File.Delete(file); }
+    }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace HtmlUi.Paint;
 
-/// <summary>Caches baked gradient textures by value so a repaint with unchanged inputs never rebakes.</summary>
+/// <summary>Caches baked gradients and text shadows by value so a repaint with unchanged inputs never rebakes.</summary>
 /// <param name="maxIdleBytes">How much is kept of what the page does not show now, such as the pattern of a control that had the focus.</param>
 public sealed class BakedTextureCache(long maxIdleBytes = BakedTextureCache.DefaultIdleBytes)
 {
@@ -21,6 +21,10 @@ public sealed class BakedTextureCache(long maxIdleBytes = BakedTextureCache.Defa
     /// <summary>Requests to entries, for value-equality hits.</summary>
     private readonly Dictionary<BakeRequest, Entry> byKey = new();
 
+    /// <summary>The same for blurred text shadows; both kinds share the limits.</summary>
+    private readonly Dictionary<TextShadowRequest, Entry> byShadow = new();
+    private readonly TextShadowBaker shadowBaker = new();
+
     /// <summary>Ids to entries, for TextureRef resolution.</summary>
     private readonly Dictionary<int, Entry> byId = new();
     private int nextId = 1;
@@ -30,7 +34,10 @@ public sealed class BakedTextureCache(long maxIdleBytes = BakedTextureCache.Defa
     private sealed class Entry
     {
         /// <summary>What it was baked from.</summary>
-        public required BakeRequest Key;
+        public BakeRequest Key;
+
+        /// <summary>What a text shadow was baked from; null for all others.</summary>
+        public TextShadowRequest? Shadow;
 
         /// <summary>Lazy texture (textures above the size cap stay unbacked).</summary>
         public required BakedTexture Texture;
@@ -56,10 +63,31 @@ public sealed class BakedTextureCache(long maxIdleBytes = BakedTextureCache.Defa
         var tex = GradientBaker.Bake(id, r);
         var entry = new Entry { Key = key, Texture = tex, LastRequestedGen = generation };
         byKey.Add(key, entry);
-        byId.Add(id, entry);
+        Keep(entry);
+        return id;
+    }
+
+    /// <summary>Returns the mask of a blurred text shadow, baking it when no equal request is cached.</summary>
+    internal BakedTexture GetOrBake(in TextShadowRequest request)
+    {
+        if (byShadow.TryGetValue(request, out var hit))
+        {
+            hit.LastRequestedGen = generation;
+            return hit.Texture;
+        }
+
+        var entry = new Entry { Shadow = request, Texture = shadowBaker.Bake(nextId++, request), LastRequestedGen = generation };
+        byShadow.Add(request, entry);
+        Keep(entry);
+        return entry.Texture;
+    }
+
+    /// <summary>Counts a new entry and makes room for it.</summary>
+    private void Keep(Entry entry)
+    {
+        byId.Add(entry.Texture.Id, entry);
         bytes += SizeOf(entry);
         if (bytes > MaxBytes) TrimToBudget();
-        return id;
     }
 
     /// <summary>Drops the oldest entries not requested since the previous Trim that are over the idle limits; ids are never reused.</summary>
@@ -69,7 +97,7 @@ public sealed class BakedTextureCache(long maxIdleBytes = BakedTextureCache.Defa
         int cutoff = generation - 1;
         long idleBytes = 0;
         idle.Clear();
-        foreach (var entry in byKey.Values)
+        foreach (var entry in byId.Values)
         {
             if (entry.LastRequestedGen >= cutoff) continue;
             idle.Add(entry);
@@ -80,7 +108,7 @@ public sealed class BakedTextureCache(long maxIdleBytes = BakedTextureCache.Defa
         for (int i = 0; i < idle.Count && (idleBytes > maxIdleBytes || idle.Count - i > MaxIdleEntries); i++)
         {
             idleBytes -= SizeOf(idle[i]);
-            Remove(idle[i].Key);
+            Remove(idle[i]);
         }
         idle.Clear();
     }
@@ -90,22 +118,21 @@ public sealed class BakedTextureCache(long maxIdleBytes = BakedTextureCache.Defa
     /// <summary>Drops oldest pre-current-frame entries until under budget; current-frame entries are never evicted.</summary>
     private void TrimToBudget()
     {
-        var keys = new List<BakeRequest>(byKey.Keys);
-        keys.Sort((a, b) => byKey[a].LastRequestedGen.CompareTo(byKey[b].LastRequestedGen));
-        foreach (var k in keys)
+        var entries = new List<Entry>(byId.Values);
+        entries.Sort(static (a, b) => a.LastRequestedGen.CompareTo(b.LastRequestedGen));
+        foreach (var entry in entries)
         {
-            if (bytes <= MaxBytes) break;
-            if (byKey.TryGetValue(k, out var e) && e.LastRequestedGen >= generation) continue;
-            Remove(k);
+            if (bytes <= MaxBytes || entry.LastRequestedGen >= generation) break;
+            Remove(entry);
         }
     }
 
-    private void Remove(BakeRequest k)
+    private void Remove(Entry entry)
     {
-        if (!byKey.TryGetValue(k, out var e)) return;
-        byKey.Remove(k);
-        byId.Remove(e.Texture.Id);
-        bytes -= SizeOf(e);
+        if (!byId.Remove(entry.Texture.Id)) return;
+        if (entry.Shadow is { } shadow) byShadow.Remove(shadow);
+        else byKey.Remove(entry.Key);
+        bytes -= SizeOf(entry);
         if (bytes < 0) bytes = 0;
     }
 }

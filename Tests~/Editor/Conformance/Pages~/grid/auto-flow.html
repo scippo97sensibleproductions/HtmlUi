@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: sparse and dense filling by rows and columns</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,20px);grid-auto-rows:22px;grid-auto-columns:40px;gap:4px;width:400px;margin-bottom:9px}
+#g2{grid-auto-flow:dense}#g3{grid-auto-flow:column}#g4{grid-auto-flow:column dense}.w{grid-column:span 2}.t{grid-row:span 2}.l{grid-row:2}.c{grid-column:2}
+</style></head><body>
+<div id="g1" class="g"><div id="a1" class="w"></div><div id="b1" class="w"></div><div id="c1"></div><div id="d1" class="t"></div><div id="e1" class="l"></div><div id="f1" class="c"></div><div id="h1"></div><div id="i1" class="l"></div><div id="j1"></div></div>
+<div id="g2" class="g"><div id="a2" class="w"></div><div id="b2" class="w"></div><div id="c2"></div><div id="d2" class="t"></div><div id="e2" class="l"></div><div id="f2" class="c"></div><div id="h2"></div><div id="i2" class="l"></div><div id="j2"></div></div>
+<div id="g3" class="g"><div id="a3" class="w"></div><div id="b3" class="w"></div><div id="c3"></div><div id="d3" class="t"></div><div id="e3" class="l"></div><div id="f3" class="c"></div><div id="h3"></div><div id="i3" class="l"></div><div id="j3"></div></div>
+<div id="g4" class="g"><div id="a4" class="w"></div><div id="b4" class="w"></div><div id="c4"></div><div id="d4" class="t"></div><div id="e4" class="l"></div><div id="f4" class="c"></div><div id="h4"></div><div id="i4" class="l"></div><div id="j4"></div></div>
+</body></html>

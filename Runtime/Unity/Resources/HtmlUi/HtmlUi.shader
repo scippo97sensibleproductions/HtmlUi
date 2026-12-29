@@ -151,6 +151,9 @@ Shader "Hidden/HtmlUi/Page"
                 float4 tex = float4(0.0, 0.0, 0.0, 0.0);
                 bool textured = i.mode >= 1.5 && i.mode < 3.5;
                 float4 prem = float4(0.0, 0.0, 0.0, 0.0);
+                // A layer has the size of the target, so it is read pixel by pixel. uv says how far right and down the
+                // group was moved in it; the rows of a render texture start at the bottom (see vert).
+                if (i.mode >= 5.5) tex = _HtmlUiTexture.Load(int3(int2(i.pos.xy) + int2(round(uv.x), -round(uv.y)), 0));
                 if (textured)
                 {
                     uint2 dim;

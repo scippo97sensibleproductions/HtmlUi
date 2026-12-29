@@ -69,6 +69,14 @@ internal sealed class ImageTextures : IDisposable
         images.Clear();
     }
 
+    /// <summary>True when the bytes start like markup or text rather than a picture header.</summary>
+    private static bool LooksLikeText(byte[] bytes)
+    {
+        int i = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
+        while (i < bytes.Length && (bytes[i] == (byte)' ' || bytes[i] == (byte)'\t' || bytes[i] == (byte)'\r' || bytes[i] == (byte)'\n')) i++;
+        return i < bytes.Length && bytes[i] == (byte)'<';
+    }
+
     /// <summary>True for http(s) URLs, which are never fetched.</summary>
     private static bool IsRemote(string url)
         => url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
@@ -88,7 +96,10 @@ internal sealed class ImageTextures : IDisposable
         }
         if (!ImageHeader.TryReadSize(bytes, out int width, out int height))
         {
-            MarkFailed(url, "only PNG and JPEG images work");
+            // Text where a picture was expected almost always means the url resolved to the wrong file
+            // (the page itself, a stylesheet); say so instead of blaming the format.
+            if (LooksLikeText(bytes)) MarkFailedCode(url, "LOAD002", "not a picture (the file is text or HTML)", "check the url: it may resolve to the page or a stylesheet instead of an image");
+            else MarkFailed(url, "only PNG and JPEG images work");
             return null;
         }
         long pixels = (long)width * height;

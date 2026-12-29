@@ -1,121 +1,185 @@
 import * as React from 'react';
-import { Film, Languages, ListOrdered, MessageSquareQuote, Type } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Film, Languages, ListOrdered, MessageSquareQuote, PanelTop, Rows3, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {Callout, CodeBlock, DataTable, InlineCode, PageHeader, P, Procedure, QuitDialog, SectionHeader, WrongRight, DocLink } from '@/components/docs';
+import { Callout, CodeBlock, DataTable, DocLink, InlineCode, PageHeader, P, Procedure, QuitDialog, SectionHeader, WrongRight } from '@/components/docs';
+import { InputKeyedListDemo, InputVirtualListDemo } from '@/components/docs/InputListDemos';
 import { Playground, ToggleField } from '@/components/playground';
 
-function DialogPattern() {
-  const [open, setOpen] = React.useState(false);
-  const [log, setLog] = React.useState('Closed. The button below opens it. No C# is required.');
-  const close = (how: string) => { setOpen(false); setLog(how); };
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="danger" onClick={() => { setOpen(true); setLog('Opened via command="show-modal". Focus moved inside (autofocus).'); }}>Quit</Button>
-        <span className="font-mono text-[11px] text-metro-text-secondary">{log}</span>
-      </div>
-      <QuitDialog open={open} onClose={close} />
-      <CodeBlock language="html" code={`<button commandfor="sure" command="show-modal">Quit</button>
-<dialog id="sure" data-cancel="stay">
-  <div class="box">
-    <p>Really quit?</p>
-    <button id="stay" commandfor="sure" command="close" autofocus>Stay</button>
-    <button id="leave">Quit</button>
+const DIALOG_HTML = `<!doctype html>
+<html lang="en">
+<head><title>Quit</title><meta name="viewport" content="width=1920, height=1080">
+<style>
+  body { color: #fff; background: #112; font: 32px sans-serif; }
+  button { padding: 12px 40px; font: inherit; }
+  dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+           margin: 0; padding: 0; border: 0; background: rgba(0, 0, 0, .8); color: #fff; }
+  .box { position: absolute; left: 50%; top: 50%; width: 800px; padding: 48px;
+         transform: translate(-50%, -50%); background: #222; }
+  dialog[open] .box { animation: pop .15s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translate(-50%, -40%); } }
+</style></head>
+<body>
+  <button commandfor="sure" command="show-modal">Quit</button>
+  <dialog id="sure" data-cancel="stay">
+    <div class="box">
+      <p>Really quit?</p>
+      <button id="stay" commandfor="sure" command="close" autofocus>Stay</button>
+      <button id="leave">Quit</button>
+    </div>
+  </dialog>
+</body>
+</html>`;
+
+const TABS_HTML = `<!doctype html>
+<html lang="en">
+<head><title>Tabs</title><meta name="viewport" content="width=1920, height=1080">
+<style>
+  body { margin: 0; padding: 40px; color: #fff; background: #112; font: 28px sans-serif; }
+  .tabs { display: flex; gap: 8px; }
+  .tab { position: relative; padding: 16px 40px; background: #334; }
+  .tab input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+               border: 0; border-radius: 0; background: none; }
+  .tab input::before { content: none; }
+  .tab:has(:checked) { background: #ffb000; color: #000; }
+  .tab:focus-within { box-shadow: 0 0 0 4px #fff; }
+  .panel { padding: 40px; background: #223; }
+  body:not(:has(#tab-video:checked)) #video { display: none; }
+  body:not(:has(#tab-audio:checked)) #audio { display: none; }
+</style></head>
+<body>
+  <div class="tabs">
+    <label class="tab"><input type="radio" name="tab" id="tab-video" checked autofocus>Video</label>
+    <label class="tab"><input type="radio" name="tab" id="tab-audio">Audio</label>
   </div>
-</dialog>`} />
+  <div class="panel" id="video">Everything about the picture</div>
+  <div class="panel" id="audio">Everything about the sound</div>
+</body>
+</html>`;
+
+const LIST_HTML = `<!doctype html>
+<html lang="en">
+<head><title>Players</title><meta name="viewport" content="width=1920, height=1080">
+<style>
+  body { margin: 0; color: #fff; background: #112; font: 28px sans-serif; }
+  #players { width: 700px; height: 480px; overflow-y: auto; }
+  .player { display: flex; align-items: center; gap: 20px; box-sizing: border-box;
+            height: 60px; padding: 0 20px; }
+  .player:nth-child(odd) { background: rgba(255, 255, 255, .06); }
+  .name { flex: 1; }
+  .state { color: #aab; }
+  .player.ready .state { color: #46d369; }
+  .kick { border: 2px solid #778; background: none; color: inherit; font: inherit; }
+  .kick:focus { border-color: #ffb000; outline: none; }
+</style></head>
+<body data-focus-on-hover>
+  <div id="players"></div>
+  <template id="player">
+    <div class="player">
+      <span class="name">Name</span><span class="state">Waiting</span><button class="kick">Kick</button>
+    </div>
+  </template>
+</body>
+</html>`;
+
+const LIST_CS = `using System.Collections.Generic;
+using HtmlUi.Css;      // QuerySelector
+using HtmlUi.Dom;      // Element
+using HtmlUi.Engine;   // Get, AddList, PageList
+using HtmlUi.Unity;    // HtmlUiView
+using UnityEngine;
+
+public sealed class Player
+{
+    public int Id;
+    public string Name;
+    public bool IsReady;
+}
+
+[RequireComponent(typeof(HtmlUiView))]
+public sealed class LobbyScreen : MonoBehaviour
+{
+    private readonly List<Player> players = new();
+    private PageList<Player, int> list;
+
+    private void Awake() => GetComponent<HtmlUiView>().Loaded += OnLoaded;
+
+    // The page is new after every load, so the list is attached again here.
+    private void OnLoaded(HtmlUiView view)
+    {
+        UiPage page = view.Current;
+        list = page.AddList("player", page.Get("players"), (Player p) => p.Id, FillRow);
+        list.OnClick(".kick", player => Kick(player));
+        list.Update(players);
+    }
+
+    // Runs for every row with every Update: set everything that can change.
+    private static void FillRow(Element row, Player player)
+    {
+        row.QuerySelector(".name").TextContent = player.Name;
+        row.QuerySelector(".state").TextContent = player.IsReady ? "Ready" : "Waiting";
+        row.ClassList.Set("ready", player.IsReady);
+    }
+
+    private void Kick(Player player)
+    {
+        players.Remove(player);
+        list.Update(players);
+    }
+}`;
+
+const VIRTUAL_CS = `// The number is the distance from one row to the next, in CSS px.
+list = page.AddVirtualList("player", page.Get("players"), 60, (Player p) => p.Id, FillRow);
+list.OnClick(".kick", player => Kick(player));
+list.Update(players);
+
+list.ScrollTo(myId);    // shows an item, wherever it is
+list.Focus(myId);       // gives the focus to the first control in its row`;
+
+function DialogDemo() {
+  const [open, setOpen] = React.useState(false);
+  const [log, setLog] = React.useState('Browser simulation. Open it, then press Escape.');
+  return (
+    <div className="my-4 flex flex-wrap items-center gap-3 border border-metro-border bg-metro-card p-5">
+      <Button variant="danger" onClick={() => { setOpen(true); setLog('Open. The focus is on Stay.'); }}>Quit</Button>
+      <span aria-live="polite" className="font-mono text-[11px] text-metro-text-secondary">{log}</span>
+      <QuitDialog open={open} onClose={(how) => { setOpen(false); setLog(how); }} />
     </div>
   );
 }
 
-function TabsPattern() {
+function TabsDemo() {
   const [tab, setTab] = React.useState<'video' | 'audio'>('video');
   return (
-    <div>
-      <div className="inline-flex gap-px bg-[#1A1A1A]" role="tablist" aria-label="No-code tabs demo">
+    <div className="my-4 border border-metro-border bg-[#112] p-5 text-white">
+      <fieldset className="flex gap-2">
+        <legend className="sr-only">Settings section</legend>
         {(['video', 'audio'] as const).map((t) => (
-          <label
-            key={t}
-            className={`relative cursor-pointer px-10 py-4 text-[14px] font-bold uppercase tracking-wider transition-colors duration-150 ${tab === t ? 'bg-[#FFB900] text-black' : 'bg-[#333333] text-metro-text-secondary hover:text-white'}`}
-          >
+          <label key={t} className={`relative px-6 py-3 text-[14px] font-bold focus-within:outline focus-within:outline-[3px] focus-within:outline-white sm:px-10 ${tab === t ? 'bg-[#FFB000] text-black' : 'bg-[#333344] text-white'}`}>
             <input type="radio" name="demo-tabs" checked={tab === t} onChange={() => setTab(t)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
-            {t}
+            {t === 'video' ? 'Video' : 'Audio'}
           </label>
         ))}
-      </div>
-      <div className="min-h-24 border border-metro-border bg-[#112] p-5 text-[15px] text-white">
-        {tab === 'video' ? 'Everything about the picture — brightness, fullscreen, motion blur.' : 'Everything about the sound — volume, master mute, subtitles.'}
-      </div>
-      <CodeBlock language="css" code={`.tab:has(:checked) { background: #ffb000; color: #000; }
-body:not(:has(#tab-video:checked)) #video { display: none; }
-body:not(:has(#tab-audio:checked)) #audio { display: none; }
-/* HTML: a radio inside each label (see the guide's Tabs recipe) */`} />
+      </fieldset>
+      <p className="bg-[#222233] p-5 text-[15px] text-white">
+        {tab === 'video' ? 'Everything about the picture' : 'Everything about the sound'}
+      </p>
     </div>
-  );
-}
-
-interface Player { id: string; name: string; ready: boolean }
-
-function TemplateDemo() {
-  const [players, setPlayers] = React.useState<Player[]>([
-    { id: 'robin', name: 'Robin', ready: true },
-    { id: 'ada', name: 'Ada', ready: false },
-    { id: 'moss', name: 'Moss', ready: true },
-  ]);
-  const add = () => setPlayers((p) => [...p, { id: `guest-${Date.now()}`, name: `Guest${p.length - 2}`, ready: false }]);
-  const toggle = (id: string) => setPlayers((p) => p.map((pl) => (pl.id === id ? { ...pl, ready: !pl.ready } : pl)));
-  const clear = () => setPlayers([]);
-  return (
-    <Playground
-      title="Template list — simulated AddFromTemplate"
-      code={`<div id="players"></div>
-<template id="player">
-  <div class="player"><span class="name">Name</span><span class="state">Waiting</span></div>
-</template>
-
-// C#:
-var list = page.Get("players");
-list.InnerHtml = "";                       // clear
-foreach (var player in players) {
-    var row = page.AddFromTemplate("player", list);
-    row.QuerySelector(".name").TextContent = player.Name;   // player text: TextContent ONLY
-    row.ClassList.Set("ready", player.IsReady);
-}`}
-      controls={
-        <>
-          <Button size="sm" onClick={add}>AddFromTemplate</Button>
-          <Button size="sm" variant="secondary" onClick={clear}>InnerHtml = "" (clear)</Button>
-          <span className="font-mono text-[11px] text-metro-text-secondary">click a row to flip .ready</span>
-        </>
-      }
-    >
-      <div className="mx-auto w-full max-w-sm border border-metro-border">
-        {players.length === 0 && <p className="bg-[#112] px-4 py-6 text-center font-mono text-[12px] text-metro-text-secondary">(empty list)</p>}
-        {players.map((p, i) => (
-          <button key={p.id} type="button" onClick={() => toggle(p.id)} className={`flex w-full items-center justify-between px-4 py-3 text-left text-[14px] text-metro-text transition-colors duration-150 hover:bg-metro-card-hover focus:outline-none focus:bg-metro-card-hover ${i % 2 ? 'bg-metro-card-hover/50' : 'bg-transparent'}`}>
-            <span>{p.name}</span>
-            <span className={p.ready ? 'text-[#46d369]' : 'text-metro-text-secondary'}>{p.ready ? 'Ready' : 'Waiting'}</span>
-          </button>
-        ))}
-      </div>
-    </Playground>
   );
 }
 
 function FontDemo() {
-  const [demo, setDemo] = React.useState(true);
+  const [isShipped, setShipped] = React.useState(true);
   return (
     <Playground
-      title="@font-face — the shipped example font"
+      title="A font that ships with the game"
       code={`@font-face { font-family: "Race"; src: url(fonts/race.ttf); }
-body { font-family: "Race", sans-serif; }
-/* TrueType (.ttf) only. This page loads Roboto Condensed the same way
-   (Documentation~/examples/fonts) — try the toggle. */`}
-      controls={<ToggleField label="use @font-face font" checked={demo} onChange={setDemo} />}
+@font-face { font-family: "Race"; src: url(fonts/race-bold.ttf); font-weight: bold; }
+body { font-family: "Race", sans-serif; }`}
+      controls={<ToggleField label="use the shipped font" checked={isShipped} onChange={setShipped} />}
     >
-      <p className={demo ? 'font-demo text-2xl text-metro-text' : 'text-2xl text-metro-text'}>STAR GARDEN — 12,480 pts</p>
-      <p className={`mt-2 text-[14px] text-metro-text-secondary ${demo ? 'font-demo' : ''}`}>
-        {demo ? 'The page loads Roboto Condensed from @font-face, as in examples/menu.html.' : 'The page uses a system font. Font widths differ between computers, so layouts drift. Ship your fonts with the game.'}
+      <p className={`text-2xl text-metro-text ${isShipped ? 'font-demo' : ''}`}>STAR GARDEN: 12,480 points</p>
+      <p className={`mt-2 text-[14px] text-metro-text-secondary ${isShipped ? 'font-demo' : ''}`}>
+        {isShipped ? 'Roboto Condensed from a file. Every player sees these widths.' : 'A font of this computer. Another computer has other widths, and lines break at other places.'}
       </p>
     </Playground>
   );
@@ -127,191 +191,178 @@ export default function Patterns() {
       <PageHeader
         eyebrow="Learn · Patterns"
         title="Dialogs, tabs, lists, media and languages"
-        lead="Copy these recipes into real screens. Each recipe runs live on this page with its exact code beside it. Dialogs and tabs need no C#. Lists and textures need one C# call each."
+        lead="Recipes for the parts that most game screens need. Each one is complete: copy the page, then add the C# if there is any. Dialogs and tabs need none."
         accent="#D83B01"
       />
 
-      <SectionHeader accent="#E81123" icon={<MessageSquareQuote size={16} strokeWidth={1.5} />}>Build a confirm dialog, step by step</SectionHeader>
-      <Procedure
-        title="open and close a dialog from CSS"
-        steps={[
-          <>Put the trigger and the dialog in the same page. Give the dialog an <InlineCode>id</InlineCode>.</>,
-          <>On the trigger, set <InlineCode>commandfor="the-dialog"</InlineCode> and <InlineCode>command="show-modal"</InlineCode>.</>,
-          <>Give the safe action <InlineCode>autofocus</InlineCode> and <InlineCode>command="close"</InlineCode>. Point the dialog’s <InlineCode>data-cancel</InlineCode> at that same button.</>,
-          <>Connect only destructive or data-bearing actions in C#. The dialog opens, traps focus, and closes without that wiring.</>,
-        ]}
-        verify="Escape and gamepad B click the safe button. Focus returns to the trigger when the dialog closes."
-      />
-
-      <SectionHeader accent="#E81123" icon={<MessageSquareQuote size={16} strokeWidth={1.5} />}>Dialogs that need no code</SectionHeader>
+      <SectionHeader accent="#E81123" icon={<MessageSquareQuote size={16} strokeWidth={1.5} />}>A dialog without C#</SectionHeader>
+      <DialogDemo />
+      <CodeBlock language="html" code={DIALOG_HTML} />
       <P>
-        An open dialog blocks input behind it, takes focus, and returns it on close. From C#, set the <InlineCode>open</InlineCode>{' '}
-        attribute when code must fill the dialog first. Escape clicks the <InlineCode>data-cancel</InlineCode> button. Its{' '}
-        <InlineCode>OnClick</InlineCode> handler runs too.
+        <InlineCode>commandfor</InlineCode> names the dialog, and <InlineCode>command</InlineCode> says what the button does to it:{' '}
+        <InlineCode>show-modal</InlineCode>, <InlineCode>close</InlineCode>, or <InlineCode>request-close</InlineCode>, which a{' '}
+        <InlineCode>cancel</InlineCode> listener can prevent. The open dialog takes the focus and blocks the page behind it. Escape and
+        gamepad B click the button that <InlineCode>data-cancel</InlineCode> names. Afterwards the focus goes back to the button that opened
+        it.
       </P>
-      <DialogPattern />
+      <P>Connect only what the game must do. When C# has to fill the dialog first, let C# open it too:</P>
+      <CodeBlock language="csharp" code={`page.Get("leave").OnClick(Application.Quit);     // a button can have a command and an OnClick
 
-      <SectionHeader accent="#FFB900">Tabs that need no code</SectionHeader>
-      <P>Each tab is a radio inside its label; the invisible input covers the whole label, so focus and clicks are the label’s.</P>
-      <TabsPattern />
+page.Get("item-name").TextContent = item.Name;
+page.Get("sure").SetAttribute("open", "");       // RemoveAttribute("open") closes it`} />
 
-      <SectionHeader accent="#00A5A5" icon={<ListOrdered size={16} strokeWidth={1.5} />}>Fill a list from C#, step by step</SectionHeader>
-      <Procedure
-        title="clone one template row per item"
-        steps={[
-          <>Put an empty container and one <InlineCode>&lt;template&gt;</InlineCode> row in the page. Give the container an <InlineCode>id</InlineCode>.</>,
-          <>In <InlineCode>Loaded</InlineCode>, clear the container, then call <InlineCode>AddFromTemplate</InlineCode> once for each item.</>,
-          <>Find row parts by class. An <InlineCode>id</InlineCode> value can occur only once in a page, so cloned rows must not carry ids.</>,
-          <>Write player-supplied text with <InlineCode>TextContent</InlineCode>. Never assign player text to <InlineCode>InnerHtml</InlineCode>.</>,
-        ]}
-        verify="the list rebuilds after a hot reload, each row shows its own values, and a row button acts on its own item only."
-      />
-
-      <SectionHeader accent="#00A5A5" icon={<ListOrdered size={16} strokeWidth={1.5} />}>Lists filled from C#</SectionHeader>
+      <SectionHeader accent="#FFB900" icon={<PanelTop size={16} strokeWidth={1.5} />}>Tabs without C#</SectionHeader>
+      <TabsDemo />
       <P>
-        Give the page an empty container and a <InlineCode>&lt;template&gt;</InlineCode> for one row. <InlineCode>AddFromTemplate</InlineCode>{' '}
-        returns the new element; find parts by class (an id exists only once per page) and wire buttons the same way as static ones.
+        Each tab is a radio button inside its label. The radio button covers the whole label and is invisible, so it takes the clicks and
+        the focus. <InlineCode>:has(:checked)</InlineCode> finds the chosen tab. Left and right move between tabs, and Enter chooses.
       </P>
-      <TemplateDemo />
-      <Callout tone="red" title="Never player text in InnerHtml">
-        <p>Always put text from players into <InlineCode>TextContent</InlineCode>. <InlineCode>InnerHtml</InlineCode> parses markup, so player text there can inject markup into your page. Use <InlineCode>TextContent</InlineCode> for player text.</p>
+      <CodeBlock language="html" code={TABS_HTML} />
+      <P>Every panel needs one rule that hides it while its tab is not chosen. When C# must react, listen for <InlineCode>change</InlineCode> on the radio button.</P>
+
+      <SectionHeader accent="#00A5A5" icon={<ListOrdered size={16} strokeWidth={1.5} />}>Lists from game data</SectionHeader>
+      <P>
+        Players join, prices change, scores move up. A <em>keyed list</em> keeps the page in step with such data. You write one row as a{' '}
+        <InlineCode>&lt;template&gt;</InlineCode> and say which value identifies an item, its <em>key</em>. After that, one call does
+        everything: <InlineCode>Update(items)</InlineCode> adds, removes, moves and fills the rows.
+      </P>
+      <DataTable
+        head={['You have', 'Use']}
+        rows={[
+          ['A list that changes, up to a few hundred rows', 'AddList'],
+          ['Hundreds or thousands of rows, all of the same height', 'AddVirtualList'],
+          ['Slots in several columns', 'AddList in a container with display: grid'],
+          ['One row now and then that never changes, such as a chat line', 'AddFromTemplate'],
+        ]}
+      />
+      <InputKeyedListDemo />
+      <Procedure
+        title="show a list"
+        steps={[
+          <>Put an empty container and a <InlineCode>&lt;template&gt;</InlineCode> with exactly one element into the page. Name the parts of the row with classes. An <InlineCode>id</InlineCode> can occur only once in a page.</>,
+          <>In <InlineCode>Loaded</InlineCode>, call <InlineCode>AddList</InlineCode> with the template, the container, the key and the method that fills a row.</>,
+          <>Connect the buttons once with <InlineCode>list.OnClick(selector, item =&gt; …)</InlineCode>.</>,
+          <>Call <InlineCode>Update</InlineCode> now, and again whenever the data changes.</>,
+        ]}
+        verify="the rows follow the data. While you update, the button with the focus keeps it, also when its row moves to another place."
+      />
+      <CodeBlock language="html" code={LIST_HTML} />
+      <CodeBlock language="csharp" code={LIST_CS} />
+
+      <h3 className="mb-2 mt-6 text-[15px] font-bold text-metro-text">Rules for lists</h3>
+      <DataTable
+        head={['Part', 'Rule']}
+        rows={[
+          ['Attach', 'In Loaded, once for each load. A reload makes a new page, so the old list object is of no use. A container can have one list'],
+          ['Key', 'Different for each item and never changes, such as an id. Two equal keys are reported as LIST001'],
+          ['Fill method', 'Set everything that can change, also what is off now: ClassList.Set, ToggleAttribute. Add no listeners here; they would pile up with each Update'],
+          ['Other events', 'Listen once on the container and ask list.TryGetItem(e.Target, out var item)'],
+          ['Removed row', 'If it had the focus, the next row gets it, or the previous one at the end'],
+          ['Data', 'What must last belongs to your item, not to the row'],
+        ]}
+      />
+      <Callout tone="red" title="Text from players goes into TextContent">
+        <p>
+          <InlineCode>InnerHtml</InlineCode> reads markup. A player with the name <InlineCode>&lt;img src=…&gt;</InlineCode> could put
+          elements into your page. <InlineCode>TextContent</InlineCode> shows every character as it is.
+        </p>
       </Callout>
 
-      <SectionHeader accent="#6B2C91" icon={<Film size={16} strokeWidth={1.5} />}>Pictures, runtime textures and video</SectionHeader>
-      <CodeBlock language="csharp" code={`view.RegisterTexture("minimap", renderTexture, everyFrame: true);
-// page:  <img src="runtime:minimap">   or   background-image: url(runtime:minimap)
-// video: register the VideoPlayer's texture the same way; frames follow the player.`} />
+      <SectionHeader accent="#107C10" icon={<Rows3 size={16} strokeWidth={1.5} />}>Very long lists</SectionHeader>
       <P>
-        Files next to the page (PNG/JPEG, pixel-capped, IHDR-checked) load without any registration. Remote images report LOAD003 like
-        remote stylesheets. Registering a texture is also how a button can show a live image. See the{' '}
-        <DocLink to="styling">Buttons &amp; textures playground</DocLink>.
+        <InlineCode>AddVirtualList</InlineCode> builds only the rows near the visible part and leaves empty space for the others. The
+        scrollbar, the wheel, the arrow keys and Tab work as if all rows were there.
+      </P>
+      <InputVirtualListDemo />
+      <P>The page and the fill method stay as above. Only the call that attaches the list changes:</P>
+      <CodeBlock language="csharp" code={VIRTUAL_CS} />
+      <DataTable
+        head={['It needs', 'Otherwise']}
+        rows={[
+          ['Rows of equal height, one below the other. Set height on the row, so that a long text cannot make it higher', 'LIST002'],
+          ['The right distance: the height plus margin-bottom, or plus the gap of a flex column', 'LIST002'],
+          ['A container that scrolls: a height, and overflow-y: auto', 'LIST003, and most rows are never built'],
+          ['At most 10,000,000 px in total, about 166,000 rows of 60px', 'LIST004'],
+        ]}
+      />
+      <P>
+        <InlineCode>RowOf(key)</InlineCode> returns null for a row that is not built. <InlineCode>:nth-child(odd)</InlineCode> and{' '}
+        <InlineCode>:nth-child(even)</InlineCode> work as in a complete list. For another pattern, such as{' '}
+        <InlineCode>:nth-child(3n)</InlineCode>, set a class in the fill method.
+      </P>
+
+      <SectionHeader accent="#6B2C91" icon={<Film size={16} strokeWidth={1.5} />}>Pictures, live textures and video</SectionHeader>
+      <P>
+        PNG and JPEG files next to the page need no C#: <InlineCode>&lt;img src="car.png"&gt;</InlineCode> or{' '}
+        <InlineCode>background-image: url(car.png)</InlineCode>. Pictures from the web are not loaded (LOAD003). A texture of the game gets a
+        name:
+      </P>
+      <CodeBlock language="csharp" code={`view.RegisterTexture("minimap", renderTexture, everyFrame: true);   // drawn again every frame
+view.RegisterTexture("portrait", portrait);                         // changes now and then:
+view.MarkTextureChanged("portrait");                                // say so after a change
+view.UnregisterTexture("minimap");`} />
+      <CodeBlock language="html" code={`<img src="runtime:minimap" alt="">
+<div style="background-image: url(runtime:portrait)"></div>`} />
+      <P>
+        The names belong to the view and survive a reload. For video, register the texture of a <InlineCode>VideoPlayer</InlineCode>; the{' '}
+        <DocLink to="main-menu">main-menu blueprint</DocLink> has the complete code. Buttons with pictures are on{' '}
+        <DocLink to="styling">Buttons &amp; textures</DocLink>.
       </P>
 
       <SectionHeader accent="#107C10" icon={<Type size={16} strokeWidth={1.5} />}>Fonts</SectionHeader>
-      <P>
-        Without a font file, HtmlUi uses fonts installed on each player’s computer. Those fonts differ between machines, so layouts differ
-        too. Ship a <InlineCode>.ttf</InlineCode> file with the game. Damaged files report TEXT002. System font reads are size-capped. Since
-        0.1.2, a truncated cmap format 12 falls back to format 4 instead of failing.
-      </P>
       <FontDemo />
+      <P>
+        Only TrueType files (<InlineCode>.ttf</InlineCode>) work. A missing file is reported as LOAD002, a damaged one as TEXT002.
+      </P>
 
-      <SectionHeader accent="#0078D7" icon={<Languages size={16} strokeWidth={1.5} />}>Translation</SectionHeader>
-      <DataTable
-        head={['Step', 'How']}
-        rows={[
-          ['1 · Write in one language', 'Ordinary page text; mark proper names data-keep-text (they must not change)'],
-          ['2 · Collect texts', 'htmlui.ps1 texts <folder> -o it.txt --code <C# folder> — pages plus T("…") / N("…") literals; existing translations survive re-runs'],
-          ['3 · Translate the file', 'First line names the language (# Italiano); one "source = translation" per line; {0} placeholders preserved'],
-          ['4 · Load it', 'view.Translation = TranslationTable.Parse(File.ReadAllText(file)); — reloads the page, raises Loaded; also translates placeholder/title/alt and template texts'],
-          ['5 · Check fit', 'htmlui.ps1 render page.html --language it.txt — longer texts are where layouts break'],
-        ]}
-      />
+      <SectionHeader accent="#0078D7" icon={<Languages size={16} strokeWidth={1.5} />}>Several languages</SectionHeader>
+      <P>Write the page in one language. A text file holds the translation, one text per line:</P>
       <CodeBlock language="text" code={`# Italiano
 PLAY = GIOCA
 {0} players = {0} giocatori`} />
+      <Procedure
+        title="translate a page"
+        steps={[
+          <>Collect the texts: <InlineCode>./Tools~/htmlui.ps1 texts Assets/StreamingAssets/ui -o it.txt --code Assets/Scripts</InlineCode>. It reads the pages, and the texts in <InlineCode>T("…")</InlineCode> and <InlineCode>N("…")</InlineCode> calls in your C#. Run it again after a change; it keeps the translations.</>,
+          <>Translate the lines. A text without a translation stays as it is in the page.</>,
+          <>Load it: <InlineCode>view.Translation = TranslationTable.Parse(File.ReadAllText(path));</InlineCode>. The page loads again and <InlineCode>Loaded</InlineCode> is raised. <InlineCode>null</InlineCode> brings the original texts back.</>,
+          <>Look at the result: <InlineCode>./Tools~/htmlui.ps1 render page.html -o it.png --language it.txt</InlineCode>.</>,
+        ]}
+        verify="all texts of the page are translated, also placeholder, title, alt and templates, and the longest ones still fit."
+      />
       <P>
-        A text without a translation stays as written. Texts you set from C# are your responsibility:{' '}
-        <InlineCode>table.Translate("PLAY")</InlineCode>. Setting <InlineCode>view.Translation = null</InlineCode> restores the page texts.
+        Put <InlineCode>data-keep-text</InlineCode> on names that must not change. Texts that you set from C# are not translated for you:
+        write <InlineCode>e.TextContent = table.Translate("PLAY")</InlineCode>.
       </P>
-
-      <SectionHeader accent="#00A5A5">Build menus and HUDs</SectionHeader>
-      <P>
-        A menu is a centred flex column. The <InlineCode>:focus</InlineCode> rule scales and paints the chosen item. See the pause menu in{' '}
-        <DocLink to="getting-started">Getting started</DocLink>. A HUD uses absolute corners
-        over <InlineCode>pointer-events: none</InlineCode>. C# updates its values by id and class. See{' '}
-        <DocLink to="showcase">Components &amp; examples</DocLink> for the health bar, speed
-        readout and slot row. Both patterns use flex, absolute corners and focus styling.
-      </P>
-      <div className="flex gap-2"><Badge variant="blue">menu = flex column + :focus</Badge><Badge variant="green">HUD = corners + pointer-events:none</Badge><Badge variant="orange">dialog = commandfor/command</Badge></div>
 
       <WrongRight
         pairs={[
           {
             title: 'Opening a dialog from C#',
-            wrong: <><InlineCode>page.Get("sure").Hidden = false</InlineCode> — <InlineCode>hidden</InlineCode> is not the dialog open state; modal scope, focus trap and Escape handling all key on <InlineCode>open</InlineCode>.</>,
-            right: <><InlineCode>SetAttribute("open", "")</InlineCode> / <InlineCode>RemoveAttribute("open")</InlineCode> when C# must fill the dialog first.</>,
+            wrong: <><InlineCode>page.Get("sure").Hidden = false</InlineCode>. A dialog without <InlineCode>open</InlineCode> stays closed.</>,
+            right: <><InlineCode>page.Get("sure").SetAttribute("open", "")</InlineCode></>,
           },
           {
-            title: 'Invisible tab radio',
-            wrong: <><InlineCode>.tab input {'{'} display: none; {'}'}</InlineCode> — the control leaves the focus order; the pad cannot reach the tab.</>,
-            right: <>Stretch it over the label, <InlineCode>background: none</InlineCode>, <InlineCode>::before {'{'} content: none {'}'}</InlineCode>. <InlineCode>:has(:checked)</InlineCode> paints the tab; Enter chooses; <InlineCode>change</InlineCode> reaches C#.</>,
+            title: 'Updating a list',
+            wrong: <>Clearing the container and calling <InlineCode>AddFromTemplate</InlineCode> for all items again. The focus, the scroll position and the text being typed are lost each time.</>,
+            right: <><InlineCode>AddList</InlineCode> once, then <InlineCode>Update(items)</InlineCode>.</>,
           },
           {
-            title: 'Player text in a list row',
-            wrong: <><InlineCode>row.QuerySelector(".name").InnerHtml = player.Name;</InlineCode> — <InlineCode>InnerHtml</InlineCode> parses markup, so player text can inject structure.</>,
-            right: <><InlineCode>TextContent = player.Name</InlineCode> — the only safe sink for player-supplied strings. (<InlineCode>InnerHtml = ""</InlineCode> to clear is fine.)</>,
-          },
-          {
-            title: 'Translated strings set from C#',
-            wrong: <><InlineCode>e.TextContent = "PLAY";</InlineCode> after loading a translation — C# strings are your responsibility and never auto-translate.</>,
-            right: <><InlineCode>e.TextContent = table.Translate("PLAY");</InlineCode> Page texts, <InlineCode>placeholder</InlineCode>/<InlineCode>title</InlineCode>/<InlineCode>alt</InlineCode> and template texts translate automatically.</>,
-          },
-          {
-            title: 'Fonts on every machine',
-            wrong: <>Relying on fonts installed on each player&apos;s computer — widths differ, layouts drift.</>,
-            right: <>Ship a <InlineCode>.ttf</InlineCode> with the game and load it with <InlineCode>@font-face</InlineCode>. A damaged file reports TEXT002; a truncated cmap falls back instead of failing (0.1.2).</>,
+            title: 'Buttons in rows',
+            wrong: <><InlineCode>row.QuerySelector("button").OnClick(…)</InlineCode> in the fill method. After ten updates, one click buys ten times.</>,
+            right: <><InlineCode>list.OnClick("button", item =&gt; Buy(item))</InlineCode> once, next to <InlineCode>AddList</InlineCode>.</>,
           },
         ]}
       />
 
-      <SectionHeader accent="#D83B01">Worked examples — the recipes, whole</SectionHeader>
-      <P>Each live demo above mirrors one block here. Copy the page first, then add the C# that uses it.</P>
-      <CodeBlock language="html" code={`<!-- A · dialog that needs no code (guide §4) -->
-<button commandfor="sure" command="show-modal">Quit</button>
-<dialog id="sure" data-cancel="stay">
-  <div class="box">
-    <p>Really quit?</p>
-    <button id="stay" commandfor="sure" command="close" autofocus>Stay</button>
-    <button id="leave">Quit</button>
-  </div>
-</dialog>
-
-<!-- B · tabs that need no code -->
-<div class="tabs">
-  <label class="tab"><input type="radio" name="tab" id="tab-video" checked autofocus>Video</label>
-  <label class="tab"><input type="radio" name="tab" id="tab-audio">Audio</label>
-</div>
-<div class="panel" id="video">Everything about the picture</div>
-<div class="panel" id="audio">Everything about the sound</div>
-<style>
-  dialog[open] .box { animation: pop .15s ease-out; }
-  .tab input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
-               border: 0; border-radius: 0; background: none; }
-  .tab input::before { content: none; }
-  .tab:has(:checked) { background: #ffb000; color: #000; }
-  body:not(:has(#tab-video:checked)) #video { display: none; }
-  body:not(:has(#tab-audio:checked)) #audio { display: none; }
-</style>`} />
-      <CodeBlock language="csharp" code={`// C · fill a list from C# (template row per item)
-var list = page.Get("players");
-list.InnerHtml = "";                       // clear
-foreach (var player in players)
-{
-    var row = page.AddFromTemplate("player", list);
-    row.QuerySelector(".name").TextContent = player.Name;   // HtmlUi.Css — TextContent ONLY
-    row.ClassList.Set("ready", player.IsReady);
-    row.QuerySelector("button").OnClick(() => Buy(player)); // row acts on its own item
-}
-
-// D · pictures & video: files next to the page need nothing;
-//     live textures register once, then runtime:name works in the page.
-view.RegisterTexture("minimap", renderTexture, everyFrame: true);
-// <img src="runtime:minimap">   or   background-image: url(runtime:minimap)
-// video: register the VideoPlayer texture the same way; frames follow the player.
-
-// E · fonts: ship a .ttf next to the page and load it in CSS:
-// @font-face { font-family: "Race"; src: url(fonts/race.ttf); }
-// body { font-family: "Race", sans-serif; }`} />
-      <Procedure
-        title="verify each recipe"
-        steps={[
-          <>Dialog: <InlineCode>render --open sure</InlineCode> shows the modal layout; in Unity, Escape clicks Stay and focus returns to the trigger.</>,
-          <>Tabs: <InlineCode>render --check tab-audio</InlineCode> previews the other panel; Left/Right + Enter chooses in Unity with no C#.</>,
-          <>List: rebuild after a hot reload; each row shows its own values and its button acts on its own item only.</>,
-          <>Translation: <InlineCode>render --language it.txt</InlineCode> — longest texts fit; names marked <InlineCode>data-keep-text</InlineCode> never change.</>,
-        ]}
-        verify="each recipe renders its shipped state from the CLI alone, and behaves identically in Unity with the pad."
-      />
+      <SectionHeader accent="#D83B01">Look at the recipes without Unity</SectionHeader>
+      <CodeBlock language="powershell" code={`./Tools~/htmlui.ps1 render quit.html -o dialog.png --open sure --time 0.3
+./Tools~/htmlui.ps1 render tabs.html -o audio.png --check tab-audio`} />
+      <P>
+        <InlineCode>--time 0.3</InlineCode> lets the opening animation finish; at 0 seconds the box is still invisible. The command line runs
+        no C#, so a list is empty there. To see how a row looks, put a few rows into the container; the list removes
+        them when it is attached.
+      </P>
     </div>
   );
 }

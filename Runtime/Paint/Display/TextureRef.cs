@@ -14,6 +14,9 @@ public readonly record struct TextureRef(TextureKind Kind, int Id, string? Url, 
     /// <summary>A baked texture (gradient/mask) by cache id, optionally repeating.</summary>
     public static TextureRef Baked(int id, bool repeat) => new(TextureKind.Baked, id, null, false, repeat);
 
+    /// <summary>What was drawn into a layer of the same frame, see <see cref="DrawBatch.Layer"/>.</summary>
+    public static TextureRef Layer(int layer) => new(TextureKind.Layer, layer, null, false, false);
+
     /// <summary>A page image by URL, optionally pixelated or repeating.</summary>
     public static TextureRef Image(string url, bool pixelated, bool repeat) => new(TextureKind.Image, 0, url, pixelated, repeat);
 }

@@ -16,7 +16,7 @@ internal static class HtmlTags
         "a", "button", "img", "input", "label", "ul", "ol", "li",
         "section", "header", "footer", "main", "nav", "article", "aside",
         "strong", "b", "em", "i", "u", "s", "small", "br", "hr",
-        "form", "dialog", "progress", "template", "script"
+        "form", "dialog", "progress", "template", "script", "select", "option"
     };
 
     /// <summary>Real HTML tags the engine does not support yet; they warn HTML004 with a not-supported hint.</summary>
@@ -25,9 +25,9 @@ internal static class HtmlTags
         "address", "blockquote", "canvas", "caption", "cite", "code", "data", "dd", "details", "dfn",
         "dl", "dt", "fieldset", "figcaption", "figure", "hgroup", "kbd", "legend", "mark",
         "menu", "meter", "noscript", "object", "optgroup", "output", "pre", "q", "ruby",
-        "rt", "rp", "samp", "search", "select", "slot", "sub", "summary", "sup", "table", "tbody",
+        "rt", "rp", "samp", "search", "slot", "sub", "summary", "sup", "table", "tbody",
         "td", "tfoot", "th", "thead", "time", "tr", "var", "video", "audio", "svg", "math", "iframe",
-        "textarea", "option", "map", "area", "col", "embed", "source", "wbr"
+        "textarea", "map", "area", "col", "embed", "source", "wbr"
     };
 
     /// <summary>Tags with real layout support.</summary>

@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HtmlUi.Dom;
@@ -9,9 +10,10 @@ namespace HtmlUi.Engine;
 internal static class TabOrder
 {
     /// <summary>The control after or before another one, from the start again at the end; null when there is none.</summary>
-    public static Element? Next(Document document, Element? scope, Element? from, bool backwards)
+    public static Element? Next(Document document, Element? scope, Element? from, bool backwards, Func<Element, bool>? canReach = null)
     {
-        List<Element> order = [.. document.Elements.Where(e => FocusRules.CanNavigateTo(e) && ModalScope.Allows(scope, e)).OrderBy(RankOf)];
+        canReach ??= FocusRules.CanNavigateTo;
+        List<Element> order = [.. document.Elements.Where(e => canReach(e) && ModalScope.Allows(scope, e)).OrderBy(RankOf)];
         if (order.Count == 0) return null;
         int at = from == null ? -1 : order.IndexOf(from);
         if (at < 0) return backwards ? order[^1] : order[0];

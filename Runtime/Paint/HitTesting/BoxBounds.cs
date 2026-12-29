@@ -16,6 +16,19 @@ public static class BoxBounds
             if (step.Phase == PaintPhase.Content) output.Add((step.Box, Around(step)));
     }
 
+    /// <summary>The smallest upright rectangle around a border box; false when the box is not visible.</summary>
+    public static bool TryGetBounds(PaintOrder order, LayoutBox box, out PageRect bounds)
+    {
+        bounds = default;
+        foreach (var step in order.Sequence.Steps)
+        {
+            if (step.Box != box) continue;
+            bounds = Around(step);
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>Turns a point of the page into px from the border box of a box; false when the box is not visible.</summary>
     public static bool TryGetLocal(PaintOrder order, LayoutBox box, float x, float y, out float localX, out float localY)
     {

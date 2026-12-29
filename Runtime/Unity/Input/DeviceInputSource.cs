@@ -110,6 +110,18 @@ public sealed class DeviceInputSource : IHtmlUiInputSource
         }
     }
 
+    /// <summary>The G key or gamepad west button (X on an Xbox pad).</summary>
+    public bool GrabPressed
+    {
+        get
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.gKey.wasPressedThisFrame) return true;
+            var gamepad = Gamepad.current;
+            return gamepad != null && gamepad.buttonWest.wasPressedThisFrame;
+        }
+    }
+
     /// <summary>Tab.</summary>
     public bool NextPressed => IsTabPressed(withShift: false);
 

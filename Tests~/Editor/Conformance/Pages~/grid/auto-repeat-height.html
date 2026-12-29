@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: rows repeat into a known, a largest and a smallest height</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:30px;width:300px;margin-bottom:9px;grid-template-rows:repeat(auto-fill,40px)}
+#g1{height:150px}#g2{max-height:150px}#g3{min-height:110px}
+</style></head><body>
+<div id="g1" class="g"><div id="a1"></div><div id="a2"></div><div id="a3"></div><div id="a4"></div></div>
+<div id="g2" class="g"><div id="b1"></div><div id="b2"></div><div id="b3"></div><div id="b4"></div></div>
+<div id="g3" class="g"><div id="c1"></div><div id="c2"></div><div id="c3"></div><div id="c4"></div></div>
+</body></html>

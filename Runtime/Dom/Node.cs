@@ -130,6 +130,7 @@ public abstract class Node
 
         AttachFreshChild(at, node);
         Changed(DirtyFlags.Structure);
+        SelectControl.OptionsChanged(this, node);
     }
 
     /// <summary>Removes a direct child from this node.</summary>
@@ -141,6 +142,7 @@ public abstract class Node
         bool attached = IsAttachedToDocument;
         DetachChildAt(index, attached);
         Changed(DirtyFlags.Structure);
+        SelectControl.OptionsChanged(this, null);
     }
 
     /// <summary>Removes this node from its parent.</summary>
@@ -150,6 +152,7 @@ public abstract class Node
         if (parent == null) return;
         parent.DetachChildAt(IndexInParent, IsAttachedToDocument);
         parent.Changed(DirtyFlags.Structure);
+        SelectControl.OptionsChanged(parent, null);
     }
 
     /// <summary>Copies this node, optionally with its whole subtree.</summary>

@@ -13,7 +13,7 @@ public static class DomQueries
     public static Element? QuerySelector(this Document document, string selector)
     {
         if (document == null) return null;
-        return QuerySelector(document.Root, selector, includeSelf: true);
+        return First(PageElements(document), selector);
     }
 
     /// <summary>All document descendants matching the selector, in tree order.</summary>
@@ -21,40 +21,41 @@ public static class DomQueries
     {
         var results = new List<Element>();
         if (document == null) return results;
-        Collect(document.Root, true, selector, results);
+        Collect(PageElements(document), selector, results);
         return results;
     }
 
     /// <summary>First element descendant matching the selector, or null.</summary>
     public static Element? QuerySelector(this Element element, string selector)
-        => QuerySelector(element, selector, includeSelf: false);
+        => element == null ? null : First(element.Subtree().Skip(1), selector);
 
     /// <summary>All element descendants matching the selector, in tree order.</summary>
     public static IReadOnlyList<Element> QuerySelectorAll(this Element element, string selector)
     {
         var results = new List<Element>();
-        Collect(element, false, selector, results);
+        if (element != null) Collect(element.Subtree().Skip(1), selector, results);
         return results;
     }
 
-    /// <summary>First match in the subtree of <paramref name="start"/>, optionally including it.</summary>
-    private static Element? QuerySelector(Element? start, string selector, bool includeSelf)
+    /// <summary>All elements of the page. The copy that follows the pointer during a drag comes last and is none of them.</summary>
+    private static IEnumerable<Element> PageElements(Document document) => document.Elements.TakeWhile(static e => e.TagName != StylePlace.CopyHolder);
+
+    /// <summary>The first match, or null.</summary>
+    private static Element? First(IEnumerable<Element> elements, string selector)
     {
-        if (start == null) return null;
         var list = ParseStrict(selector);
         var siblings = new SiblingIndex();
-        foreach (var el in (includeSelf ? start.Subtree() : start.Subtree().Skip(1)))
+        foreach (var el in elements)
             if (list.Matches(el, null, siblings)) return el;
         return null;
     }
 
-    /// <summary>Appends every match in the subtree of <paramref name="start"/>, optionally including it.</summary>
-    private static void Collect(Element? start, bool includeSelf, string selector, List<Element> results)
+    /// <summary>Appends every match.</summary>
+    private static void Collect(IEnumerable<Element> elements, string selector, List<Element> results)
     {
-        if (start == null) return;
         var list = ParseStrict(selector);
         var siblings = new SiblingIndex();
-        foreach (var el in (includeSelf ? start.Subtree() : start.Subtree().Skip(1)))
+        foreach (var el in elements)
             if (list.Matches(el, null, siblings)) results.Add(el);
     }
 

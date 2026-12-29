@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using HtmlUi.Layout;
 
 namespace HtmlUi.Paint;
@@ -11,6 +12,9 @@ public sealed class DisplayListBuilder
 {
     /// <summary>Shared quad emitter; stateless between builds.</summary>
     private readonly QuadEmitter emit = new();
+
+    /// <summary>End steps of the opacity groups that are being painted, innermost last.</summary>
+    private readonly Stack<int> groupEnds = new();
 
     /// <summary>Builds the display list for laid-out boxes into the reused output list.</summary>
     public void Build(PaintOrder order, PaintContext context, DisplayList output)
@@ -29,12 +33,23 @@ public sealed class DisplayListBuilder
     private void EmitSequence(LayoutBox root, PaintSequence sequence, PaintContext context, DisplayList output)
     {
         output.Clear();
-        emit.Begin(output, SanitizedScale(context), sequence);
+        float scale = SanitizedScale(context);
+        emit.Begin(output, scale, sequence);
+        emit.Groups.Begin(output, System.MathF.Floor(context.ViewportWidth * scale + 0.01f), System.MathF.Floor(context.ViewportHeight * scale + 0.01f));
+        groupEnds.Clear();
+        int nextGroup = 0;
         var canvas = context.ViewportWidth > 0f && context.ViewportHeight > 0f ? CanvasBackground.SourceOf(root) : null;
         if (canvas is not null) CanvasBackground.Paint(emit, canvas, context);
         var steps = sequence.Steps;
         for (int i = 0; i < steps.Count; i++)
         {
+            EndGroups(i);
+            for (; nextGroup < sequence.Groups.Count && sequence.Groups[nextGroup].FirstStep == i; nextGroup++)
+            {
+                if (sequence.Groups[nextGroup].EndStep == i) continue;
+                emit.Groups.Start(sequence.Groups[nextGroup].Opacity);
+                groupEnds.Push(sequence.Groups[nextGroup].EndStep);
+            }
             var step = steps[i];
             switch (step.Phase)
             {
@@ -42,7 +57,7 @@ public sealed class DisplayListBuilder
                     PaintDecoration(step, context, step.Box == canvas);
                     break;
                 case PaintPhase.Content:
-                    PaintContent(step, context);
+                    PaintContent(step, sequence, context);
                     break;
                 case PaintPhase.Text:
                     TextFieldPainter.PaintSelection(emit, step);
@@ -54,6 +69,17 @@ public sealed class DisplayListBuilder
                     break;
             }
         }
+        EndGroups(steps.Count);
+    }
+
+    /// <summary>Applies the opacity of all groups that end before a step.</summary>
+    private void EndGroups(int step)
+    {
+        while (groupEnds.Count > 0 && groupEnds.Peek() <= step)
+        {
+            groupEnds.Pop();
+            emit.Groups.End();
+        }
     }
 
     /// <summary>Decoration phase: outer shadow, background, inset shadow, border.</summary>
@@ -62,17 +88,17 @@ public sealed class DisplayListBuilder
         ShadowPainter.PaintOuter(emit, step);
         if (!backgroundPainted) BackgroundPainter.Paint(emit, step, context);
         ShadowPainter.PaintInset(emit, step);
-        BorderPainter.Paint(emit, step);
+        BorderPainter.Paint(emit, step, context);
     }
 
-    /// <summary>Content phase: the replaced image of the box, when it has one.</summary>
-    private void PaintContent(in PaintStep step, PaintContext context)
+    /// <summary>Content phase: the replaced image of the box, when it has one. The box's own overflow cuts it, but not the hit test that uses the same step.</summary>
+    private void PaintContent(in PaintStep step, PaintSequence sequence, PaintContext context)
     {
         var box = step.Box;
         if (string.IsNullOrEmpty(box.ImageSource)) return;
         float nw = 0f, nh = 0f;
         context.Images?.TryGetSize(box.ImageSource, out nw, out nh);
-        ImagePainter.Paint(emit, step, box.ImageSource, nw, nh);
+        ImagePainter.Paint(emit, step with { Clip = sequence.ClipOf(box, step).Rect }, box.ImageSource, nw, nh);
     }
 
     /// <summary>Paint scale, or 1 when missing/non-finite.</summary>

@@ -20,8 +20,15 @@ internal sealed class StyleResolver(DiagnosticBag diagnostics)
     private const int MaxReported = 1024;
     private readonly HashSet<(string Source, int Line, int Column, string Message)> reported = [];
 
-    /// <summary>Forgets CSS012 reports; called when the stylesheets are dropped so dead declarations are not retained.</summary>
-    internal void ClearReports() => reported.Clear();
+    /// <summary>Substituted values already limit-checked, so many elements sharing one declaration check it once.</summary>
+    private readonly HashSet<(string Source, int Line, int Column, string Value)> limitChecked = [];
+
+    /// <summary>Forgets CSS012/CSS014 reports; called when the stylesheets are dropped so dead declarations are not retained.</summary>
+    internal void ClearReports()
+    {
+        reported.Clear();
+        limitChecked.Clear();
+    }
 
     /// <summary>Viewport width in CSS px, for vw units.</summary>
     public float ViewportWidth { get; set; }
@@ -81,7 +88,12 @@ internal sealed class StyleResolver(DiagnosticBag diagnostics)
     /// <summary>Applies a winner to one longhand slot, expanding a winning shorthand once per element then copying the slot.</summary>
     private bool TrySetValue(LonghandHandler longhand, CompiledDeclaration winner, string value, ComputedStyle style, in Source source)
     {
-        if (winner.Property == longhand) return longhand.TryApply(style, value, source.ContextFor(longhand)) || Refuse(winner, value);
+        if (winner.Property == longhand)
+        {
+            if (!longhand.TryApply(style, value, source.ContextFor(longhand))) return Refuse(winner, value);
+            if (winner.HasVariables) CheckLimit(winner, longhand, value, source, applied: null);
+            return true;
+        }
         if (!shorthands.TryGetValue(winner, out var expanded))
         {
             expanded = ComputedStyle.Initial(source.OwnContext.CurrentColor);
@@ -91,11 +103,39 @@ internal sealed class StyleResolver(DiagnosticBag diagnostics)
                 Refuse(winner, value);
                 expanded = null;
             }
+            else if (winner.HasVariables) CheckLimit(winner, winner.Property, value, source, expanded);
             shorthands.Add(winner, expanded);
         }
         if (expanded == null) return false;
         longhand.Copy(expanded, style);
         return true;
+    }
+
+    /// <summary>
+    /// Reports CSS014 when a substituted value crosses the handler limit (a blurred shadow through var(),
+    /// say). The check runs on a scratch style holding only this value, like the compile-time trial;
+    /// <paramref name="applied"/> is that scratch already, for a shorthand expansion.
+    /// </summary>
+    private void CheckLimit(CompiledDeclaration winner, PropertyHandler handler, string value, in Source source, ComputedStyle? applied)
+    {
+        if (handler.LimitOf == null) return;
+        var (src, line, column) = (winner.Source.Source, winner.Source.Line, winner.Source.Column);
+        if (limitChecked.Count >= MaxReported || !limitChecked.Add((src, line, column, value))) return;
+        ComputedStyle trial = applied ?? Scratch(handler, value, source);
+        string? limit = handler.LimitOf(trial);
+        if (limit == null) return;
+        string message = $"{handler.Name}: {value.Trim()} is only partly drawn";
+        if (reported.Count >= MaxReported || !reported.Add((src, line, column, message))) return;
+        CssReports.PartlySupported(diagnostics, src, handler.Name, value, limit, line, column);
+    }
+
+    /// <summary>A fresh style with only this one value applied, for limit checks.</summary>
+    private static ComputedStyle Scratch(PropertyHandler handler, string value, in Source source)
+    {
+        var scratch = ComputedStyle.Initial(source.OwnContext.CurrentColor);
+        scratch.FontSize = source.OwnContext.FontSize;
+        handler.TryApply(scratch, value, source.ContextFor(handler));
+        return scratch;
     }
 
     private bool TryReplaceVariables(CompiledDeclaration winner, in Source source, [NotNullWhen(true)] out string? value)

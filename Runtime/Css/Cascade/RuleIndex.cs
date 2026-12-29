@@ -12,6 +12,7 @@ internal sealed class RuleIndex
     private readonly Dictionary<PseudoElement, RuleBuckets> buckets = new()
     {
         [PseudoElement.None] = new(), [PseudoElement.Before] = new(), [PseudoElement.After] = new(),
+        [PseudoElement.Picker] = new(), [PseudoElement.PickerIcon] = new(),
     };
 
     /// <summary>By rule order: the last pass that kept the rule. Numbers instead of a set, because this runs for every element of every restyle.</summary>

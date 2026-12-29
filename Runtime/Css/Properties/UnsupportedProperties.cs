@@ -18,6 +18,13 @@ internal static class UnsupportedProperties
         ["float"] = "use display: flex",
         ["clear"] = "use display: flex",
         ["columns"] = "use display: flex",
+        ["grid"] = "use grid-template-columns and grid-template-rows",
+        ["grid-template"] = "use grid-template-columns and grid-template-rows",
+        ["grid-template-areas"] = "place the children with grid-column and grid-row",
+        ["grid-area"] = "use grid-column and grid-row",
+        ["grid-gap"] = "use gap",
+        ["grid-row-gap"] = "use row-gap",
+        ["grid-column-gap"] = "use column-gap",
         ["filter"] = "use box-shadow, opacity or an image",
         ["backdrop-filter"] = "use box-shadow, opacity or an image",
         ["mix-blend-mode"] = "use opacity, or an image that is already blended",
@@ -43,7 +50,6 @@ internal static class UnsupportedProperties
     {
         string standard = WithoutPrefix(name);
         if (Alternatives.TryGetValue(standard, out string? alternative)) return alternative;
-        if (standard.Equals("grid", StringComparison.OrdinalIgnoreCase) || standard.StartsWith("grid-", StringComparison.OrdinalIgnoreCase)) return "use display: flex";
         if (standard.Length == name.Length) return null;
         return PropertyTable.TryGet(standard, out _) ? $"write {standard} without the prefix" : "properties with a browser prefix are not supported";
     }

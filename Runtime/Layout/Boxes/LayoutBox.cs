@@ -23,6 +23,9 @@ public sealed class LayoutBox
     /// <summary>Child boxes in tree order.</summary>
     public IReadOnlyList<LayoutBox> Children => ChildList;
 
+    /// <summary>On the root box: what lies above the whole page and is cut by nothing. These boxes are in no child list.</summary>
+    public IReadOnlyList<TopLayerBox> TopLayer { get; internal set; } = [];
+
     /// <summary>Position in the parent's border box: where the flow put the box, plus the shift of position: relative.</summary>
     public float X { get => FlowX + ShiftX; internal set => FlowX = value; }
 
@@ -115,6 +118,9 @@ public sealed class LayoutBox
     /// <summary>Static alignment fraction y.</summary>
     internal float StaticAlignY { get; set; }
 
+    /// <summary>Containing block of an out-of-flow child of a grid, relative to the grid; only valid while the parent is a grid.</summary>
+    internal ContainingBlock GridArea { get; set; }
+
     /// <summary>What BoxLayout remembers about this box for as long as its content stays the same.</summary>
     internal LayoutCache Cache { get; } = new();
 
@@ -122,10 +128,16 @@ public sealed class LayoutBox
     internal bool IsOutOfFlow => Kind != BoxKind.Text && Style.Position is (Position.Absolute or Position.Fixed);
 
     /// <summary>True for text and inline-level boxes.</summary>
-    internal bool IsInlineLevel => Kind == BoxKind.Text || Display is Display.Inline or Display.InlineBlock or Display.InlineFlex;
+    internal bool IsInlineLevel => Kind == BoxKind.Text || Display is Display.Inline or Display.InlineBlock or Display.InlineFlex or Display.InlineGrid;
 
-    /// <summary>True when this box lays out its children as flex items.</summary>
-    public bool IsFlexContainer => Display is Display.Flex or Display.InlineFlex;
+    /// <summary>
+    /// True when this box lays out its children as items: a flex container or a grid. In both, children are block-level,
+    /// their margins do not collapse, and z-index works on them.
+    /// </summary>
+    public bool IsFlexContainer => Display is Display.Flex or Display.InlineFlex || IsGrid;
+
+    /// <summary>True when this box is a grid.</summary>
+    internal bool IsGrid => Display is Display.Grid or Display.InlineGrid;
 
     /// <summary>Content-box x offset from the border box.</summary>
     internal float ContentX => Border.Left + Padding.Left;

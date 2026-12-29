@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: line numbers, negative lines, spans and implicit tracks</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;grid-template-columns:repeat(4,50px);grid-template-rows:20px 25px;grid-auto-rows:30px 35px;grid-auto-columns:15px 17px;gap:3px;width:600px;margin-bottom:9px}
+#a1{grid-column:2/4}#a2{grid-column:-2/-1;grid-row:2}#a3{grid-column:1/-1}#a4{grid-row:1/span 2}#a5{grid-column:span 2/4}#a6{grid-column:4/2;grid-row:5}#a7{grid-column:3/3;grid-row:4}
+#b1{grid-column:6/span 2;grid-row:1}#b2{grid-column:-7;grid-row:1}#b3{grid-row:-5;grid-column:1}#b5{grid-column:span 3}#b6{grid-column-end:3}#b7{grid-row-start:2;grid-row-end:span 3}
+</style></head><body>
+<div id="g1" class="g"><div id="a1"></div><div id="a2"></div><div id="a3"></div><div id="a4"></div><div id="a5"></div><div id="a6"></div><div id="a7"></div><div id="a8"></div><div id="a9"></div></div>
+<div id="g2" class="g"><div id="b1"></div><div id="b2"></div><div id="b3"></div><div id="b4"></div><div id="b5"></div><div id="b6"></div><div id="b7"></div><div id="b8"></div></div>
+</body></html>

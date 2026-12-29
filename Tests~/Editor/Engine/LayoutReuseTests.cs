@@ -31,18 +31,39 @@ public sealed class LayoutReuseTests
     private static readonly string[] Classes =
         ["row", "wrap", "column", "grow", "rel", "abs", "fix", "pad", "half", "scroll", "big", "gone", "inline", "block", "turn", "cut", "before", "slow", "ratio", "order"];
 
+    private const string GridPage = """
+        <!doctype html><title>t</title><style>
+        body { margin: 0; font-size: 16px; } .grid { display: grid; grid-template-columns: 1fr 2fr auto; gap: 5% 4px; padding: 2%; } .inline { display: inline-grid; } .row { display: flex; }
+        .fill { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); } .fit { grid-template-columns: repeat(auto-fit, 60px); justify-content: center; } .rows { grid-template-rows: 1fr 30% auto; }
+        .auto { grid-auto-rows: 20px 35px; } .flow { grid-auto-flow: column dense; } .middle { place-items: center; } .base { align-items: baseline; } .wide { grid-column: span 2; } .tall { grid-row: span 2; }
+        .second { grid-column: 2; } .last { grid-column: 1 / -1; } .end { place-self: end; margin: auto; } .abs { position: absolute; } .rel { position: relative; } .high { height: 200px; } .limit { max-height: 90px; }
+        .square { aspect-ratio: 1; } .half { width: 50%; height: 50%; } .scroll { overflow: auto; } .big { font-size: 30px; } .gone { display: none; } .order { order: -1; } .turn { transform: rotate(5deg); }
+        </style><body>
+        <div class="grid rel" id="a"><p class="wide">One two three four</p><span>five <b>six</b> seven</span><button>Press me</button><input value="text"><i class="abs second">out</i><div class="square">x</div></div>
+        <div class="grid fill middle high" id="b"><div class="tall">eight <i>nine <u>ten</u></i></div><img width="30" height="20"><div class="grid rows"><p>a</p><p class="last">b</p><p class="end">c</p></div><em class="abs">out</em></div>
+        <div id="c">text <span class="inline fit"><b>1</b><b>22</b><b>333</b></span> more text that is long enough to need a second line <div class="row"><div class="grid base"><p class="big">block</p><p>x</p></div><p class="abs">y</p></div></div>
+        </body>
+        """;
+
+    private static readonly string[] GridClasses =
+        ["grid", "grid", "inline", "row", "fill", "fit", "rows", "auto", "flow", "middle", "base", "wide", "tall", "second", "last", "end", "abs", "rel", "high", "limit", "square", "half", "scroll", "big", "gone", "order", "turn"];
+
     [Test]
-    public void SameAsNewLayout([Range(1, 12)] int seed)
+    public void SameAsNewLayout([Range(1, 12)] int seed) => ChangeAndCompare(Open(), Classes, seed);
+
+    [Test]
+    public void GridsSameAsNewLayout([Range(1, 16)] int seed) => ChangeAndCompare(Open(GridPage), GridClasses, seed);
+
+    private static void ChangeAndCompare(UiPage page, string[] classes, int seed)
     {
         var random = new Random(seed);
-        var page = Open();
         double time = 0;
         page.SetViewport(500, 400);
         page.Update(time);
         var steps = new List<string>();
         for (int step = 0; step < 60; step++)
         {
-            for (int i = random.Next(1, 4); i > 0; i--) steps.Add(Change(page, random));
+            for (int i = random.Next(1, 4); i > 0; i--) steps.Add(Change(page, classes, random));
             page.Update(time += random.Next(3) * 0.2);
             string reused = Describe(page.RootBox);
             page.Document.Invalidate(DirtyFlags.Layout);
@@ -66,10 +87,10 @@ public sealed class LayoutReuseTests
         Assert.AreSame(b, page.Document.GetElementById("b").GetBox());
     }
 
-    private static UiPage Open() => UiPage.Load("t.html", new MemoryLoader().Add("t.html", Page), new NoImages());
+    private static UiPage Open(string html = Page) => UiPage.Load("t.html", new MemoryLoader().Add("t.html", html), new NoImages());
 
     /// <summary>Change.</summary>
-    private static string Change(UiPage page, Random random)
+    private static string Change(UiPage page, string[] classes, Random random)
     {
         var elements = page.Document.Body.Subtree().Skip(1).ToList();
         if (elements.Count == 0) return "";
@@ -101,7 +122,7 @@ public sealed class LayoutReuseTests
                 page.SetViewport(random.Next(200, 600), 400);
                 return "viewport";
             default:
-                string name = Classes[random.Next(Classes.Length)];
+                string name = classes[random.Next(classes.Length)];
                 element.ClassList.Toggle(name);
                 return at + " toggles " + name;
         }

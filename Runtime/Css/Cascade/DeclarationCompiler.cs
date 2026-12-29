@@ -44,9 +44,8 @@ internal sealed class DeclarationCompiler(DiagnosticBag diagnostics)
         }
         if (VariableResolver.ContainsVariable(value))
         {
-            // LimitOf needs a substituted value; report generically when the handler declares a limit.
-            if (handler.LimitOf != null)
-                CssReports.PartlySupported(diagnostics, declaration.Source, name, value, "the value uses var() and is only partly checked", declaration.Line, declaration.Column);
+            // Limits need the substituted value, so they are checked per element in StyleResolver;
+            // warning here would fire for every var() value, valid ones included.
             properties.Add(Make(handler, declaration, CssWideKeyword.None, true));
             return;
         }

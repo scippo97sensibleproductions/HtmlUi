@@ -2,6 +2,33 @@
 
 This file lists what each version of HtmlUi contains.
 
+## 0.1.4
+
+- Added: `display: grid` and `inline-grid` with `grid-template-columns/rows` (`fr`, `minmax()`, `repeat()`, `auto-fill`, `auto-fit`), `grid-auto-rows/columns/flow`, `grid-column`, `grid-row`, `justify-items`, `justify-self`, `place-items` and `place-self`.
+- Added: `<select>` and `<option>`, a dropdown with one choice for mouse, keyboard and gamepad. `:open`, `::picker(select)` and `::picker-icon` style it.
+- Added: `page.AddList` keeps rows in step with game data by key; focus, edited text and scroll position survive an update.
+- Added: `page.AddVirtualList` builds only the rows near the visible part, for lists of thousands of items with equal row heights.
+- Added: messages LIST001 to LIST004 for repeated keys and virtual lists that cannot work.
+- Added: drag and drop with `draggable="true"`, the browser's drag events, and `:dragging`, `:drag-over` and `:drag-image`.
+- Added: keyboard and gamepad dragging (G or gamepad X); `UiPage.Grab`, `CancelDrag`, `DraggedElement`; `IHtmlUiInputSource.GrabPressed`.
+- Added: the `pointermove` event; `pointerenter` and `pointerleave` now carry a position.
+- Added: `border-image` (source, slice, width, outset, repeat and shorthand) draws one picture or gradient as a 9-slice frame around a box of any size.
+- Added: `text-shadow` draws its blur, so text can glow, and it can be animated.
+- Added: `grab` and `drag:` steps for `htmlui render --input`, and the examples `inventory-grid.html`, `drag-inventory.html`, `select.html` and `panel-frames.html`.
+- Added: `MemoryResourceLoader` — pages already in memory (downloaded bundles, packed archives, Android and web) with the same path rules as files, so no hand-written loader is needed.
+- Changed: `opacity` fades a box and its children as one picture; overlapping children no longer show through each other.
+- Changed: `overflow: hidden` and `auto` no longer cut the border, shadow and outline of the box itself. Text fields, checkboxes and scrolling panels now show them, so existing pages can look different.
+- Changed: `border` now also resets `border-image`, as in browsers.
+- Changed: up and down go through all rows of an `AddList` or `AddVirtualList` list before they leave it.
+- Fixed: an absolutely positioned box kept its old alignment after its parent stopped being a flex container.
+- Fixed: arrow keys work from a focused element with `tabindex="-1"`.
+- Fixed: `RadioGroup.cs` shipped without its `.meta` file, so Unity ignored the public `RadioGroup` class in package installs.
+- Fixed: `text-shadow` with a `var()` value always warned CSS014 "only partly drawn". Drawing limits are now checked after substitution, once per declaration.
+- Fixed: an empty `url()` resolved to the page itself and was read as an image (LOAD002 "only PNG and JPEG images work: <page>.html"). Empty addresses stay empty and are refused as invalid values; a text or HTML file read as an image now says so.
+- Fixed: `htmlui check` said nothing about CSS mistakes (CSS010 and later) unless a state flag such as `--class` was given.
+- CLI: without `--root`, a page under a `ui` folder now resolves against that folder, so `check` and `render` work on the StreamingAssets/ui layout (pages in subfolders sharing `../shared` files) with no flag.
+- Docs: the guide, the README and the documentation site are rewritten around the new features, with live demos for the grid, dropdowns, lists, picture frames and drag and drop.
+
 ## 0.1.3
 
 - Fixed: changes that keep the number of vertices (hover colours, transitions, scrolling, moving bars) stayed invisible until something else changed. Since 0.1.2 the mesh upload was skipped by comparing counts; it now goes by the new `DisplayList.Version`.

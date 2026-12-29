@@ -64,16 +64,16 @@ export const ROUTES: readonly RouteDef[] = [
   { id: 'home', group: 'Start', label: 'Overview', icon: Home, accent: '#0078D7', blurb: 'What HtmlUi is, and what it drew.', searchTerms: '', component: HomePage },
   {
     id: 'getting-started', group: 'Start', label: 'Getting started', icon: Rocket, accent: '#00A5A5',
-    blurb: 'Install it, show your first page.', searchTerms: 'install setup unity package first button hello world',
-    meta: { outcome: 'install HtmlUi and show a working button, then a pause menu', prereqs: ['Unity 7 project', 'Input System package', 'Git with SHA-256 support'], next: [{ label: 'Tutorial: three screens', href: '#/tutorials' }, { label: 'Visual guide §2', href: '#/full-guide' }] },
+    blurb: 'Install it, show your first page.', searchTerms: 'install setup unity package first button hello world android web webgl streamingassets MemoryResourceLoader hot reload',
+    meta: { outcome: 'install HtmlUi and show a working button, then a pause menu', prereqs: ['Unity 7 project', 'Input System package', 'Git with SHA-256 support'], next: [{ label: 'Tutorial: three screens', href: '#/tutorials' }, { label: 'Input & focus', href: '#/input-focus' }] },
     component: lazy(() => import('@/pages/GettingStarted')),
   },
 
   // Learn
   {
     id: 'tutorials', group: 'Learn', label: 'Tutorial: three screens', icon: GraduationCap, accent: '#0078D7',
-    blurb: 'Pause → HUD → settings.', searchTerms: 'tutorial build first example pause hud settings step by step',
-    meta: { outcome: 'build (and verify) a pause menu, a HUD, and settings + dialog', prereqs: ['Getting started done', 'A scene with HtmlUiView'], next: [{ label: 'Visual guide', href: '#/full-guide' }, { label: 'Patterns', href: '#/patterns' }] },
+    blurb: 'Pause menu, HUD, settings.', searchTerms: 'tutorial build first example pause hud settings step by step',
+    meta: { outcome: 'build (and verify) a pause menu, a HUD, and settings + dialog', prereqs: ['Getting started done', 'A scene with HtmlUiView'], next: [{ label: 'Patterns: lists & drag and drop', href: '#/patterns' }, { label: 'Forms & controls', href: '#/forms' }] },
     component: lazy(() => import('@/pages/Tutorial')),
   },
   {
@@ -84,13 +84,13 @@ export const ROUTES: readonly RouteDef[] = [
   },
   {
     id: 'layout', group: 'Learn', label: 'Layout', icon: LayoutDashboard, accent: '#0078D7',
-    blurb: 'Flex, boxes, scale.', searchTerms: 'flex box-sizing gap grid absolute relative overflow scroll viewport scale',
+    blurb: 'Flex, grid, boxes, scale.', searchTerms: 'flex box-sizing gap grid grid-template-columns repeat minmax areas absolute relative overflow scroll viewport scale',
     meta: { outcome: 'lay out any row, column, HUD corner or scrolling list', prereqs: ['A page with the viewport line', 'Getting started'], next: [{ label: 'Buttons & textures', href: '#/styling' }, { label: 'Visual guide §3', href: '#/full-guide' }] },
     component: lazy(() => import('@/pages/Layout')),
   },
   {
     id: 'styling', group: 'Learn', label: 'Buttons & textures', icon: Paintbrush, accent: '#0078D7',
-    blurb: 'Skins, textures, clip-path.', searchTerms: 'texture button background-image runtime gradient clip-path mask shadow border-radius',
+    blurb: 'Skins, textures, frames, shadows.', searchTerms: 'texture button background-image runtime gradient clip-path mask shadow border-radius border-image nine-slice frame text-shadow opacity',
     meta: { outcome: 'reset, skin and texture a button that survives focus', prereqs: ['A styled button from Getting started', 'An image file (optional)'], next: [{ label: 'Animation', href: '#/animation' }, { label: 'Forms & controls', href: '#/forms' }] },
     component: lazy(() => import('@/pages/Styling')),
   },
@@ -102,20 +102,20 @@ export const ROUTES: readonly RouteDef[] = [
   },
   {
     id: 'forms', group: 'Learn', label: 'Forms & controls', icon: SlidersHorizontal, accent: '#6B2C91',
-    blurb: 'Controls, events, RangeValue.', searchTerms: 'slider range checkbox radio progress input change RangeValue --value',
-    meta: { outcome: 'wire slider/checkbox/text with input vs change correctly', prereqs: ['Layout basics (flex rows)'], next: [{ label: 'Patterns: lists & tabs', href: '#/patterns' }, { label: 'C# API reference', href: '#/api-reference' }] },
+    blurb: 'Slider, checkbox, dropdown, text.', searchTerms: 'slider range checkbox radio progress input change RangeValue --value select dropdown option ::picker combo box SelectControl RadioGroup text field',
+    meta: { outcome: 'connect every control to C#, and style a dropdown and its list', prereqs: ['Layout basics (flex rows)'], next: [{ label: 'Input & focus', href: '#/input-focus' }, { label: 'Patterns: lists & tabs', href: '#/patterns' }, { label: 'C# API reference', href: '#/api-reference' }] },
     component: lazy(() => import('@/pages/Forms')),
   },
   {
     id: 'input-focus', group: 'Learn', label: 'Input & focus', icon: SquareMousePointer, accent: '#107C10',
-    blurb: 'Keyboard, pad, focus.', searchTerms: 'focus navigation gamepad keyboard tab autofocus data-nav data-cancel editedfield',
-    meta: { outcome: 'make every control reachable by pad alone', prereqs: ['Buttons with :focus styles'], next: [{ label: 'Patterns: dialogs', href: '#/patterns' }] },
+    blurb: 'Keyboard, pad, drag and drop.', searchTerms: 'focus navigation gamepad keyboard tab autofocus data-nav data-cancel editedfield events drag and drop draggable dragstart dragover grab :dragging :drag-over :drag-image',
+    meta: { outcome: 'make every control, and every drag, work by pad alone', prereqs: ['Buttons with :focus styles'], next: [{ label: 'Patterns: dialogs & lists', href: '#/patterns' }, { label: 'Examples gallery', href: '#/showcase' }] },
     component: lazy(() => import('@/pages/InputFocus')),
   },
   {
     id: 'patterns', group: 'Learn', label: 'Patterns', icon: Blocks, accent: '#D83B01',
-    blurb: 'Dialogs, tabs, lists, i18n.', searchTerms: 'dialog tabs template list font-face translation localize texture video runtime',
-    meta: { outcome: 'copy dialogs, tabs, lists, fonts and translations into real screens', prereqs: ['Getting started', 'Forms basics for list wiring'], next: [{ label: 'Examples gallery', href: '#/showcase' }] },
+    blurb: 'Dialogs, tabs, lists, i18n.', searchTerms: 'dialog tabs template list AddList AddVirtualList PageList virtual keyed long scroll rows leaderboard font-face translation localize texture video runtime',
+    meta: { outcome: 'copy dialogs, tabs, lists, fonts and translations into real screens', prereqs: ['Getting started'], next: [{ label: 'C# API reference', href: '#/api-reference' }, { label: 'Examples gallery', href: '#/showcase' }] },
     component: lazy(() => import('@/pages/Patterns')),
   },
   {
@@ -126,8 +126,8 @@ export const ROUTES: readonly RouteDef[] = [
   },
   {
     id: 'showcase', group: 'Learn', label: 'Examples gallery', icon: Gauge, accent: '#0078D7',
-    blurb: 'Live screens + real code.', searchTerms: 'gallery examples live demo screenshots menu settings hud',
-    meta: { outcome: 'see each pattern live, then copy its exact page + C#', prereqs: ['None. Start here if your project has no screen yet.'], next: [{ label: 'Tutorial', href: '#/tutorials' }] },
+    blurb: 'Seven example pages, complete.', searchTerms: 'gallery examples live demo screenshots menu settings hud inventory-grid drag-inventory select panel-frames',
+    meta: { outcome: 'pick an example, copy its page and connect it', prereqs: ['Nothing'], next: [{ label: 'Tutorial: three screens', href: '#/tutorials' }, { label: 'Getting started', href: '#/getting-started' }] },
     component: lazy(() => import('@/pages/Showcase')),
   },
 
@@ -146,13 +146,13 @@ export const ROUTES: readonly RouteDef[] = [
   },
   {
     id: 'diagnostics', group: 'Reference', label: 'Diagnostics & CLI', icon: TerminalSquare, accent: '#E81123',
-    blurb: 'Codes, CLI flags, symptoms.', searchTerms: 'html001 css014 load003 text002 error message check render cli flags',
-    meta: { outcome: 'decode any message code and pass the pre-flight', prereqs: ['A page (even a broken one)'], next: [{ label: 'Visual guide §10–11', href: '#/full-guide' }] },
+    blurb: 'Codes, CLI flags, symptoms.', searchTerms: 'html001 css010 css014 list001 list004 load002 load003 text002 error warning message check render cli flags --root --input',
+    meta: { outcome: 'decode any message code and pass the pre-flight', prereqs: ['A page (even a broken one)'], next: [{ label: 'CSS reference', href: '#/css-reference' }] },
     component: lazy(() => import('@/pages/Diagnostics')),
   },
   {
     id: 'api-reference', group: 'Reference', label: 'C# API reference', icon: Braces, accent: '#6B2C91',
-    blurb: 'Signatures + examples.', searchTerms: 'csharp view uipage element classlist get onclick registertexture services',
+    blurb: 'Every public type and member.', searchTerms: 'csharp view HtmlUiView uipage element classlist get onclick registertexture HtmlUiServices PageList AddList AddVirtualList SelectControl RangeValue RadioGroup UiEvent MemoryResourceLoader IHtmlUiInputSource GrabPressed DiagnosticBag',
     meta: { outcome: 'find the exact C# member for a task, first try', prereqs: ['Getting started'], next: [{ label: 'Glossary', href: '#/glossary' }] },
     component: lazy(() => import('@/pages/ApiReference')),
   },
@@ -178,8 +178,8 @@ export const ROUTES: readonly RouteDef[] = [
   },
   {
     id: 'changelog', group: 'Project', label: 'Changelog', icon: History, accent: '#E81123',
-    blurb: 'What each version contains.', searchTerms: 'version release notes 0.1.3 0.1.2 fixes',
-    meta: { outcome: 'know what changed in 0.1.3 and what to retest', prereqs: ['Nothing'], next: [{ label: 'Diagnostics & CLI', href: '#/diagnostics' }] },
+    blurb: 'What each version contains.', searchTerms: 'version release notes upgrade 0.1.4 0.1.3 0.1.2 fixes',
+    meta: { outcome: 'know what changed in 0.1.4 and what to look at again', prereqs: ['Nothing'], next: [{ label: 'Diagnostics & CLI', href: '#/diagnostics' }] },
     component: lazy(() => import('@/pages/Changelog')),
   },
 ];

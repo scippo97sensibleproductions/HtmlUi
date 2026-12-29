@@ -5,7 +5,7 @@ using HtmlUi.Dom;
 namespace HtmlUi.Engine;
 
 /// <summary>What a click, the submit key and the back key do, whichever device they come from.</summary>
-internal sealed class ClickActions(Document document, FocusController focus, Action<Element> focusLabelled)
+internal sealed class ClickActions(Document document, FocusController focus, SelectInput selects, Action<Element> focusLabelled)
 {
     /// <summary>Raised when a control was clicked or submitted and no listener prevented it.</summary>
     public event Action<Element>? Activated;
@@ -54,7 +54,7 @@ internal sealed class ClickActions(Document document, FocusController focus, Act
             return;
         }
         if (control.HasAttribute("disabled")) return; // A listener may have disabled it.
-        FormInput.Click(control);
+        if (!selects.Click(control)) FormInput.Click(control);
         ElementCommands.Run(control);
         Activated?.Invoke(control);
     }

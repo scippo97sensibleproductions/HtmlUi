@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: square slots, controls and text directly in a grid</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+#g{display:grid;width:430px;grid-template-columns:repeat(4,1fr);gap:10px}.s{aspect-ratio:1;border:2px solid;box-sizing:border-box}#c{height:50px}#d{align-self:start;justify-self:start;width:30px}
+#t{display:grid;grid-template-columns:auto 1fr;width:300px;gap:5px}button{font:20px Test;padding:4px;border:1px solid;margin:0}
+</style></head><body>
+<div id="g"><div id="a" class="s"></div><div id="b" class="s">x</div><div id="c" class="s"></div><div id="d" class="s"></div><div id="e" class="s"></div></div>
+<div id="t">loose text <b id="t1">bold</b><button id="t2">Press</button><span id="t3">span</span></div>
+</body></html>

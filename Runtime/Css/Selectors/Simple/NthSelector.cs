@@ -8,5 +8,5 @@ internal sealed class NthSelector(NthFormula formula, bool fromEnd, bool ofType)
 {
     /// <summary>Tests the element's (counted or cached) sibling position against the formula.</summary>
     internal override bool Matches(Element element, Element? scope, SiblingIndex? siblings = null)
-        => formula.Matches(siblings?.Position(element, ofType, fromEnd) ?? SiblingIndex.Count(element, ofType, fromEnd));
+        => formula.Matches(siblings?.Position(StylePlace.Of(element), ofType, fromEnd) ?? SiblingIndex.Count(StylePlace.Of(element), ofType, fromEnd));
 }

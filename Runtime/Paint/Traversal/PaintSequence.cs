@@ -22,6 +22,9 @@ internal sealed class PaintSequence
     /// <summary>Clips by index; a step names the innermost clip that applies to it.</summary>
     public List<ClipNode> Clips { get; } = [];
 
+    /// <summary>Boxes that fade with all their descendants, each before the groups inside it.</summary>
+    public List<OpacityGroup> Groups { get; } = [];
+
     /// <summary>
     /// The clip heads a box puts around itself and its subtree: an overflow rect cutting the
     /// padding box, and a clip-path polygon cutting the border box, each chaining onto the
@@ -83,6 +86,7 @@ internal sealed class PaintSequence
     {
         Steps.Clear();
         Clips.Clear();
+        Groups.Clear();
         clipOfBox.Clear();
         polygonOfBox.Clear();
     }

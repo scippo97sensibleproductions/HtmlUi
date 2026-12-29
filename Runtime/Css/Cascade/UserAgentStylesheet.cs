@@ -132,6 +132,52 @@ internal static class UserAgentStylesheet
             background-color: #0075ff;
         }
 
+        /* A closed dropdown is one line of text and an arrow; it is as wide as its widest option. */
+        select {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-sizing: border-box;
+            padding: 1px 6px;
+            border: 1px solid #767676;
+            background-color: white;
+            color: black;
+            cursor: default;
+            font-weight: 400;
+            font-size: 13.333px;
+            font-family: sans-serif;
+            letter-spacing: normal;
+            word-spacing: normal;
+            text-transform: none;
+            line-height: normal;
+            white-space: nowrap;
+        }
+        select:disabled { color: #a0a0a0; }
+        select::picker-icon {
+            content: "";
+            flex-shrink: 0;
+            box-sizing: border-box;
+            width: 0.5em;
+            height: 0.5em;
+            margin: -0.25em 0.1em 0;
+            border: solid currentColor;
+            border-width: 0 0.12em 0.12em 0;
+            transform: rotate(45deg);
+        }
+
+        /* The open list lies above the page, below or above its select; margins keep it away from the control. */
+        select::picker(select) {
+            display: block;
+            box-sizing: border-box;
+            border: 1px solid #767676;
+            background-color: white;
+            color: black;
+            overflow: auto;
+        }
+        option { display: block; padding: 1px 6px; white-space: nowrap; cursor: default; }
+        option:focus { background-color: #0075ff; color: white; outline-offset: -2px; }
+        option:disabled { color: #a0a0a0; }
+
         /* Images sit inline and clip; labels wait for their control. */
         img { display: inline-block; overflow: hidden; }
         label { cursor: default; }
@@ -148,6 +194,9 @@ internal static class UserAgentStylesheet
             background-color: white;
             color: black;
         }
+
+        /* Holds the copy of a dragged element, above everything. */
+        drag-image { display: block; position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2147483647; pointer-events: none; }
 
         /* Keyboard focus gets an outline at the lowest possible specificity. */
         :where(:focus-visible) { outline: 2px solid #101010; outline-offset: 0; }

@@ -30,6 +30,9 @@ public interface IHtmlUiInputSource
     /// <summary>True only on the frame cancel was pressed.</summary>
     bool CancelPressed { get; }
 
+    /// <summary>True only on the frame the key that picks up a draggable was pressed. Optional: without it only the pointer can drag.</summary>
+    bool GrabPressed => false;
+
     /// <summary>True only on the frame the key for the next control was pressed, such as Tab. Optional.</summary>
     bool NextPressed => false;
 

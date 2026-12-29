@@ -1,0 +1,40 @@
+<!-- Panel frames example: one 96 x 96 picture (panel-frame.png) stretched and tiled to panels of any size with
+     border-image. Rendered via `htmlui.ps1 render`. -->
+<!doctype html>
+<html>
+<head><title>Panel frames</title><meta name="viewport" content="width=1920, height=1080"><style>
+  @font-face { font-family: "UI"; src: url(fonts/RobotoCondensed-Regular.ttf); }
+  @font-face { font-family: "UI"; src: url(fonts/RobotoCondensed-Bold.ttf); font-weight: bold; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; padding: 60px; display: flex; gap: 48px; font: 26px "UI"; color: #f4e6c8; background: linear-gradient(160deg, #2c4a52, #14202b); }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 52px; color: #ffd98a; }
+  h2 { font-size: 30px; color: #ffd98a; }
+
+  /* The cuts are 32 pixels from each edge of the picture; the sides show whole tiles. */
+  .frame { border: 32px solid #96622a; border-image: url(panel-frame.png) 32 fill round; padding: 16px; }
+
+  .quest { width: 760px; display: flex; flex-direction: column; gap: 20px; }
+  .side { flex: 1; display: flex; flex-direction: column; gap: 36px; }
+  .row { display: flex; gap: 36px; align-items: center; }
+  .thin { border-width: 16px; }
+  .thick { border-width: 64px; }
+  .stretched { border-image-repeat: stretch; }
+  .outside { border-width: 8px; border-image-width: 32px; border-image-outset: 16px; margin: 16px; background: #181e34; }
+  .slot { width: 84px; height: 84px; padding: 0; border-width: 24px; }
+  .glow { border: 6px solid #ffd98a; border-image: linear-gradient(90deg, #ff5d8f, #ffd23f, #3ad6c5) 6; padding: 20px; }
+  button { font: bold 30px "UI"; color: #f4e6c8; background: none; }
+  button:focus { color: #fff; scale: 1.06; outline: none; }
+</style></head>
+<body>
+  <div class="frame quest"><h1>The Lost Lantern</h1><p>Find the lantern keeper in the old harbour and bring back his light.</p><p>Reward: 250 gold</p></div>
+  <div class="side">
+    <div class="row"><button class="frame thin" autofocus>Accept</button><button class="frame thin">Decline</button></div>
+    <div class="row"><div class="frame slot"></div><div class="frame slot"></div><div class="frame slot"></div><div class="frame slot"></div></div>
+    <div class="frame thick"><h2>Drawn at twice the size</h2></div>
+    <div class="frame stretched"><h2>Sides stretched</h2></div>
+    <div class="frame outside"><h2>Frame outside the box</h2></div>
+    <div class="glow"><h2>A gradient as the frame</h2></div>
+  </div>
+</body>
+</html>

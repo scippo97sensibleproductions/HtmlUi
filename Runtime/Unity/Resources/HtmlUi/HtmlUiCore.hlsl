@@ -1,7 +1,7 @@
 // Plain HLSL twin of Runtime/Raster/PixelShader.cs: same function names, order and formulas.
 // No Unity includes or macros, so dxc can compile this file as-is (Tools~/build/Unity/check-shader.ps1).
 // Per-pixel work: rounded-rect SDF, layer modes (solid, texture, glyph coverage,
-// shadow) and rectangle clip. Vertex data and formulas must stay in sync with
+// shadow, fading layer) and rectangle clip. Vertex data and formulas must stay in sync with
 // the C# side; GpuMatchesRasterTests renders the same page both ways.
 float HtmlUiQuadrantRadius(float lx, float ly, float rtl, float rtr, float rbr, float rbl)
 {
@@ -136,6 +136,11 @@ float4 HtmlUiShade(
         float inner = HtmlUiSoft(lx - ox, ly - oy, sx, sy, HtmlUiCutRadius(radii.x, spread), HtmlUiCutRadius(radii.y, spread), HtmlUiCutRadius(radii.z, spread), HtmlUiCutRadius(radii.w, spread), blur, ax, ay);
         coverage = outer * (1.0 - inner);
         srgb = color.rgb;
+    }
+    else if (mode >= 5.5 && mode < 6.5)
+    {
+        // A layer is premultiplied already, so its colours are not multiplied by its alpha again.
+        return tex * (color.a * HtmlUiBox(clipL.x, clipL.y, clipH.x, clipH.y, clipRadii.x, clipRadii.y, clipRadii.z, clipRadii.w, clipA.x, clipA.y));
     }
     else
     {

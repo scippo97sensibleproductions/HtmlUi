@@ -11,7 +11,7 @@ A property that is not listed here is reported as unknown and has no effect.
 - Syntax: `normal | flex-start | flex-end | start | end | center | stretch | space-between | space-around | space-evenly`
 - Initial: `normal`
 
-Where a wrapping flex container puts its lines.
+Where a wrapping flex container puts its lines, and a grid its rows.
 
 ```css
 align-content: center;
@@ -22,7 +22,7 @@ align-content: center;
 - Syntax: `normal | flex-start | flex-end | start | end | center | stretch | baseline`
 - Initial: `normal`
 
-Where a flex container puts its children across its direction.
+Where a flex container puts its children across its direction, and a grid in the height of their cells.
 
 ```css
 align-items: center;
@@ -308,6 +308,76 @@ The colour of all four borders.
 
 ```css
 border-color: blue lime;
+```
+
+### `border-image`
+
+- Syntax: `<source> || <slice> [/ <width>? [/ <outset>]?]? || <repeat>`
+- Initial: ``
+- Animatable
+
+A picture cut into nine slices in place of the border. Write it after border, which removes it.
+
+```css
+border-image: url(frame.png) 24 fill / 24px round;
+```
+
+### `border-image-outset`
+
+- Syntax: `[<number> | <length>]{1,4}`
+- Initial: `0`
+- Animatable
+
+How far the picture reaches outside the box; a number is a multiple of the border width.
+
+```css
+border-image-outset: 6px;
+```
+
+### `border-image-repeat`
+
+- Syntax: `[stretch | repeat | round | space]{1,2}`
+- Initial: `stretch`
+
+Whether the sides and the middle are stretched or tiled; round only shows whole tiles.
+
+```css
+border-image-repeat: round;
+```
+
+### `border-image-slice`
+
+- Syntax: `[<number> | <percentage>]{1,4} && fill?`
+- Initial: `100%`
+- Animatable
+
+Where the picture is cut, in its own pixels (a number without px) or percent; fill also draws the middle.
+
+```css
+border-image-slice: 24 fill;
+```
+
+### `border-image-source`
+
+- Syntax: `none | <image>`
+- Initial: `none`
+
+The picture or gradient drawn instead of the border; it takes no space of its own.
+
+```css
+border-image-source: url(frame.png);
+```
+
+### `border-image-width`
+
+- Syntax: `[<number> | <length> | <percentage> | auto]{1,4}`
+- Initial: `1`
+- Animatable
+
+How thick the picture is drawn; a number is a multiple of the border width, auto the size of the slice.
+
+```css
+border-image-width: 24px;
 ```
 
 ### `border-left`
@@ -658,6 +728,129 @@ How thick the strokes of the text are; bigger numbers are heavier.
 font-weight: 700;
 ```
 
+## grid
+
+### `grid-auto-columns`
+
+- Syntax: `<track-size>+, where <track-size> is <length> | <percentage> | <number>fr | auto | min-content | max-content | minmax(<min>, <max>)`
+- Initial: `auto`
+
+The size of columns that grid-template-columns does not mention.
+
+```css
+grid-auto-columns: 120px;
+```
+
+### `grid-auto-flow`
+
+- Syntax: `[row | column] || dense`
+- Initial: `row`
+
+Whether children without a place fill row by row or column by column; dense also fills holes left earlier.
+
+```css
+grid-auto-flow: row dense;
+```
+
+### `grid-auto-rows`
+
+- Syntax: `<track-size>+, where <track-size> is <length> | <percentage> | <number>fr | auto | min-content | max-content | minmax(<min>, <max>)`
+- Initial: `auto`
+
+The size of rows that grid-template-rows does not mention.
+
+```css
+grid-auto-rows: 96px;
+```
+
+### `grid-column`
+
+- Syntax: `<grid-line> [/ <grid-line>]?, where <grid-line> is auto | <integer> | span <integer>`
+- Initial: ``
+
+From which to which column line a child of a grid reaches.
+
+```css
+grid-column: 1 / span 2;
+```
+
+### `grid-column-end`
+
+- Syntax: `auto | <integer> | span <integer>`
+- Initial: `auto`
+
+The column line where a child of a grid ends, or how many columns it takes.
+
+```css
+grid-column-end: span 2;
+```
+
+### `grid-column-start`
+
+- Syntax: `auto | <integer> | span <integer>`
+- Initial: `auto`
+
+The column line where a child of a grid starts; -1 is the last line.
+
+```css
+grid-column-start: 2;
+```
+
+### `grid-row`
+
+- Syntax: `<grid-line> [/ <grid-line>]?, where <grid-line> is auto | <integer> | span <integer>`
+- Initial: ``
+
+From which to which row line a child of a grid reaches.
+
+```css
+grid-row: 2 / 4;
+```
+
+### `grid-row-end`
+
+- Syntax: `auto | <integer> | span <integer>`
+- Initial: `auto`
+
+The row line where a child of a grid ends, or how many rows it takes.
+
+```css
+grid-row-end: -1;
+```
+
+### `grid-row-start`
+
+- Syntax: `auto | <integer> | span <integer>`
+- Initial: `auto`
+
+The row line where a child of a grid starts; -1 is the last line.
+
+```css
+grid-row-start: 1;
+```
+
+### `grid-template-columns`
+
+- Syntax: `none | [<track-size> | repeat(<integer> | auto-fill | auto-fit, <track-size>+)]+, where <track-size> is <length> | <percentage> | <number>fr | auto | min-content | max-content | minmax(<min>, <max>)`
+- Initial: `none`
+
+The columns of a grid from left to right; repeat(auto-fill, ...) makes as many as fit.
+
+```css
+grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+```
+
+### `grid-template-rows`
+
+- Syntax: `none | [<track-size> | repeat(<integer> | auto-fill | auto-fit, <track-size>+)]+, where <track-size> is <length> | <percentage> | <number>fr | auto | min-content | max-content | minmax(<min>, <max>)`
+- Initial: `none`
+
+The rows of a grid from top to bottom; further rows get the size in grid-auto-rows.
+
+```css
+grid-template-rows: auto 1fr auto;
+```
+
 ## inset
 
 ### `inset`
@@ -694,6 +887,41 @@ Distances to the left and right edges of the containing block.
 
 ```css
 inset-inline: 10px;
+```
+
+## justify
+
+### `justify-content`
+
+- Syntax: `normal | flex-start | flex-end | start | end | center | stretch | space-between | space-around | space-evenly`
+- Initial: `normal`
+
+Where a flex container puts its children along its direction, and a grid its columns.
+
+```css
+justify-content: space-between;
+```
+
+### `justify-items`
+
+- Syntax: `normal | start | end | flex-start | flex-end | center | stretch | baseline`
+- Initial: `normal`
+
+Where the children of a grid stand in the width of their cells; no effect in a flex container.
+
+```css
+justify-items: center;
+```
+
+### `justify-self`
+
+- Syntax: `auto | normal | start | end | flex-start | flex-end | center | stretch | baseline`
+- Initial: `auto`
+
+The justify-items of the grid, overridden for this child.
+
+```css
+justify-self: end;
 ```
 
 ## margin
@@ -964,6 +1192,41 @@ Space inside the top border, around the content.
 padding-top: 8px;
 ```
 
+## place
+
+### `place-content`
+
+- Syntax: `<align-content> <justify-content>?`
+- Initial: ``
+
+align-content and justify-content in one.
+
+```css
+place-content: center;
+```
+
+### `place-items`
+
+- Syntax: `<align-items> <justify-items>?`
+- Initial: ``
+
+align-items and justify-items in one.
+
+```css
+place-items: center;
+```
+
+### `place-self`
+
+- Syntax: `<align-self> <justify-self>?`
+- Initial: ``
+
+align-self and justify-self in one.
+
+```css
+place-self: end center;
+```
+
 ## text
 
 ### `text-align`
@@ -1016,11 +1279,12 @@ text-overflow: ellipsis;
 - Syntax: `none | <shadow> [, <shadow>]*`
 - Initial: `none`
 - Inherited
+- Animatable
 
-Shadows drawn behind the text. They have sharp edges: a blur radius is accepted but not drawn.
+Shadows drawn behind the text. The third length blurs a shadow; without an offset that makes the text glow.
 
 ```css
-text-shadow: 2px 2px 0 red;
+text-shadow: 0 0 12px #4cf;
 ```
 
 ### `text-transform`
@@ -1192,7 +1456,7 @@ color: red;
 - Initial: `0`
 - Animatable
 
-Space between the columns of a flex container.
+Space between the columns of a flex container or grid.
 
 ```css
 column-gap: 8px;
@@ -1223,7 +1487,7 @@ cursor: pointer;
 
 ### `display`
 
-- Syntax: `none | block | inline | inline-block | flex | inline-flex`
+- Syntax: `none | block | inline | inline-block | flex | inline-flex | grid | inline-grid`
 - Initial: `inline`
 
 Whether and how the box takes part in layout; none removes it and its children entirely.
@@ -1238,7 +1502,7 @@ display: block;
 - Initial: ``
 - Animatable
 
-Space between the children of a flex container.
+Space between the children of a flex container or grid.
 
 ```css
 gap: 8px 16px;
@@ -1266,17 +1530,6 @@ Whether scaled images keep sharp square pixels or are smoothed.
 
 ```css
 image-rendering: pixelated;
-```
-
-### `justify-content`
-
-- Syntax: `normal | flex-start | flex-end | start | end | center | stretch | space-between | space-around | space-evenly`
-- Initial: `normal`
-
-Where a flex container puts its children along its direction.
-
-```css
-justify-content: space-between;
 ```
 
 ### `left`
@@ -1415,21 +1668,10 @@ opacity: 0.5;
 - Initial: `0`
 - Animatable
 
-The place among the children of a flex container; lower numbers come first.
+The place among the children of a flex container or grid; lower numbers come first.
 
 ```css
 order: -1;
-```
-
-### `place-content`
-
-- Syntax: `<align-content> <justify-content>?`
-- Initial: ``
-
-align-content and justify-content in one.
-
-```css
-place-content: center;
 ```
 
 ### `pointer-events`
@@ -1485,7 +1727,7 @@ rotate: 45deg;
 - Initial: `0`
 - Animatable
 
-Space between the rows of a flex container.
+Space between the rows of a flex container or grid.
 
 ```css
 row-gap: 8px;
@@ -1629,6 +1871,9 @@ The engine supports these pseudo-classes:
 - `active`
 - `checked`
 - `disabled`
+- `drag-image`
+- `drag-over`
+- `dragging`
 - `empty`
 - `enabled`
 - `first-child`
@@ -1649,6 +1894,7 @@ The engine supports these pseudo-classes:
 - `nth-of-type`
 - `only-child`
 - `only-of-type`
+- `open`
 - `placeholder-shown`
 - `root`
 - `where`

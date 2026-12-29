@@ -9,7 +9,7 @@ namespace HtmlUi.Raster;
 internal static class TriangleRasterizer
 {
     public static void Draw(in PaintVertex v0, in PaintVertex v1, in PaintVertex v2, in RasterTexture tex,
-        FrameBuffer frame, int bandY0, int bandY1)
+        FrameBuffer? layer, FrameBuffer frame, int bandY0, int bandY1)
     {
         double dx0 = v0.X, dy0 = v0.Y, dx1 = v1.X, dy1 = v1.Y, dx2 = v2.X, dy2 = v2.Y;
         if (!double.IsFinite(dx0) || !double.IsFinite(dy0) || !double.IsFinite(dx1) ||
@@ -35,6 +35,9 @@ internal static class TriangleRasterizer
         bool tl2 = IsTopLeft(dy2, dx2, dy0, dx0);
         double invArea = 1.0 / Math.Abs(area2);
         bool needsTexture = (int)v0.Mode == (int)PaintMode.Texture || (int)v0.Mode == (int)PaintMode.Glyph;
+
+        bool needsLayer = (int)v0.Mode == (int)PaintMode.Layer;
+        int layerX = needsLayer ? (int)MathF.Round(v0.U) : 0, layerY = needsLayer ? (int)MathF.Round(v0.V) : 0;
 
         var interp = v0; // Everything that does not vary; the loop replaces the rest.
         for (int py = py0; py <= py1; py++)
@@ -64,6 +67,8 @@ internal static class TriangleRasterizer
                 Color4 texel = new Color4(0f, 0f, 0f, 0f);
                 if (needsTexture && tex.IsValid)
                     texel = TextureSampler.Sample(tex, interp.U, interp.V);
+
+                if (needsLayer && layer != null) texel = layer.Load(px + layerX, py + layerY);
 
                 PixelShader.Shade(interp, texel, out float sr, out float sg, out float sb, out float sa);
                 if (sa <= 0f) continue;

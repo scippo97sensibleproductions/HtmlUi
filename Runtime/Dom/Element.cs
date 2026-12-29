@@ -104,6 +104,7 @@ public sealed class Element : Node
             IReadOnlyList<Node> nodes = HtmlParser.ParseFragment(value ?? "", owner, "innerHTML", owner.Diagnostics);
             foreach (Node node in nodes) AttachFreshChild(ChildList.Count, node);
             Changed(DirtyFlags.Structure);
+            SelectControl.OptionsChanged(this, null);
         }
     }
 
@@ -150,6 +151,9 @@ public sealed class Element : Node
         if (type == null || handler == null) return;
         listeners?.Remove(type, handler);
     }
+
+    /// <summary>True when this element itself listens to an event type.</summary>
+    internal bool HasListener(string type) => listeners?.Has(type) == true;
 
     /// <summary>Bubbles an event up the tree; returns false when the default was prevented.</summary>
     public bool DispatchEvent(UiEvent uiEvent)
@@ -242,6 +246,7 @@ public sealed class Element : Node
         }
         if (key == "disabled") SetStateBit(ElementState.Disabled, HasAttribute("disabled"));
         if (key == "checked") SetStateBit(ElementState.Checked, HasAttribute("checked"));
+        if (key is "value" or "selected" or "disabled") SelectControl.AttributeChanged(this, key);
     }
 
     /// <summary>Write-through for ClassList: stores the joined names, or removes the attribute when empty.</summary>

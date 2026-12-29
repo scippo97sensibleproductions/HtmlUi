@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using HtmlUi.Css;
 using HtmlUi.Dom;
 using HtmlUi.Layout;
@@ -30,6 +31,9 @@ public sealed class UiPage
 
     private readonly FramePipeline frame;
     private readonly PageInput input;
+
+    /// <summary>Virtual lists, whose rows depend on the scroll position.</summary>
+    private readonly List<IPageRows> virtualLists = [];
     private double? lastUpdate;
     private bool redrawPending;
     private bool inputPending;
@@ -125,7 +129,8 @@ public sealed class UiPage
     {
         bool documentChanged = Document.Dirty != DirtyFlags.None || inputPending;
         inputPending = false;
-        bool changed = frame.Update(timeSeconds);
+        documentChanged |= FollowLists(isLaidOut: false);
+        bool changed = UpdateFrame(timeSeconds);
         input.Field?.Update(timeSeconds);
         if (!changed && !documentChanged && Document.Dirty == DirtyFlags.None) return false;
         if (documentChanged) input.Refresh();
@@ -133,16 +138,57 @@ public sealed class UiPage
         // Focus and hover that follow a change belong to the same frame, also when their listeners change the page again.
         for (int pass = 0; pass < MaxPasses && Document.Dirty != DirtyFlags.None; pass++)
         {
-            frame.Update(timeSeconds);
+            UpdateFrame(timeSeconds);
             input.Refresh();
         }
         if (Document.Dirty != DirtyFlags.None)
         {
-            frame.Update(timeSeconds);
+            UpdateFrame(timeSeconds);
             inputPending = true; // The next update brings focus and hover in line.
             ReportEndlessChange();
         }
         return true;
+    }
+
+    /// <summary>Styles, layout and paint. A layout can show other rows of a virtual list, which then need one as well.</summary>
+    private bool UpdateFrame(double timeSeconds)
+    {
+        bool changed = frame.Update(timeSeconds);
+        for (int pass = 0; pass < MaxPasses && changed && FollowLists(isLaidOut: true); pass++) frame.Update(timeSeconds);
+        return changed;
+    }
+
+    /// <summary>Lets every virtual list build the rows it needs now; true when one did.</summary>
+    private bool FollowLists(bool isLaidOut)
+    {
+        bool built = false;
+        for (int i = 0; i < virtualLists.Count; i++) built |= virtualLists[i].Follow(isLaidOut); // Fill code may add a list.
+        return built;
+    }
+
+    /// <summary>Keeps the rows of a virtual list in step with scrolling and focus from now on.</summary>
+    internal void Follow(IPageRows list) => virtualLists.Add(list);
+
+    /// <summary>Height of the layout viewport in CSS px.</summary>
+    internal float ViewportHeight => frame.ViewportHeight;
+
+    /// <summary>Lays out rows that were just built, without sending events. False before the first update.</summary>
+    internal bool LayOutRows()
+    {
+        if (lastUpdate is not { } time) return false;
+        if (Document.Dirty != DirtyFlags.None) redrawPending |= inputPending |= UpdateFrame(time);
+        return true;
+    }
+
+    /// <summary>Moves the focus without bringing the page up to date first, so that a removed element hands it over directly.</summary>
+    internal bool HandFocusTo(Element element, bool visible) => input.Focus(element, visible);
+
+    /// <summary>The keys can lead to rows that a virtual list has not built yet.</summary>
+    private void PrepareStep()
+    {
+        bool built = false;
+        for (int i = 0; i < virtualLists.Count; i++) built |= virtualLists[i].PrepareStep();
+        if (built) LayOutRows();
     }
 
     /// <summary>HTML010 once when listeners keep changing the page every pass.</summary>
@@ -159,7 +205,7 @@ public sealed class UiPage
     /// <summary>Without a size there is no scale yet.</summary>
     private float ToCss(float devicePx) => Scale > 0f ? devicePx / Scale : devicePx;
 
-    /// <summary>True while a slider, a scrollbar or a selection follows the pointer. Keep sending its moves then, also from outside the page.</summary>
+    /// <summary>True while a slider, a scrollbar, a selection or a dragged element follows the pointer. Keep sending its moves then, also from outside the page.</summary>
     public bool IsDragging => input.IsDragging;
 
     /// <summary>Presses a button at the pointer: 0 is the primary, 1 the secondary, 2 the middle one.</summary>
@@ -175,16 +221,36 @@ public sealed class UiPage
     public void Wheel(float dx, float dy) => input.Wheel(ToCss(dx), ToCss(dy));
 
     /// <summary>Moves the focus; false when there is nothing in that direction.</summary>
-    public bool Navigate(NavDirection direction) => input.Navigate(direction);
+    public bool Navigate(NavDirection direction)
+    {
+        PrepareStep();
+        return input.Navigate(direction);
+    }
 
     /// <summary>What the Tab key does: focuses the next control in the order of the page, or the previous one.</summary>
-    public bool MoveFocus(bool backwards = false) => input.MoveFocus(backwards);
+    public bool MoveFocus(bool backwards = false)
+    {
+        PrepareStep();
+        return input.MoveFocus(backwards);
+    }
 
     /// <summary>Clicks the focused control; false when nothing has the focus.</summary>
     public bool Submit() => input.Submit();
 
-    /// <summary>The back key; false when the page has no use for it.</summary>
+    /// <summary>The back key; false when the page has no use for it. During a drag it only ends the drag.</summary>
     public bool Cancel() => input.Cancel();
+
+    /// <summary>The draggable that is on its way, by pointer or by keys, or null.</summary>
+    public Element? DraggedElement => input.DraggedElement;
+
+    /// <summary>
+    /// The grab key: picks up the focused draggable, then the directions choose a place, and Submit or a second Grab drops.
+    /// False when the focus is on nothing that can be dragged.
+    /// </summary>
+    public bool Grab() => input.Grab();
+
+    /// <summary>Ends a drag without a drop, for example when the page is covered; false without one.</summary>
+    public bool CancelDrag() => input.CancelDrag();
 
     /// <summary>The text field that is being edited, or null. While there is one, letters and arrow keys belong to it.</summary>
     public Element? EditedField => input.Field?.Element;

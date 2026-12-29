@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using HtmlUi.Dom;
 
@@ -39,7 +40,9 @@ internal sealed class CompoundSelectorReader(CssScanner s, int depth, Diagnostic
                 {
                     if (name == "before") pe = PseudoElement.Before;
                     else if (name == "after") pe = PseudoElement.After;
-                    else throw At("unsupported pseudo-element ::" + name, "only ::before and ::after are supported");
+                    else if (name == "picker-icon") pe = PseudoElement.PickerIcon;
+                    else if (name == "picker") pe = ReadPicker();
+                    else throw At("unsupported pseudo-element ::" + name, "only ::before, ::after, ::picker(select) and ::picker-icon are supported");
                     break;
                 }
                 if (name == "scope" && depth > 0) { parts.Add(new ScopeSelector()); seenPart = true; continue; }
@@ -66,6 +69,16 @@ internal sealed class CompoundSelectorReader(CssScanner s, int depth, Diagnostic
         }
         if (parts.Count == 0 && pe == PseudoElement.None) throw At("expected a selector", "write a selector such as div, .class or #id");
         return (new CompoundSelector(parts.ToArray()), pe);
+    }
+
+    /// <summary>The list of a dropdown is the only picker there is.</summary>
+    private PseudoElement ReadPicker()
+    {
+        SelectorListReader.ExpectParen(s, "::picker");
+        s.SkipWsAndComments();
+        if (!s.ReadIdent().Equals("select", StringComparison.OrdinalIgnoreCase)) throw At("unknown ::picker()", "write ::picker(select)");
+        SelectorListReader.ExpectCloseParen(s);
+        return PseudoElement.Picker;
     }
 
     /// <summary>Reads a required identifier or throws a pointed error naming what was expected.</summary>

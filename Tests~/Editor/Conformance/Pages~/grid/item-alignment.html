@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: align and justify items and self, auto margins</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;grid-template-columns:repeat(4,120px);grid-auto-rows:60px;gap:5px;margin-bottom:9px}
+#g1{align-items:center;justify-items:end}#g2{place-items:end center}#g3{align-items:start}#a2{justify-self:start;align-self:end}#a3{place-self:stretch}#a4{margin:auto}#b1{margin-left:auto}#b2{margin-bottom:auto}#b3{width:50%;height:50%}#b4{width:200px}
+#c1{padding:5%;margin:3px 7px}#c2{justify-self:center;max-width:40px}#c3{align-self:stretch;max-height:30px}#c4{min-width:140px}
+</style></head><body>
+<div id="g1" class="g"><div id="a1">text</div><div id="a2">text</div><div id="a3">text</div><div id="a4">text</div></div>
+<div id="g2" class="g"><div id="b1">text</div><div id="b2">text</div><div id="b3">text</div><div id="b4">text</div></div>
+<div id="g3" class="g"><div id="c1">text</div><div id="c2">more text</div><div id="c3">text</div><div id="c4">text</div></div>
+</body></html>

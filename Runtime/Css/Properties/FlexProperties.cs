@@ -60,28 +60,28 @@ internal static class FlexProperties
     private static readonly LonghandHandler Order = new Longhand<int>("order", s => s.Order, (s, v) => s.Order = v, Parse.Integer)
     {
         Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<integer>", Mix = Mix.Int,
-        Description = "The place among the children of a flex container; lower numbers come first.", Example = "order: -1",
+        Description = "The place among the children of a flex container or grid; lower numbers come first.", Example = "order: -1",
     };
 
     private static readonly LonghandHandler JustifyContent = new Longhand<Align>("justify-content", s => s.JustifyContent, (s, v) => s.JustifyContent = v, Distributions.TryParse)
     {
         Initial = "normal", Affects = DirtyFlags.Layout, Syntax = Distributions.Syntax,
-        Description = "Where a flex container puts its children along its direction.", Example = "justify-content: space-between",
+        Description = "Where a flex container puts its children along its direction, and a grid its columns.", Example = "justify-content: space-between",
     };
 
     private static readonly LonghandHandler AlignContent = new Longhand<Align>("align-content", s => s.AlignContent, (s, v) => s.AlignContent = v, Distributions.TryParse)
     {
         Initial = "normal", Affects = DirtyFlags.Layout, Syntax = Distributions.Syntax,
-        Description = "Where a wrapping flex container puts its lines.", Example = "align-content: center",
+        Description = "Where a wrapping flex container puts its lines, and a grid its rows.", Example = "align-content: center",
     };
 
-    private static readonly LonghandHandler AlignItems = new Longhand<Align>("align-items", s => s.AlignItems, (s, v) => s.AlignItems = v, ItemPositions.TryParse)
+    internal static readonly LonghandHandler AlignItems = new Longhand<Align>("align-items", s => s.AlignItems, (s, v) => s.AlignItems = v, ItemPositions.TryParse)
     {
         Initial = "normal", Affects = DirtyFlags.Layout, Syntax = ItemPositions.Syntax,
-        Description = "Where a flex container puts its children across its direction.", Example = "align-items: center",
+        Description = "Where a flex container puts its children across its direction, and a grid in the height of their cells.", Example = "align-items: center",
     };
 
-    private static readonly LonghandHandler AlignSelf = new Longhand<Align>("align-self", s => s.AlignSelf, (s, v) => s.AlignSelf = v, SelfPositions.TryParse)
+    internal static readonly LonghandHandler AlignSelf = new Longhand<Align>("align-self", s => s.AlignSelf, (s, v) => s.AlignSelf = v, SelfPositions.TryParse)
     {
         Initial = "auto", Affects = DirtyFlags.Layout, Syntax = SelfPositions.Syntax,
         Description = "The align-items of the container, overridden for this child.", Example = "align-self: flex-end",
@@ -90,13 +90,13 @@ internal static class FlexProperties
     private static readonly LonghandHandler RowGap = new Longhand<Length>("row-gap", s => s.RowGap, (s, v) => s.RowGap = v, Parse.PositiveLength)
     {
         Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<length> | <percentage>", Mix = Mix.Length,
-        Description = "Space between the rows of a flex container.", Example = "row-gap: 8px",
+        Description = "Space between the rows of a flex container or grid.", Example = "row-gap: 8px",
     };
 
     private static readonly LonghandHandler ColumnGap = new Longhand<Length>("column-gap", s => s.ColumnGap, (s, v) => s.ColumnGap = v, Parse.PositiveLength)
     {
         Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<length> | <percentage>", Mix = Mix.Length,
-        Description = "Space between the columns of a flex container.", Example = "column-gap: 8px",
+        Description = "Space between the columns of a flex container or grid.", Example = "column-gap: 8px",
     };
 
     /// <summary>All flex longhands plus the flex, flex-flow, gap and place-content shorthands.</summary>
@@ -116,7 +116,7 @@ internal static class FlexProperties
         new PairShorthand("gap", RowGap, ColumnGap)
         {
             Syntax = "<row-gap> <column-gap>?",
-            Description = "Space between the children of a flex container.", Example = "gap: 8px 16px",
+            Description = "Space between the children of a flex container or grid.", Example = "gap: 8px 16px",
         },
         new PairShorthand("place-content", AlignContent, JustifyContent)
         {

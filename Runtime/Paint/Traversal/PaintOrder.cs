@@ -28,5 +28,12 @@ public sealed class PaintOrder
     {
         Root = root;
         traversal.Build(root, Sequence);
+        foreach (var above in root.TopLayer)
+        {
+            // An anchor that is not painted, for example under visibility: hidden, hides what belongs to it.
+            if (!BoxBounds.TryGetBounds(this, above.Anchor, out var anchor)) continue;
+            PopupPlacement.Apply(above, anchor);
+            traversal.PaintAbove(above.Box);
+        }
     }
 }

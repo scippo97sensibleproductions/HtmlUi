@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: grids in flex, flex in grids, and shrink-to-fit widths</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+#o{display:flex;width:700px;gap:10px}#l{display:grid;grid-template-columns:auto auto;gap:4px}#m{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto}
+#n{display:flex;gap:5px;align-items:center}#n1{flex:1}#k{display:grid;grid-template-columns:repeat(2,1fr);gap:2px}#w{position:absolute;left:20px;top:200px;display:grid;grid-template-columns:1fr 2fr;gap:3px}#z{display:inline-grid;grid-template-columns:repeat(3,40px);gap:2px}
+</style></head><body>
+<div id="o"><div id="l"><div id="l1">Name</div><div id="l2">Robin Hood</div><div id="l3">Score</div><div id="l4">12</div></div>
+<div id="m"><div id="n"><div id="n1">grow</div><div id="n2">end</div></div><div id="k"><div id="k1">a</div><div id="k2">b</div><div id="k3">c<br>c<br>c<br>c</div></div><div id="m3">foot</div></div></div>
+<div id="w"><div id="w1">a</div><div id="w2">wide text</div></div><div id="z"><div id="z1">1</div><div id="z2">2</div><div id="z3">3</div><div id="z4">4</div></div>
+</body></html>

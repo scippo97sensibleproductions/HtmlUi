@@ -62,7 +62,9 @@ internal sealed class InlineFormatting : IFormattingContext
         {
             if (item.Kind is InlineItemKind.Open or InlineItemKind.Atomic) boxes.ResolveEdges(item.Box, width);
             if (item.Kind == InlineItemKind.Open) item.Box.FragmentList.Clear();
-            if (item.Kind == InlineItemKind.OutOfFlow) (item.Box.StaticX, item.Box.StaticY) = (container.ContentX, container.ContentY);
+            if (item.Kind != InlineItemKind.OutOfFlow) continue;
+            (item.Box.StaticX, item.Box.StaticY) = (container.ContentX, container.ContentY);
+            (item.Box.StaticAlignX, item.Box.StaticAlignY) = (0f, 0f);
         }
         return content;
     }
@@ -90,7 +92,7 @@ internal sealed class InlineFormatting : IFormattingContext
     /// <summary>A box that clips has no baseline of its own and stands on its bottom margin edge.</summary>
     private static float? BaselineOf(LayoutBox atomic, in BoxResult result)
         => atomic.Style.OverflowY != Overflow.Visible ? null
-            : atomic.Display == Display.InlineFlex ? result.FirstBaseline : result.LastBaseline;
+            : atomic.Display is Display.InlineFlex or Display.InlineGrid ? result.FirstBaseline : result.LastBaseline;
 
     /// <summary>True when overflowing text is cut with an ellipsis instead of wrapping.</summary>
     private static bool CutsOverflow(LayoutBox box)

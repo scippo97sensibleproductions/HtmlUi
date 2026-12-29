@@ -1,10 +1,15 @@
 # HtmlUi architecture
 
-This document describes how the HtmlUi package is built inside. It is for you if you want to change the package itself. After reading it, you can find the right layer and class for a change, add a feature in the place the design allows, and check your change with the tests.
+This document describes how the HtmlUi package is built inside. It is for you if you want to change the package itself: it says which layer and class a change belongs to, and how to test it. If you only want to write a screen, read [`guide.md`](guide.md) instead.
+
+| You want to | Read |
+|---|---|
+| find the place for a change | sections 2 and 9 |
+| know what runs in a frame | section 3 |
+| look up a type or the design of a layer | section 5 |
+| test a change | section 8 |
 
 A "page" is an HTML file. A "screen" is what the player sees when a page is shown. An "element" is one part of a page, such as a button or a paragraph. "The Editor" means the Unity Editor.
-
-If you only want to write a screen, you do not need this file. Read [`guide.md`](guide.md) instead.
 
 ## 1. Goal and rules
 
@@ -13,27 +18,15 @@ HtmlUi shows regular HTML and CSS files inside Unity. It renders them itself, wi
 The following rules hold for the whole package:
 
 1. **The core is plain C#.** All layers except `Unity` and `Editor` set `noEngineReferences: true`. The same code runs in Unity, in tests, and in the command-line tool. You can render a page to a PNG file without the Editor.
-2. **Layers depend only on layers below them** (section 2). One class has one job. A file has fewer than 500 lines.
-3. **Nothing fails without a message.** An unknown tag, property, value, or selector produces a `Diagnostic` (one message about a problem in a page). The message gives the file, line, and column, plus a hint such as "did you mean ...". The engine never throws an exception because of page content.
+2. **Layers depend only on layers below them** (section 2). One class has one job. A file in a core layer holds one type and has at most 500 lines.
+3. **Nothing fails without a message.** An unknown tag, property, value, or selector produces a `Diagnostic` (one message about a problem in a page). The message gives the file, line, and column, plus a hint such as "did you mean ...". The engine never throws an exception because of page content, and never drops a part of a value without saying so (CSS014).
 4. **New features go into registries.** A registry is one list that maps names to handlers. Do not spread `switch` statements over layers (section 9).
-5. **No new memory is allocated per frame when nothing changed.** A static page costs one textured quad (one four-corner rectangle with a texture).
+5. **No new memory is allocated per frame when nothing changed.** Setting an attribute, a class or a state to the value it already has must not mark the document dirty. A static page costs one textured quad (one four-corner rectangle with a texture).
 6. **A value that may be missing says so in its type.** Every file starts with `#nullable enable`. A forgotten null check stops the build in `Tools~/`. Data that must be present is `required` or a constructor argument. Code does not check for it again at every use.
 7. **Every piece of knowledge has one home** (section 2.1).
+8. **No static field can change.** Nothing leaks from one page to another.
 
-**Apply the rules, step by step:**
-
-1. Put the code in the layer that owns the knowledge (section 2 table). If the change needs a layer below yours, it does not belong in your layer.
-2. Report every unknown input as a `Diagnostic` with file, line, column and a "did you mean" hint where one exists. Never throw because of page content, and never drop a value silently — a partially applied value is CSS014, with the missing part named.
-3. Register new features in the existing registry (section 9). A `switch` that grows in three layers is three bugs waiting to disagree.
-4. Keep the frame cheap: setting an attribute, class or state to the value it already has must not mark the document dirty, and a static page must not allocate per frame.
-
-**You should see:** an unknown property in a page produces one coded message naming the nearest supported property; the same page edited and saved reloads with no stale handlers (handlers live in `Loaded`, guide section 7).
-
-**Wrong vs right — diagnosing instead of guessing:**
-
-| Wrong | Right |
-|---|---|
-| `try { ... } catch { /* ignore */ }` around a parse step, or returning `null` with no message | `DiagnosticBag.Warn("CSS010", ...)` with source, line, column and `PropertyRegistry.Suggest(name)`. The CLI and the Unity console carry the same message, so one fix path serves both |
+`Tests~/Editor/Architecture` checks the layers, the file rules, rule 6, rule 8 and a part of rule 7.
 
 ## 2. Layers
 
@@ -48,18 +41,18 @@ Each layer, with its dependencies and what it owns:
 | `Dom` | nothing | nodes, attributes, events, HTML parser, diagnostics |
 | `Css` | Dom | tokenizer, stylesheet parser, selectors, property registry, cascade, computed style, animations |
 | `Text` | nothing | TrueType reading, shaping, glyph rasterising, glyph atlas |
-| `Layout` | Dom, Css, Text | box tree, block, inline, flex, positioned layout |
-| `Paint` | Dom, Css, Text, Layout | display list, gradients and masks baked to textures |
-| `Engine` | all above | `UiPage`: loading, invalidation, input, focus, scrolling, hit testing |
+| `Layout` | Dom, Css, Text | box tree, block, inline, flex, grid and positioned layout, open dropdown lists |
+| `Paint` | Dom, Css, Text, Layout | paint order, hit testing, display list; gradients, masks and blurred text shadows baked to textures |
+| `Engine` | all above | `UiPage`: loading, translation, invalidation, input, focus, scrolling, drag and drop, lists |
 | `Raster` | Css, Paint, Text | software renderer of a display list (tests + CLI only, never shipped) |
 | `Unity` | all but Raster | render texture, meshes, shader, canvas quad, Input System bridge, hot reload |
-| `Editor` | Unity | menu items |
+| `Editor` | all but Raster | menu items |
 
 Outside Unity, `Tools~/` holds one csproj project per core layer. Each project links the same source files. `Tools~/` also holds the test runner and the `htmlui` command-line tool. A project keeps its pages in `Assets/StreamingAssets/ui/`.
 
 ### 2.1 Find the one home for shared knowledge
 
-Before you write a loop over text or over a page, look in this table. The test in `Tests~/Editor/Architecture` fails if a row marked with * gets a second home.
+Before you write a loop over text or over a page, look in this table. A test fails if a row marked with * gets a second home.
 
 | Question | Home |
 |---|---|
@@ -69,11 +62,13 @@ Before you write a loop over text or over a page, look in this table. The test i
 | what is "12.5px" made of? | `ValueTokenizer.TryReadDimension` |
 | how do I visit everything inside an element? * | `Element.Subtree()` (`Dom/TreeWalk`) |
 | what is a button, an input, a text field? * | `Dom/FormControls` |
-| what style has an element? * | `ElementStyles.Of(element)`, or `Find` when it may have none |
-| which box has an element? * | `element.GetBox()` (`Layout/ElementBox`) |
+| which option of a select is chosen, and what is its value? | `Dom/SelectControl` |
+| what style has an element? | `ElementStyles.Of(element)`, or `Find` when it may have none |
+| which box has an element? | `element.GetBox()` (`Layout/ElementBox`) |
 | what does a transform do, and how is it mixed with another? | the `TransformFunction` record itself |
 | what is on top of what, and where is a box on the page? | `Paint/.../PaintOrder` |
-| may this path be read? | `Engine/Loading/PathMapping`, used by `FolderLoader` |
+| may this path be read? | `Engine/Loading/PathMapping`, used by `FolderLoader`; `MemoryResourceLoader` asks a `FolderLoader` |
+| where do a copied element and its styles belong? | `Css/.../StylePlace` |
 | which code draws a gradient kind? * | `GradientSampler.For`; everything else a kind decides is a member of its sampler |
 
 ## 3. Frame pipeline
@@ -90,6 +85,11 @@ CSS  -> CssParser  -> Stylesheet-+-> StyleEngine -> ComputedStyle per element/ps
 ```
 
 `Document.Dirty` decides how much of the pipeline runs. `Structure|Style` runs everything. `Layout` runs layout and paint. `Paint` runs paint only.
+
+1. **Load.** `HtmlParser` and `CssParser` collect messages instead of failing. `Loaded` handlers of the game run after `UiPage.Prepare`, so styles and boxes exist already.
+2. **Style.** `RuleIndex` finds the rules, `CascadedValues` picks the winners and `StyleResolver` computes them (section 7). `StyleEngine.Update` returns what must be redone after it.
+3. **Layout.** `BoxTreeBuilder` keeps or builds boxes, the formatting contexts arrange them, and passes place the rest (section 5.4). Virtual lists look at the new scroll positions; when they build rows, this frame is laid out once more.
+4. **Paint.** `DisplayListBuilder` walks the `PaintOrder` and writes vertices and batches. Unity uploads them only when `DisplayList.Version` changed.
 
 An animation of transform, opacity, colour, or background-position must never cause layout. One exception exists: a transform that appears or disappears does cause layout. It decides where the absolute and fixed boxes inside it are placed.
 
@@ -116,10 +116,10 @@ The contracts are listed by layer.
 ```csharp
 public enum DiagnosticSeverity { Info, Warning, Error }
 public sealed record Diagnostic { Severity; string Code; string Message; string Hint; string Source; int Line; int Column; ToString() /* file(line,col): warning CODE: message Hint */ }
-public sealed class DiagnosticBag { IReadOnlyList<Diagnostic> Items; void Add(Diagnostic); void Warn(string code, string message, string hint, string source, int line, int column); void Error(...same); void Clear(); bool HasErrors; }
+public sealed class DiagnosticBag { IReadOnlyList<Diagnostic> Items; /* at most MaxItems, Dropped counts the rest */ void Add(Diagnostic); void Warn(string code, string message, string hint, string source, int line, int column); void Error(...same); void Clear(); bool HasErrors; }
 
 [Flags] public enum DirtyFlags { None = 0, Paint = 1, Layout = 2, Style = 4, Structure = 8 }
-[Flags] public enum ElementState { None = 0, Hover = 1, Active = 2, Focus = 4, FocusVisible = 8, Disabled = 16, Checked = 32, FocusWithin = 64 }
+[Flags] public enum ElementState { None = 0, Hover = 1, Active = 2, Focus = 4, FocusVisible = 8, Disabled = 16, Checked = 32, FocusWithin = 64, Dragging = 128, DragOver = 256, DragImage = 512, Open = 1024 }
 
 public abstract class Node {
   Node Parent; Element ParentElement; IReadOnlyList<Node> Children; Document OwnerDocument; int SourceLine;
@@ -129,21 +129,21 @@ public sealed class TextNode : Node { string Data { get; set; } }
 public sealed class Element : Node {
   string TagName; /* lower case */ string Id; ClassList ClassList; IReadOnlyDictionary<string,string> Attributes;
   string GetAttribute(string); void SetAttribute(string, string); void RemoveAttribute(string); bool HasAttribute(string);
-  bool ToggleAttribute(string, bool present); ElementState State { get; set; }
+  bool ToggleAttribute(string, bool present); bool Hidden { get; set; } ElementState State { get; set; }
   string InnerHtml { set; }                        // parses a fragment
   // Each layer keeps its own data in an ElementData<T>, which is not public; Dom does not know the layers
   void AddEventListener(string type, Action<UiEvent>); void RemoveEventListener(string type, Action<UiEvent>);
   bool DispatchEvent(UiEvent);                     // bubbles; returns false when PreventDefault was called
-  IEnumerable<Element> ChildElements; Element Closest(Func<Element,bool>); }
+  IEnumerable<Element> ChildElements; Element Closest(Func<Element,bool>); IEnumerable<Element> Subtree(); void OnClick(Action); }
 public sealed class ClassList { bool Contains(string); void Add(string); void Remove(string); bool Toggle(string); void Set(string name, bool present); IReadOnlyList<string> Names; }
 public sealed class Document : Node {
   Element Root; Element Head; Element Body; DirtyFlags Dirty; void Invalidate(DirtyFlags); void ClearDirty();
   Element GetElementById(string); Element CreateElement(string tag); TextNode CreateTextNode(string); IEnumerable<Element> AllElements() /* a copy */; IEnumerable<Element> Elements /* no copy: do not add or remove meanwhile */; }
-public sealed class UiEvent { UiEvent(string type, bool bubbles = true); string Type; Element Target; Element CurrentTarget; float X, Y; int Button; string Key; bool DefaultPrevented; void PreventDefault(); void StopPropagation(); }
+public sealed class UiEvent { UiEvent(string type, bool bubbles = true); string Type; Element Target; Element CurrentTarget; float X, Y /* CSS px */; int Button /* -1 = none */; string Key; Element Dragged; bool Dropped /* dragend */; bool DefaultPrevented; void PreventDefault(); void StopPropagation(); }
 public static class HtmlParser { Document Parse(string html, string source, DiagnosticBag); IReadOnlyList<Node> ParseFragment(string html, Document owner, string source, DiagnosticBag); }
 ```
 
-Setting an attribute, a class, or a state to the value it already has must not mark the document dirty.
+`SelectControl` and `RangeValue` read what a select and a slider stand on. Game code uses them too.
 
 ### 5.2 Css
 
@@ -154,7 +154,7 @@ public readonly record struct Color4 { float R, G, B, A; Color4 WithAlpha(float)
 public readonly record struct Edges<T> { T Top, Right, Bottom, Left; }
 public readonly record struct Corners<T> { T TopLeft, TopRight, BottomRight, BottomLeft; }
 
-public enum Display { None, Block, Inline, InlineBlock, Flex, InlineFlex }
+public enum Display { None, Block, Inline, InlineBlock, Flex, InlineFlex, Grid, InlineGrid }
 public enum Position { Static, Relative, Absolute, Fixed }
 public enum FlexDirection { Row, RowReverse, Column, ColumnReverse }   public enum FlexWrap { NoWrap, Wrap, WrapReverse }
 public enum Align { Auto, Normal, Start, End, Center, Stretch, Baseline, SpaceBetween, SpaceAround, SpaceEvenly }
@@ -167,8 +167,9 @@ public enum ObjectFit { Fill, Contain, Cover, None }     public enum Visibility 
 public sealed class ComputedStyle {
   Display Display; Position Position; BoxSizing BoxSizing; Overflow OverflowX, OverflowY; Visibility Visibility; bool PointerEvents; int? ZIndex; float Opacity;
   Length Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight; float? AspectRatio;
-  Edges<Length> Margin, Padding, Inset; Edges<float> BorderWidth; Edges<Color4> BorderColor; Edges<BorderStyle> BorderStyle; Corners<Length> BorderRadius;
+  Edges<Length> Margin, Padding, Inset; Edges<float> BorderWidth; Edges<Color4> BorderColor; Edges<BorderStyle> BorderStyle; Corners<Length> BorderRadius; BorderImage BorderImage;
   FlexDirection FlexDirection; FlexWrap FlexWrap; float FlexGrow, FlexShrink; Length FlexBasis; int Order; Align JustifyContent, AlignItems, AlignSelf, AlignContent; Length RowGap, ColumnGap;
+  GridTemplate GridTemplateColumns, GridTemplateRows; ImmutableArray<GridTrackSize> GridAutoColumns, GridAutoRows; GridAutoFlow GridAutoFlow; GridLine GridColumnStart, GridColumnEnd, GridRowStart, GridRowEnd; Align JustifyItems, JustifySelf;
   Color4 Color; ImmutableArray<string> FontFamily; float FontSize; int FontWeight; bool Italic; float? LineHeight /* px, null = normal */; float LetterSpacing, WordSpacing;
   TextAlign TextAlign; WhiteSpace WhiteSpace; TextTransform TextTransform; TextOverflow TextOverflow; VerticalAlign VerticalAlign; bool Underline, LineThrough;
   Color4 BackgroundColor; ImmutableArray<BackgroundLayer> Backgrounds; ImmutableArray<MaskLayer> Masks; ImmutableArray<Shadow> BoxShadows, TextShadows; ObjectFit ObjectFit; float OutlineWidth, OutlineOffset; Color4 OutlineColor; ClipPathValue ClipPath;
@@ -185,6 +186,8 @@ public readonly record struct GradientStop { Color4 Color; Length? Position; /* 
 public enum BackgroundRepeat { Repeat, NoRepeat }   public enum BackgroundSizeMode { Auto, Cover, Contain, Explicit }
 public sealed record BackgroundLayer { CssImage Image; BackgroundSizeMode SizeMode; Length SizeX, SizeY; Length PositionX, PositionY; BackgroundRepeat RepeatX, RepeatY; }
 public sealed record MaskLayer { CssImage Image; }
+public enum BorderImageRepeat { Stretch, Repeat, Round, Space }   public readonly record struct BorderImageLength { float Factor; /* of the border width */ Length Length; }
+public sealed record BorderImage { CssImage Source; Edges<Length> Slice /* Px = pixels of the picture */; bool IsFilled; Edges<BorderImageLength> Width, Outset; BorderImageRepeat RepeatX, RepeatY; }
 public readonly record struct Affine2D { /* 2x3 matrix */ }
 public abstract record TransformFunction { Affine2D ToMatrix(float width, float height); internal WithoutEffect, MixWith(other, t); }
 // TranslateFunction, ScaleFunction, RotateFunction, SkewFunction, MatrixFunction
@@ -199,7 +202,7 @@ public static class CssParser { Stylesheet Parse(string css, string source, int 
 public static class SelectorParser { SelectorList Parse(string selector, string source, int line, DiagnosticBag); }
 public sealed class SelectorList { bool Matches(Element); }
 public static class DomQueries { Element QuerySelector(this Document, string); IReadOnlyList<Element> QuerySelectorAll(this Document, string); same on Element }
-public sealed class ElementStyles { ComputedStyle Main, Before, After; static ElementStyles Of(Element); static ElementStyles? Find(Element); }   // a ComputedStyle object lives as long as its element, its values change in place
+public sealed class ElementStyles { ComputedStyle Main, Before, After, Picker, PickerIcon; static ElementStyles Of(Element); static ElementStyles? Find(Element); }   // a ComputedStyle object lives as long as its element, its values change in place
 public sealed class StyleEngine {
   StyleEngine(DiagnosticBag); void SetViewport(float width, float height); MediaEnvironment Environment /* size and reduced motion, for @media */; void ClearStylesheets(); void AddStylesheet(Stylesheet); /* the default styles are built in */ Func<string, string> ResolveUrl;
   DirtyFlags Update(Document, double timeSeconds);   // returns what must be redone after it
@@ -232,29 +235,32 @@ Kerning (small corrections to the space between letter pairs) comes from GPOS pa
 ### 5.4 Layout
 
 ```csharp
-public enum BoxKind { Element, Before, After, Anonymous, Text }
+public enum BoxKind { Element, Before, After, Anonymous, Text, Picker, PickerIcon }
 public sealed class LayoutBox {
   BoxKind Kind; Element Element; ComputedStyle Style; LayoutBox Parent; IReadOnlyList<LayoutBox> Children;
   float X, Y /* border box, relative to the parent's border box, scroll not applied */; float Width, Height;
   Edges<float> Border, Padding, Margin; float ScrollX, ScrollY, ScrollWidth, ScrollHeight;
-  IReadOnlyList<TextFragment> Fragments; /* for boxes that hold inline text; relative to this box */ string ImageSource; }
+  IReadOnlyList<TextFragment> Fragments; /* for boxes that hold inline text; relative to this box */ string ImageSource;
+  IReadOnlyList<TopLayerBox> TopLayer; /* on the root box: what lies above the page */ }
 public sealed class TextFragment { ShapedText Shaped; ComputedStyle Style; Element Element; float X, BaselineY, Width, Top, Height; }
 public interface IImageMetrics { bool TryGetSize(string url, out float width, out float height); }
 public sealed class LayoutContext { FontLibrary Fonts; IImageMetrics Images; Func<string, string> ResolveUrl; float ViewportWidth, ViewportHeight; }
 public sealed class LayoutEngine { LayoutBox Layout(Document, LayoutContext); }   // result also in element.GetBox()
-internal interface IFormattingContext { bool DependsOnFinalHeight; SizeRange MeasureContent(LayoutBox, IBoxLayout); ContentResult LayoutContent(LayoutBox, in ContentSpace, IBoxLayout); SizeRange Probe(LayoutBox, IBoxLayout, SizeRange); }
-internal interface IBoxLayout { LayoutContext Context; void ResolveEdges(LayoutBox, float containingWidth); SizeRange Measure(LayoutBox); BoxResult Layout(LayoutBox, in LayoutInput); SizeRange MeasureContent(LayoutBox); }
+internal interface IFormattingContext { bool DependsOnFinalHeight; SizeRange MeasureContent(LayoutBox, IBoxLayout); ContentResult LayoutContent(LayoutBox, in ContentSpace, IBoxLayout); }
+internal interface IBoxLayout { LayoutContext Context; void ResolveEdges(LayoutBox, float containingWidth); SizeRange Measure(LayoutBox); BoxResult Layout(LayoutBox, in LayoutInput); SizeRange MeasureContent(LayoutBox); BoxResult Probe(LayoutBox, in LayoutInput) /* sizes only; for a parent that asks before the final layout */; }
 ```
 
 Which class decides what in layout:
 
 - `BoxTreeBuilder` turns styled elements into boxes. A box never mixes inline-level and block-level children that are in normal flow. Runs of inline content get wrapped in Anonymous boxes. An Anonymous box carries inherited properties only.
-- Out-of-flow boxes and flex items are blockified in `StyleAdjuster.Blockify`, which writes `ComputedStyle.Display` during style resolution (once per element). `BoxTreeBuilder` also blockifies `LayoutBox.Display` as a safety net for boxes created without a style pass.
+- Out-of-flow boxes, flex items and grid items are blockified in `StyleAdjuster.Blockify`, which writes `ComputedStyle.Display` during style resolution (once per element). `BoxTreeBuilder` also blockifies `LayoutBox.Display` as a safety net for boxes created without a style pass.
 - `BoxLayout` is the only `IBoxLayout`. It owns everything about a box itself: edges, width, height, min and max sizes, aspect ratio, and replaced sizes. It calls the formatting context for the content. It remembers the last input and result per box. Nested measuring therefore stays linear (the work grows in proportion to the size).
 - Boxes and their results outlive one frame. `BoxTreeBuilder` keeps the box of an element while its `BoxOrigin` still holds. The origin holds when the `LayoutConditions` are the same (fonts, pictures, viewport) and the `Node.ContentVersion` is the same. Every change that can move a box raises that version on the node and on all its ancestors (`Node.MarkContentChanged`). A changed text therefore lays out its ancestors and nothing beside them.
 - A layout run must therefore write everything it owns again, or leave it alone. `LayoutReuseTests` compares random changes with a layout from scratch. `Document.Invalidate(DirtyFlags.Layout)` lays the whole page out anew.
-- An `IFormattingContext` (`BlockFormatting`, `InlineFormatting`, `FlexFormatting`, later grid) only arranges children in a given content size. It reaches children through `IBoxLayout` alone. A new display value needs one class and one registration in `FormattingContexts`.
+- An `IFormattingContext` (`BlockFormatting`, `InlineFormatting`, `FlexFormatting`, `GridFormatting`) only arranges children in a given content size. It reaches children through `IBoxLayout` alone. A new display value needs one class and one registration in `FormattingContexts`.
+- `GridFormatting` runs the stages of the `Grid` folder: `WrittenTracks` (auto-fill), `GridPlacement` (cells), `GridTrackSizing` (columns first, then rows, whose heights follow from the column widths), and `GridItemPlacement`. `LayoutBox.IsFlexContainer` is true for grids too, because everything outside the two contexts treats their children alike.
 - After normal flow, passes run over the finished tree. Each pass has its own class. The passes are relative offsets, positioned boxes (top-down, because a containing block needs its final size first), and scroll extents (bottom-up).
+- `TopLayer` lays out the open lists of selects after the page. They are in no child list. `PaintOrder` places them with `PopupPlacement` and paints them last, with no clip, transform or opacity around them.
 - Text fragments belong to the inline box that contains the text (its own `LayoutBox`), relative to that box. Text boxes stay in `Children` with size 0. They are never painted. An inline box that wraps has one box: the union of its lines.
 - An inline element with block-level children is treated as a block. Browsers split the element instead.
 
@@ -263,7 +269,7 @@ Which class decides what in layout:
 ```csharp
 [StructLayout(LayoutKind.Sequential)] public struct PaintVertex {   // 35 floats, 140 bytes, exactly this order
   float X, Y, Z;                   // Position   device px
-  float R, G, B, A;                // Color      sRGB, not premultiplied, opacity already applied
+  float R, G, B, A;                // Color      sRGB, not premultiplied, opacity already applied (without a layer)
   float LX, LY, HX, HY;            // TexCoord0  position relative to the box centre, half size (device-scaled local px)
   float U, V, Mode, Blur;          // TexCoord1  Blur = gaussian sigma, half of Shadow.Blur
   float RTL, RTR, RBR, RBL;        // TexCoord2  corner radii
@@ -271,19 +277,19 @@ Which class decides what in layout:
   float CX, CY, CHX, CHY;          // TexCoord4  clip: position relative to the clip centre, clip half size
   float AX, AY, CAX, CAY;          // TexCoord5  device px per local unit, perpendicular to the x and y edges; same for the clip
   float CRTL, CRTR, CRBR, CRBL; }  // TexCoord6  corner radii of the clip
-public enum PaintMode { Solid = 0, Border = 1, Texture = 2, Glyph = 3, OuterShadow = 4, InsetShadow = 5 }
-public enum TextureKind { None, GlyphPage, Baked, Image }
+public enum PaintMode { Solid = 0, Border = 1, Texture = 2, Glyph = 3, OuterShadow = 4, InsetShadow = 5, Layer = 6 }
+public enum TextureKind { None, GlyphPage, Baked, Image, Layer }
 public readonly record struct TextureRef { TextureKind Kind; int Id; string Url; bool Pixelated; bool Repeat; }
-public struct DrawBatch { TextureRef Texture; int IndexStart, IndexCount; }
-public sealed class DisplayList { PaintVertex[] Vertices; int VertexCount; int[] Indices; int IndexCount; IReadOnlyList<DrawBatch> Batches; int Version; void Clear(); }
-public sealed record BakedTexture { int Id, Width, Height; byte[] Rgba /* not premultiplied, row 0 = top */; bool Repeat; }
+public struct DrawBatch { TextureRef Texture; int IndexStart, IndexCount; int Layer /* 0 = page */; }
+public sealed class DisplayList { PaintVertex[] Vertices; int VertexCount; int[] Indices; int IndexCount; IReadOnlyList<DrawBatch> Batches; int LayerCount; int Version; void Clear(); }
+public sealed record BakedTexture { int Id, Width, Height; byte[] Rgba /* not premultiplied, row 0 = top */; bool Repeat; int Left, Top /* text shadows: texels from the pen */; }
 public sealed class BakedTextureCache { BakedTexture Get(int id); int GetOrBake(in BakeRequest); void Trim(); /* keeps up to 16 MB that is not shown now */ }
 public readonly record struct BakeRequest(Image, Mask, Width, Height, Scale, Repeat, Tile);   // equal requests share a texture; GradientTile = the size and place of one repeated tile
 public sealed class PaintContext { GlyphAtlas Atlas; BakedTextureCache Baked; IImageMetrics Images; float Scale; }
 public sealed class PaintOrder { static PaintOrder Of(LayoutBox root); void Build(LayoutBox root); }   // shared by painting and input
 public sealed class DisplayListBuilder { void Build(PaintOrder order, PaintContext context, DisplayList output); }
 public static class HitTester { LayoutBox HitTest(PaintOrder order, float x, float y); }
-public static class BoxBounds { void Collect(PaintOrder order, List<(LayoutBox, PageRect)> output); bool TryGetLocal(PaintOrder order, LayoutBox box, float x, float y, out float localX, out float localY); }
+public static class BoxBounds { void Collect(PaintOrder order, List<(LayoutBox, PageRect)> output); bool TryGetLocal(PaintOrder order, LayoutBox box, float x, float y, out float localX, out float localY); bool TryGetBounds(PaintOrder order, LayoutBox box, out PageRect bounds); }
 ```
 
 **Warning — change the shading model in both places or in neither.** `Raster/PixelShader.cs` and `Unity/Resources/HtmlUi/HtmlUiCore.hlsl` implement the same functions. The following code lists the functions they must both implement:
@@ -301,6 +307,7 @@ Texture             = box(L,H,R) * tex.a;  rgb = tex.rgb * color.rgb
 Glyph               = tex.r (atlas coverage), rgb = color.rgb
 OuterShadow         = soft(L,H,grow(R, HX - BB),Blur) * (1 - box(L - (BT,BR), (BB,BL), R))   hole radii R are sent; spread grows them. the element's own box is cut out
 InsetShadow         = box(L,H,R) * (1 - soft(L - (BT,BR), (BB,BL), cut(R, HX - BB), Blur));  cut(r, d) = r <= 0 ? 0 : max(r - d, 0);  grow(r, d) = r <= 0 ? 0 : max(r + d, 0)
+Layer               = texel of the layer at (pixel + (U,V)), premultiplied already; output = texel * color.a * clip
 output              = premultiplied: a = coverage * color.a * clip; rgb = rgb * a;  blend One, OneMinusSrcAlpha
 ```
 
@@ -309,17 +316,25 @@ output              = premultiplied: a = coverage * color.a * clip; rgb = rgb * 
 - For clips, the innermost clip goes to the shader. Every outer clip that the inner clip does not already imply cuts the polygons on the CPU (Sutherland-Hodgman), as a rectangle without its round corners. With no clip, `CHX = CHY = 1e6`.
 - `clip-path` polygons are a second clip chain (`ClipKind.Polygon`, `EscapeState.PolygonClip`, `PaintStep.PolygonClip`), triangulated by ear clipping (`PolygonTriangulation`) and cut on the CPU one triangle at a time. The innermost rounded-rect clip still goes to the shader; only the polygon triangles force CPU cutting of the other clips.
 - `background-image` gradients and masks are baked to a texture by `GradientBaker`. Baking happens at device size, or for one `background-size` tile that repeats. Moving a background only changes its UVs (its texture coordinates). It never rebakes.
+- A `border-image` is drawn by `BorderImagePainter` with plain `Texture` quads. All corners lie on a grid of 1/64 px, so neighbours share exactly the same edge. Only an edge without a neighbour gets the soft ramp. Each tile is split at the centres of its first and last texel, so the sampler never mixes in the slice beside it.
+- Blurred `text-shadow`s are baked too (`TextShadowPainter`, `TextShadowBaker`): the glyphs of one text fragment go into one mask, and the whole mask is blurred, as in a browser. The mask is white, so it is drawn with `PaintMode.Texture` and the colour of the shadow. Its texels are device pixels up to a sigma of 4; a larger blur gets fewer texels and is stretched, so a wide glow stays small (the limit is 1 million texels). Place, colour and opacity are not in the key and never rebake. Text, font size and blur do. Masks live in the `BakedTextureCache` under the same limits as gradients. Each blurred shadow costs one draw call.
 - Glyphs under a transform that has no translate and no scale snap to a quarter px in x and to whole px in y. They map 1:1 to texels (one glyph pixel per texture pixel).
 - Paint order inside a stacking context is: background, negative z, in-flow blocks, inline and text, positioned boxes with z auto or 0 in tree order, positive z. The properties `transform`, `opacity < 1`, `z-index`, and `position: fixed` create stacking contexts.
 - A mask is one gradient. Pictures and lists are refused with a message. The mask cuts the background colour and all gradient layers, repeated tiles included. It does not cut background pictures.
 - A box paints in steps (`PaintPhase`): decoration, image, own text, scrollbar. The text step has the scroll offset and the clip of the content. The other steps do not.
-- `opacity` multiplies into the descendants. There is no offscreen group. This is a documented difference from browsers for overlapping children.
+- A box with `opacity < 1` fades as one picture with its descendants. `PaintTraversal` marks its steps as an `OpacityGroup`. `GroupOpacity` decides when the group ends, from the shapes that were really written:
+  - No two shapes overlap: the opacity is multiplied into the vertex colours. This gives the same picture and costs no draw call. The letters of a line count as one shape. A border leaves its inside free.
+  - Shapes overlap: the batches of the group get a `DrawBatch.Layer`, and one `PaintMode.Layer` quad shows that layer. A layer is a transparent texture as large as the page. Renderers draw layer 1, 2, ... and then the page, each with its batches in order, so no target is left and loaded again.
+  - Groups that do not overlap share a layer at their own place (`LayerPacker`). A group that overlaps another one is moved to a free place in the layer, and U, V of its quad say how far. Only a group inside a layered group, or one without a free place, needs a further layer.
+  - There are at most 4 layers (8 MB each at 1920x1080). Groups that find no room fade the cheap way, where overlapping shapes show through. In Unity the layers are temporary render textures: a page that is not redrawn holds none.
+- Painters do not apply the opacity of a box. `PaintStep.Opacity` is 1 in a sequence.
 
 ### 5.6 Engine
 
 ```csharp
 public interface IResourceLoader { bool TryReadText(string path, out string text); bool TryReadBytes(string path, out byte[] bytes); string? Resolve(string basePath, string relative) /* null = outside the folder */; }
 public sealed class FolderLoader(string root, Action<string>? warn = null) : IResourceLoader;   // the game and the CLI read pages with it
+public sealed class MemoryResourceLoader : IResourceLoader { MemoryResourceLoader Add(string path, string text); MemoryResourceLoader Add(string path, byte[] bytes); }   // files already in memory; Add from any thread
 public interface ILocalFonts { bool TryRead(string name, out byte[] bytes); }                    // SystemFonts by default
 public static class RuntimeImage { bool TryGetName(string url, out string name); }
 public enum NavDirection { Left, Right, Up, Down }
@@ -330,11 +345,19 @@ public sealed class UiPage {
   void SetViewport(int deviceWidth, int deviceHeight); void Prepare(double timeSeconds) /* first styles and layout, before listeners are connected; no events */; bool Update(double timeSeconds) /* true = redraw */;
   bool ReducedMotion { get; set; } string? Cursor; bool IsDragging; bool MoveFocus(bool backwards = false) /* Tab */;
   void PointerMove(float x, float y); void PointerDown(int button); void PointerUp(int button); void PointerLeave(); void Wheel(float dx, float dy);
-  bool Navigate(NavDirection); bool Submit(); bool Cancel(); Element HitTest(float x, float y);
+  bool Navigate(NavDirection); bool Submit(); bool Cancel(); bool Grab(); bool CancelDrag(); Element DraggedElement; Element HitTest(float x, float y);
   Element FocusedElement; bool Focus(Element, bool visible = true); void Blur(); Element ModalRoot /* last <dialog open>, or null */;
   Element EditedField; void TypeText(string); void PressEditKey(EditKey, bool select = false, bool word = false); string SelectedText;
   event Action<Element?> FocusChanged; event Action<Element?> HoverChanged; event Action<Element> Activated; }
+public sealed class TranslationTable { static TranslationTable Parse(string file); string Translate(string text); IReadOnlyDictionary<string, string> Texts; IReadOnlyList<string> BadLines; }
+public static class PageTexts { void Translate(Document, TranslationTable); IReadOnlyList<string> Collect(Document); }
+public static class RadioGroup { void Choose(Element radio); }
 public static class PageElements { Element Get(this UiPage, string id); Element AddFromTemplate(this UiPage, string templateId, Element parent); }
+public static class PageLists {
+  PageList<TItem, TKey> AddList(this UiPage, string templateId, Element container, Func<TItem, TKey> key, Action<Element, TItem> fill);
+  PageList<TItem, TKey> AddVirtualList(this UiPage, string templateId, Element container, float rowHeight, Func<TItem, TKey> key, Action<Element, TItem> fill); }
+public sealed class PageList<TItem, TKey> { int Count; void Update(IEnumerable<TItem>); Func<TItem, TItem, bool>? IsUnchanged { get; set; }
+  Element? RowOf(TKey); bool TryGetItem(Element? inside, out TItem); void OnClick(string selector, Action<TItem>); bool ScrollTo(TKey); bool Focus(TKey); }
 ```
 
 Positions that you pass to `UiPage` are in device px. Inside the engine, everything is in CSS px.
@@ -348,14 +371,37 @@ Positions that you pass to `UiPage` are in device px. Inside the engine, everyth
 | `SpatialNavigation`, `NavigationHints` | where a direction leads: `data-nav-*` first, then the nearest control; no wrapping |
 | `TabOrder` | where the Tab key goes |
 | `ScrollController`, `ScrollbarDrag` | scroll positions: wheel, bringing the focus into view, the thumb |
-| `FocusNavigator` | which controls a direction can choose from, and the first one without a focus |
+| `FocusNavigator` | which controls a direction can choose from (up and down: those of the same `PageList` first), and the first one without a focus |
 | `ClickActions` | what a click, the submit key and the back key do |
 | `ElementCommands` | what pages do without code: `command`, `commandfor`, `data-cancel` |
+| `Drag/DragInput` | when a press becomes a drag; gives all input to the drag while there is one |
+| `Drag/DragController` | one drag from `dragstart` to `dragend`: order of events, `:dragging` and `:drag-over`, what accepts |
+| `Drag/KeyDrag` | the drag without a pointer: picking up, where the focus can go, where it goes afterwards |
+| `Drag/DragImage`, `DragRules` | the copy that follows the pointer; what can be dragged and dropped on |
 | `Forms/FormInput` | which control a press, drag, click or direction changes, `input` and `change` events |
+| `Forms/SelectInput` | opening the list of a select, moving in it, choosing |
+| `Popup` | what dismisses something that is open above the page, and where the focus returns; knows nothing of selects |
 | `Forms/TextField`, `TextEditor`, `TextBoundaries` | one edit session; text with caret and selection; where characters and words end |
+
+The folder `Lists` keeps rows in step with a list of the game:
+
+| Class | Decides |
+|---|---|
+| `PageList` | which item has which row, when a row is filled, who gets the focus of a removed row |
+| `ChildOrder` | which children have to move; it knows nothing about lists |
+| `RowWindow` | which rows of a virtual list are near the visible part, and the empty elements in place of the others |
+| `RowControls` | which controls the keys can reach in a row that has no styles yet |
+
+- A virtual list listens to no event. `UiPage` calls `IPageRows.Follow` before each frame, which reads the scroll position, and again after a layout, which can change it. When rows were built, the same frame is laid out once more. So every way to scroll works, and no frame shows a hole.
+- The arrow keys and Tab look at built rows only. `UiPage` therefore calls `IPageRows.PrepareStep` first. It builds the nearest rows with a control on both sides of the focus.
+- An even number of missing rows is replaced by two empty elements and an odd number by one. This keeps the parity of `:nth-child`.
+
+These rules hold for all input:
 
 - Events are sent after all state has changed. A handler can therefore call the page again or remove its own element.
 - The state of controls lives in attributes (`value`, `checked`, `open`). CSS and game code see it there. Only the caret and the selection are extra. `GetSelection()` and `SetSelection()` in Paint hold them.
+- The copy that follows a drag is a clone in a `<drag-image>` element, the last child of `<html>`, so no clip, stacking context or layout of the page touches it. `StylePlace` makes selectors and inheritance see the clone at the place of its original. `DomQueries` on the document leave it out.
+- While the list of a select is open, the focus is on one of its options.
 - `TextField` sets the caret and the selection. `Paint/Display/TextFieldPainter` draws them.
 - Sliders and `<progress>` give their position to CSS as the variable `--value` (`Dom/RangeValue`, set in `StyleEngine`). The user agent stylesheet draws them with `::before` and `::after`. There is no special drawing code.
 
@@ -363,7 +409,7 @@ Positions that you pass to `UiPage` are in device px. Inside the engine, everyth
 
 | Type | Job |
 |---|---|
-| `HtmlUiView : MonoBehaviour` | the one component a scene needs: `Page` path, `SortingOrder`, `InputEnabled`, `UiPage Current`, `event Loaded` (also after hot reload) |
+| `HtmlUiView : MonoBehaviour` | the one component a scene needs: `Page` path, `SortingOrder`, `Visible`, `InputEnabled`, `Translation`, `InputSource`, `Services`, runtime textures, `UiPage Current`, `event Loaded` (also after hot reload) |
 | `HtmlUiRenderer` | meshes + CommandBuffer into the gamma RenderTexture, only when `Update` returned true |
 | `HtmlUiSurface` | overlay `Canvas` + `CanvasRenderer` with one quad showing the texture |
 | `IHtmlUiInputSource`, `DeviceInputSource` | where input comes from: raw devices by default, a game can plug in its own action map |
@@ -394,33 +440,18 @@ Each element has a `StyleSlot` per box. A `StyleSlot` remembers what its style w
 
 Animations never touch this. `StyleAnimator` keeps the running transitions and keyframes. It writes an `AnimatedStyle` over the computed one each frame.
 
-**Trace one frame, step by step:**
-
-1. `HtmlParser.Parse` builds the `Document`; `CssParser.Parse` builds the `Stylesheet`. Both collect `Diagnostic`s instead of failing.
-2. `StyleEngine.Update(document, time)` runs the cascade (`RuleIndex` → `CascadedValues` → `StyleResolver`) and returns the `DirtyFlags` that must be redone. Style slots skip recomputation when their `StyleContext` is unchanged; animations overlay via `StyleAnimator` without touching slots.
-3. `LayoutEngine.Layout(document, context)` builds boxes (`BoxTreeBuilder`, `BoxLayout`, formatting contexts), then the post-flow passes (relative offsets, positioned boxes top-down, scroll extents bottom-up).
-4. `DisplayListBuilder.Build` walks `PaintOrder` and emits batches; `Unity` uploads only when `Update` returned true and `DisplayList.Version` changed; `Raster` writes the PNG the CLI shows.
-
-**You should see:** a colour-only hover change repaints with no layout (`Paint`); a text change lays out only its ancestors (`Layout` with box reuse); a viewport change does not recompile rules. `Document.Dirty` is the receipt for each claim — `Structure|Style` runs everything, `Layout` runs layout + paint, `Paint` runs paint only.
-
-**Wrong vs right — keying a cache:**
-
-| Wrong | Right |
-|---|---|
-| Keying on vertex/index/batch counts (the 0.1.2 bug: same counts, stale picture) | Key on full content or a version every change raises (`DisplayList.Version`). Counts, sizes and first elements are not enough — see "Testing caches" below |
-
 ## 8. Tests and tools
 
 Check a change with the tests. They pass when they report no failures.
 
-- Tests are NUnit files in `Tests~/Editor/<Layer>/`. Run them with `Tools~/test.ps1 [-Layer Css]`. This needs no Editor. To run them in the Unity Test Runner too, rename `Tests~` to `Tests` in a local copy.
+- Tests are NUnit files in `Tests~/Editor/<Layer>/`. Run them with `Tools~/test.ps1 [-Layer Css] [-Filter text]`. This needs no Editor. To run them in the Unity Test Runner too, rename `Tests~` to `Tests` in a local copy.
 - `.editorconfig` holds the style rules. The projects in `Tools~` turn a violation in `Runtime/` into an error.
-- `Tests~/Editor/Conformance` compares 66 small pages with positions, sizes, text lines, and colours captured from a browser (`Tools~/capture-layout.ps1`). It also loads every example of the guide.
+- `Tests~/Editor/Conformance` compares 82 small pages with positions, sizes, text lines, and colours captured from a browser (`Tools~/capture-layout.ps1`). It also loads every page of the guide, and `CombinedFeaturesTests` loads every page in `Documentation~/examples`. None of them may give a message.
 - `Tests~/Editor/Unity/GpuMatchesRasterTests` runs only in the Unity Test Runner. The shader must give the same picture as the C# renderer, for the first frame and after a change. `Tools~/test.ps1` cannot run it, so run it in the Editor before each release that touches `Runtime/Unity`.
 - Every cache, and every check that skips work, needs a "same size, other content" test. See below.
-- `Tools~/htmlui.ps1 render|check|reference`: see section 12 of the guide. `reference` writes `css-reference.md`.
+- `Tools~/htmlui.ps1`: see section 12 of the [guide](guide.md#12-use-the-command-line-tool). After a change to a property definition, run `Tools~/htmlui.ps1 reference -o Documentation~/css-reference.md`.
 - `Tools~/build/Unity/check-shader.ps1`: compiles `HtmlUiCore.hlsl` and `HtmlUiColor.hlsl` with `dxc` (no Unity needed), so a shader edit that breaks compilation fails in seconds instead of inside the Editor.
-- `Tools~/capture-layout.ps1`: regenerates the browser captures the conformance tests compare against (see the `Conformance` bullet above).
+- `Tools~/bench.ps1`: runs the benchmarks. They only report numbers; nothing fails.
 
 ### Testing caches and skipped work
 
@@ -440,30 +471,21 @@ Each kind of feature has one place to add it:
 | To add | Touch |
 |---|---|
 | a CSS property | one `Longhand<T>` (or `ShorthandHandler`) in `Css/Properties/`, a field in `ComputedStyle`, then the layer that reads it |
-| a selector pseudo-class | `Css/Selectors/PseudoClasses.cs` registry |
-| a layout mode (grid) | a `Display` value and one `IFormattingContext` |
+| a selector pseudo-class | one row in `Css/Selectors/PseudoClasses.cs`, and an `ElementState` flag if input decides it |
+| a layout mode | a `Display` value, one `IFormattingContext` and its line in `FormattingContexts` |
+| a control | what it is in `Dom/FormControls`, its look in `UserAgentStylesheet`, what input does to it in `Engine/Input/Forms` |
+| something that opens above the page | a box in `Layout/TopLayer`, its place in `PopupPlacement`, `Popup` for closing it |
+| a message | a code of its own, reported with `DiagnosticBag`, and a row in section 9 of the guide. `GuideTests` fails without the row |
 | an image kind | a `CssImage` record, its parser, one baker |
 | a gradient kind | a `GradientImage` record, its reader in `GradientPreludes`, one `GradientSampler` and its line in `GradientSampler.For` |
 | a transform function | one `TransformFunction` record and its line in the transform parser |
 | a paint effect | a `PaintMode`, `PixelShader.cs`, `HtmlUiCore.hlsl` + `HtmlUi.shader`, section 5.5 |
-| a platform without file access | one `IResourceLoader`, set in `HtmlUiView.Services` |
+| a platform without file access | `MemoryResourceLoader`, or an `IResourceLoader` of its own, set in `HtmlUiView.Services` |
 
-**Add a CSS property, step by step:**
+### Add a CSS property
 
-1. Add one `Longhand<T>` (or a `ShorthandHandler` for a shorthand) in `Css/Properties/`. Declare its syntax, initial value, inherited and animatable flags — these generate `css-reference.md`, so the reference and the engine cannot disagree.
-2. Add the field to `ComputedStyle` and mark which `DirtyFlags` a change to it returns (`Paint` for colour/transform/opacity/background; `Layout` for anything that can move a box).
-3. Wire the reading layer (layout, paint or engine) to the new field. Unknown values must report CSS011 with what fits; a partially applied value reports CSS014 naming the missing part.
-4. Run `htmlui.ps1 reference` to regenerate `css-reference.md` (the file carries a "do not edit" header — change the definition, not the file), then `Tools~/test.ps1` and `check` on a page using the property.
-
-**You should see:** the property listed in `css-reference.md` with syntax and example; `check` silent on a correct page and coded (CSS010/CSS011/CSS014) on a wrong one; tests green, including a second-frame test if the change touches a cache.
-
-**Wrong vs right — where a feature lives:**
-
-| Wrong | Right |
-|---|---|
-| A `switch` on the property name in Css, again in Layout, again in Paint | One registry entry (`PropertyRegistry`) plus one `ComputedStyle` field. Layers read the field; they never re-parse the name |
-
-## Next steps
-
-- To write a screen, read [`guide.md`](guide.md).
-- To look up a CSS property, read [`css-reference.md`](css-reference.md).
+1. Add one `Longhand<T>`, or a `ShorthandHandler` for a shorthand, in `Css/Properties/`. Its syntax, initial value and flags also make the entry in `css-reference.md`.
+2. Add the field to `ComputedStyle`. `Affects` says what a change costs: `Paint` for colour, transform, opacity and background, `Layout` for anything that can move a box.
+3. Read the field in layout, paint or engine. No layer parses the property again. When only a part of a value can be shown, set `LimitOf` on the handler; it is then reported as CSS014.
+4. Write `css-reference.md` again with the `reference` command. Do not edit the file by hand.
+5. Run the tests, and render a page that uses the property.

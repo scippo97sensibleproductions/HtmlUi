@@ -21,6 +21,13 @@ Run the tests from the repository folder. You need the .NET 10 SDK:
 .\Tools~\test.ps1
 ```
 
-If your change adds a cache or skips work, also add the test described in [Testing caches and skipped work](Documentation~/architecture.md#testing-caches-and-skipped-work).
+Some changes need more:
 
-To learn how the package is built, read the [architecture document](Documentation~/architecture.md).
+- **A cache, or work that is skipped:** add the test described in [Testing caches and skipped work](Documentation~/architecture.md#testing-caches-and-skipped-work).
+- **A CSS property:** follow [Add a CSS property](Documentation~/architecture.md#add-a-css-property), and write the CSS reference again with
+  `.\Tools~\htmlui.ps1 reference -o Documentation~/css-reference.md`.
+- **A new message:** add its code to [section 9 of the guide](Documentation~/guide.md#9-fix-messages-by-code). A test fails without it.
+- **Anything a user of the package notices:** add a line to the [changelog](CHANGELOG.md), and change the [guide](Documentation~/guide.md).
+- **`Runtime/Unity`:** run `GpuMatchesRasterTests` in the Unity Test Runner. The command above cannot run it.
+
+The [architecture document](Documentation~/architecture.md) describes how the package is built and where a change belongs.

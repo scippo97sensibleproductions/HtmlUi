@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: min-content, max-content and spanning items</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;width:500px;gap:5px;margin-bottom:9px;justify-content:start}
+#g1{grid-template-columns:min-content max-content auto}#g2{grid-template-columns:auto auto auto}#g3{grid-template-columns:50px auto minmax(30px,max-content)}#g4{grid-template-columns:min-content auto max-content}
+#g5{grid-template-columns:minmax(min-content,80px) minmax(20px,min-content) auto}.s2{grid-column:span 2}.s3{grid-column:span 3}
+</style></head><body>
+<div id="g1" class="g"><div id="a1">two words</div><div id="a2">two words</div><div id="a3">two words</div></div>
+<div id="g2" class="g"><div id="b1" class="s2">a rather long heading</div><div id="b2">x</div><div id="b3">y</div><div id="b4">zz zz</div><div id="b5">w</div></div>
+<div id="g3" class="g"><div id="c1" class="s3">a rather long heading over all</div><div id="c2">x</div><div id="c3">y</div><div id="c4">zz</div></div>
+<div id="g4" class="g"><div id="d1" class="s3">a rather long heading over all of them</div><div id="d2">x</div><div id="d3">y</div><div id="d4">zz</div></div>
+<div id="g5" class="g"><div id="e1">extraordinarily long</div><div id="e2">some words</div><div id="e3">zz</div></div>
+</body></html>

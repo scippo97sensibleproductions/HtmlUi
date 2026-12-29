@@ -31,7 +31,7 @@ internal sealed class StyleAnimator
             var moved = style.Tick(time, out bool changedInherited);
             if (StyleEngine.ChangesContent(moved)) element.MarkContentChanged();
             changes |= moved;
-            if (changedInherited && pseudo == PseudoElement.None && element.FirstElementChild != null) changes |= DirtyFlags.Style;
+            if (changedInherited && pseudo is PseudoElement.None or PseudoElement.Picker && element.FirstElementChild != null) changes |= DirtyFlags.Style;
             if (!style.IsRunning) running.RemoveAt(i);
         }
         return changes;

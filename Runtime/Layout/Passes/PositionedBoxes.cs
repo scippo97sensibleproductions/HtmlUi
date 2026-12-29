@@ -27,6 +27,8 @@ internal sealed class PositionedBoxes(IBoxLayout boxes)
             if (child.IsOutOfFlow)
             {
                 ContainingBlock block = child.Style.Position == Position.Fixed ? fixedBlock : absolute;
+                if (box.IsGrid && GridOutOfFlow.IsHeldBy(child, box))
+                    block = child.GridArea with { X = BoxSizer.Finite(x + child.GridArea.X), Y = BoxSizer.Finite(y + child.GridArea.Y) };
                 Place(child, x, y, block);
             }
             else RelativeOffset.Apply(child);

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: rows in fr, percent and auto with known, automatic, smallest and largest height</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;width:200px;margin-bottom:7px}
+#g1{height:120px;grid-template-rows:auto 1fr 2fr}#g2{grid-template-rows:1fr 2fr}#g3{grid-template-rows:50% 1fr;row-gap:10%}#g4{min-height:100px;grid-template-rows:1fr auto}#g5{max-height:50px;grid-template-rows:1fr 1fr}#g6{min-height:90px}
+#d2{height:50%}#e1{overflow:hidden}
+</style></head><body>
+<div id="g1" class="g"><div id="a1">a</div><div id="a2">b</div><div id="a3">c</div></div>
+<div id="g2" class="g"><div id="b1">a</div><div id="b2">b<br>b<br>b</div></div>
+<div id="g3" class="g"><div id="c1">a</div><div id="c2">b</div></div>
+<div id="g4" class="g"><div id="d1"><div id="d2">a</div></div><div id="d3">b</div></div>
+<div id="g5" class="g"><div id="e1">a<br>a</div><div id="e2">b</div></div>
+<div id="g6" class="g"><div id="f1">a</div><div id="f2">b</div></div>
+</body></html>

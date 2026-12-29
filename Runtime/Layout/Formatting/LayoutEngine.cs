@@ -33,6 +33,8 @@ public sealed class LayoutEngine
         new PositionedBoxes(boxes).Apply(root);
         new ScrollExtents().Apply(root);
         StoreBoxes(root);
+        root.TopLayer = new TopLayer(builder, boxes).Build(document!);
+        foreach (var above in root.TopLayer) StoreBoxes(above.Box);
         return root;
     }
 

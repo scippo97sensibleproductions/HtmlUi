@@ -36,6 +36,8 @@ internal sealed class BlockFlow
         {
             child.StaticX = box.ContentX;
             child.StaticY = NextTop;
+            // The box may come from a time when its parent was a flex container or a grid.
+            (child.StaticAlignX, child.StaticAlignY) = (0f, 0f);
             return;
         }
         BoxResult result = boxes.Layout(child, new LayoutInput(space.Width, space.Height, space.Width, WidthMode.Fill));

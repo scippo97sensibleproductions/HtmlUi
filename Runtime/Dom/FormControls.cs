@@ -6,8 +6,14 @@ namespace HtmlUi.Dom;
 /// <summary>The one place that knows which elements are controls and what kind an input is; its type attribute decides.</summary>
 public static class FormControls
 {
-    /// <summary>True for elements a user operates: buttons and every kind of input.</summary>
-    public static bool IsControl(Element element) => element.TagName == "button" || IsInput(element);
+    /// <summary>True for elements a user operates: buttons, selects and every kind of input.</summary>
+    public static bool IsControl(Element element) => element.TagName == "button" || IsInput(element) || IsSelect(element);
+
+    /// <summary>True for a dropdown list; SelectControl knows which of its options is chosen.</summary>
+    public static bool IsSelect(Element element) => element.TagName == "select";
+
+    /// <summary>True for one entry of a dropdown list.</summary>
+    public static bool IsOption(Element element) => element.TagName == "option";
 
     /// <summary>True for input elements, whose content comes from attributes instead of children.</summary>
     public static bool IsInput(Element element) => element.TagName == "input";

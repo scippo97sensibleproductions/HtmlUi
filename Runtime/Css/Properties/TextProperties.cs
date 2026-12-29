@@ -1,5 +1,4 @@
 #nullable enable
-using System.Linq;
 using System;
 using HtmlUi.Dom;
 using System.Collections.Immutable;
@@ -52,7 +51,7 @@ internal static class TextProperties
     private static readonly Keywords<Visibility> Visibilities = new(
         ("visible", Visibility.Visible), ("hidden", Visibility.Hidden));
 
-    /// <summary>Text shadows (never inset; blur is accepted but drawn sharp).</summary>
+    /// <summary>Text shadows (never inset).</summary>
     private static bool TryParseTextShadow(string text, in ValueContext context, out ImmutableArray<Shadow> value)
         => ShadowParser.TryParse(text, context, false, out value);
 
@@ -166,9 +165,8 @@ internal static class TextProperties
 
     private static readonly LonghandHandler TextShadow = new Longhand<ImmutableArray<Shadow>>("text-shadow", s => s.TextShadows, (s, v) => s.TextShadows = v, TryParseTextShadow)
     {
-        Inherited = true, Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <shadow> [, <shadow>]*", Comparer = new ListComparer<Shadow>(static (a, b) => a == b),
-        Description = "Shadows drawn behind the text. They have sharp edges: a blur radius is accepted but not drawn.", Example = "text-shadow: 2px 2px 0 red",
-        LimitOf = static style => style.TextShadows.Any(static shadow => shadow.Blur > 0f) ? "text shadows have sharp edges; write 0 for the blur" : null,
+        Inherited = true, Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <shadow> [, <shadow>]*", Mix = ShadowMix.Mix, Comparer = new ListComparer<Shadow>(static (a, b) => a == b),
+        Description = "Shadows drawn behind the text. The third length blurs a shadow; without an offset that makes the text glow.", Example = "text-shadow: 0 0 12px #4cf",
     };
 
     private static readonly LonghandHandler VisibilityProperty = new Longhand<Visibility>("visibility", s => s.Visibility, (s, v) => s.Visibility = v, Visibilities.TryParse)

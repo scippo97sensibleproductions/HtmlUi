@@ -30,8 +30,14 @@ public sealed class GpuMatchesRasterTests
     [TestCase("<div style=\"transform: rotate(20deg) skew(10deg); background: #0c8\"></div>")]
     [TestCase("<div style=\"overflow: hidden; border-radius: 30px\"><div style=\"background: #0c8\"></div></div>")]
     [TestCase("<div style=\"font-size: 40px; color: #fff\">Text gj</div>")]
+    [TestCase("<div style=\"font-size: 40px; color: #fff; text-shadow: 0 0 20px #4cf, 3px 4px 2px #f00\">Glow gj</div>")]
+    [TestCase("<div style=\"opacity: .5; background: #e06020; font-size: 40px; color: #fff; border: 6px solid #fff\">Fade</div>")]
+    [TestCase("<div style=\"opacity: .7; background: #e06020\">A<div style=\"opacity: .5; background: #0c8; border-radius: 20px\">B<div style=\"background: #00f; width: 30px\"></div></div></div>")]
+    [TestCase("<div style=\"opacity: .5; background: #e06020; width: 60px; height: 50px\">One</div><div style=\"opacity: .6; background: #0c8; width: 70px; height: 40px; top: 60px\">Two</div>")]
     [TestCase("<img src=\"runtime:picture\" style=\"image-rendering: pixelated\">")]
     [TestCase("<div style=\"background: #e06020 url(missing.png)\"></div>")]
+    [TestCase("<div style=\"border: 20px solid #000; border-image: url(runtime:picture) 1 fill round\"></div>")]
+    [TestCase("<div style=\"border: 20px solid #000; border-image: url(runtime:picture) 1 repeat; image-rendering: pixelated; rotate: 10deg\"></div>")]
     public void SamePicture(string body)
     {
         var picture = new Texture2D(4, 4, TextureFormat.RGBA32, false, true);

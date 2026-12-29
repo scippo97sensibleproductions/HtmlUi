@@ -42,7 +42,7 @@ internal static class ReferenceChecks
     {
         if (!byId.TryGetValue(id, out var target)) return "names no element of the page";
         if (attribute == "commandfor" && target.TagName != "dialog") return $"names a <{target.TagName}>, not a <dialog>";
-        return attribute == "for" && !FormControls.IsControl(target) ? $"names a <{target.TagName}>, not an <input> or <button>" : null;
+        return attribute == "for" && !FormControls.IsControl(target) ? $"names a <{target.TagName}>, not an <input>, <button> or <select>" : null;
     }
 
     /// <summary>Suggestion for a broken reference: drop '#', or the nearest id.</summary>

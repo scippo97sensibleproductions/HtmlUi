@@ -47,12 +47,12 @@ internal static class StyleAdjuster
         else style.OverflowY = Overflow.Auto;
     }
 
-    /// <summary>Flex items, out-of-flow boxes and the root become block-level (inline → block, inline-flex → flex).</summary>
+    /// <summary>Flex and grid items, out-of-flow boxes and the root become block-level (inline → block, inline-flex → flex, inline-grid → grid).</summary>
     private static void Blockify(ComputedStyle style, ComputedStyle? parent)
     {
         bool isRoot = parent is null;
         bool blockify = isRoot
-            || parent?.Display is Display.Flex or Display.InlineFlex
+            || parent?.Display is Display.Flex or Display.InlineFlex or Display.Grid or Display.InlineGrid
             || style.Position is Position.Absolute or Position.Fixed;
         if (!blockify) return;
 
@@ -60,6 +60,7 @@ internal static class StyleAdjuster
         {
             Display.Inline or Display.InlineBlock => Display.Block,
             Display.InlineFlex => Display.Flex,
+            Display.InlineGrid => Display.Grid,
             _ => style.Display,
         };
     }

@@ -17,7 +17,9 @@ public sealed class SoftwareRasterizer
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(target);
-        var frame = new FrameBuffer(target.Width, target.Height, background);
+        // The page is number 0, drawn last; layers start transparent.
+        var frames = new FrameBuffer[list.LayerCount + 1];
+        for (int i = 0; i < frames.Length; i++) frames[i] = new FrameBuffer(target.Width, target.Height, i == 0 ? background : Color4.Transparent);
         var vertices = list.Vertices;
         var indices = list.Indices;
         int vertexCount = list.VertexCount;
@@ -27,7 +29,7 @@ public sealed class SoftwareRasterizer
         for (int bi = 0; bi < list.Batches.Count; bi++)
         {
             var batchRef = list.Batches[bi].Texture;
-            if (batchRef.Kind != TextureKind.None && textures != null &&
+            if (batchRef.Kind is not (TextureKind.None or TextureKind.Layer) && textures != null &&
                 textures.TryGet(batchRef, out var tex) && tex.IsValid)
             {
                 batchTex[bi] = new RasterTexture(tex.Data, tex.Width, tex.Height, tex.Channels,
@@ -39,7 +41,7 @@ public sealed class SoftwareRasterizer
 
         int h = target.Height;
         int bandHeight = Math.Max(1, (h + Bands - 1) / Bands);
-        void DrawBand(int band)
+        void DrawBand(int band, int layer)
         {
             int y0 = band * bandHeight;
             int y1 = Math.Min(h, y0 + bandHeight);
@@ -47,6 +49,8 @@ public sealed class SoftwareRasterizer
             for (int bi = 0; bi < list.Batches.Count; bi++)
             {
                 var batch = list.Batches[bi];
+                if (batch.Layer != layer) continue;
+                FrameBuffer? shown = batch.Texture.Kind == TextureKind.Layer ? frames[batch.Texture.Id] : null;
                 RasterTexture tex = batchHas[bi] ? batchTex[bi] : noTex;
                 int start = Math.Max(0, batch.IndexStart);
                 int end = Math.Min(Math.Min(batch.IndexStart + batch.IndexCount, list.IndexCount), indices.Length);
@@ -54,16 +58,20 @@ public sealed class SoftwareRasterizer
                 {
                     int ia = indices[ti], ib = indices[ti + 1], ic = indices[ti + 2];
                     if ((uint)ia >= (uint)vertexCount || (uint)ib >= (uint)vertexCount || (uint)ic >= (uint)vertexCount) continue;
-                    TriangleRasterizer.Draw(vertices[ia], vertices[ib], vertices[ic], tex, frame, y0, y1);
+                    TriangleRasterizer.Draw(vertices[ia], vertices[ib], vertices[ic], tex, shown, frames[layer], y0, y1);
                 }
             }
         }
 
-        // The web has a single thread, where waiting for others would hang.
-        if (Environment.ProcessorCount > 1) Parallel.For(0, Bands, DrawBand);
-        else
-            for (int band = 0; band < Bands; band++) DrawBand(band);
+        for (int i = 1; i <= frames.Length; i++)
+        {
+            int layer = i % frames.Length;
+            // The web has a single thread, where waiting for others would hang.
+            if (Environment.ProcessorCount > 1) Parallel.For(0, Bands, band => DrawBand(band, layer));
+            else
+                for (int band = 0; band < Bands; band++) DrawBand(band, layer);
+        }
 
-        frame.ResolveTo(target);
+        frames[0].ResolveTo(target);
     }
 }

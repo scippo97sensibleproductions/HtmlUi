@@ -1,6 +1,6 @@
 // Copies the authoritative docs from Documentation~/ into src/content/
 // so the site renders the real guide / CSS reference / architecture /
-// changelog / README and the three example pages — never hand-copied text.
+// changelog / README and the example pages — never hand-copied text.
 // Runs automatically before `npm run build` (prebuild).
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -10,13 +10,15 @@ const site = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const docs = resolve(site, '..'); // Documentation~
 const root = resolve(docs, '..'); // repo root
 
+/** Every page the gallery shows. Its picture is public/images/<name>.png. */
+const EXAMPLES = ['menu', 'settings', 'hud', 'inventory-grid', 'drag-inventory', 'select', 'panel-frames'];
+
 const files = [
   [resolve(docs, 'guide.md'), 'src/content/guide.md'],
   [resolve(docs, 'css-reference.md'), 'src/content/css-reference.md'],
   [resolve(docs, 'architecture.md'), 'src/content/architecture.md'],
-  [resolve(docs, 'examples/menu.html'), 'src/content/examples/menu.html'],
-  [resolve(docs, 'examples/settings.html'), 'src/content/examples/settings.html'],
-  [resolve(docs, 'examples/hud.html'), 'src/content/examples/hud.html'],
+  ...EXAMPLES.map((name) => [resolve(docs, `examples/${name}.html`), `src/content/examples/${name}.html`]),
+  [resolve(site, 'public/examples/main-menu-sample.html'), 'src/content/examples/main-menu-sample.html'],
   [resolve(root, 'CHANGELOG.md'), 'src/content/changelog.md'],
   [resolve(root, 'README.md'), 'src/content/readme.md'],
 ];

@@ -94,6 +94,15 @@ public class PageAddressTests
         Assert.AreEqual("/x.png", loader.LastRelative);
     }
 
+    /// <summary>Empty reference stays empty instead of resolving to the base document.</summary>
+    [Test]
+    public void EmptyStaysEmpty()
+    {
+        var loader = new FakeLoader();
+        Assert.AreEqual("", PageAddress.Resolve(loader, "pages/home.html", ""));
+        Assert.AreEqual(0, loader.Calls);
+    }
+
     /// <summary>Seeded fuzz: never Throws - never throws and stays bounded.</summary>
     [Test]
     public void SeededFuzzNeverThrows()

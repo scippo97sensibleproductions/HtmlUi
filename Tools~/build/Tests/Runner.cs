@@ -30,8 +30,17 @@ internal static class Runner
     private static void PrintFailures(ITestResult result)
     {
         bool own = !result.HasChildren || result.FailCount == 0 || result.ResultState.Site is FailureSite.SetUp or FailureSite.TearDown;
-        if (own && result.ResultState.Status == TestStatus.Failed) Console.WriteLine($"FAIL {result.FullName}: {result.Message}");
+        if (own && result.ResultState.Status == TestStatus.Failed) PrintFailure(result);
         foreach (ITestResult child in result.Children) PrintFailures(child);
+    }
+
+    /// <summary>Prints one failure; on GitHub also as an annotation, which is readable without the log.</summary>
+    private static void PrintFailure(ITestResult result)
+    {
+        string text = $"{result.FullName}: {result.Message}";
+        Console.WriteLine("FAIL " + text);
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+            Console.WriteLine("::error title=Test failed::" + text.Replace("%", "%25").Replace("\r", "%0D").Replace("\n", "%0A"));
     }
 
     /// <summary>Selects test cases by layer namespace and by a part of the full name.</summary>

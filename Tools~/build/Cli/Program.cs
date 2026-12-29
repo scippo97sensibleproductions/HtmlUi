@@ -11,18 +11,35 @@ internal static class Program
     /// <summary>Resolves a page argument against the current folder and the root folder.</summary>
     internal static string PageRelativePath(string cwd, string pageArg, string rootArg, out string rootFull)
     {
-        rootFull = !string.IsNullOrEmpty(rootArg)
-            ? Path.GetFullPath(rootArg, cwd)
-            : Path.GetFullPath(Path.GetDirectoryName(Path.GetFullPath(pageArg, cwd)) ?? cwd);
         string pagePath = Path.IsPathRooted(pageArg)
             ? Path.GetFullPath(pageArg)
             : Path.GetFullPath(Path.Combine(cwd, pageArg));
+        rootFull = !string.IsNullOrEmpty(rootArg)
+            ? Path.GetFullPath(rootArg, cwd)
+            : DefaultRoot(pagePath, cwd);
         if (!IsUnderRoot(rootFull, pagePath) && !string.IsNullOrEmpty(rootArg))
         {
             string underRoot = Path.GetFullPath(Path.Combine(rootFull, pageArg));
             if (IsUnderRoot(rootFull, underRoot)) pagePath = underRoot;
         }
         return Path.GetRelativePath(rootFull, pagePath).Replace('\\', '/');
+    }
+
+    /// <summary>
+    /// The root folder when --root is not given: the enclosing ui folder when the page lives under one
+    /// (the StreamingAssets/ui layout, where pages in subfolders share ../shared stylesheets),
+    /// otherwise the page's own folder.
+    /// </summary>
+    private static string DefaultRoot(string pageFullPath, string cwd)
+    {
+        string dir = Path.GetDirectoryName(pageFullPath) ?? cwd;
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        for (string? current = dir; current != null; current = Path.GetDirectoryName(current))
+        {
+            if (string.Equals(Path.GetFileName(current), "ui", comparison)) return current;
+            if (current == Path.GetPathRoot(current)) break;
+        }
+        return dir;
     }
 
     /// <summary>Checks whether a full path stays at or below the root folder.</summary>

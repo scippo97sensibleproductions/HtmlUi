@@ -16,18 +16,15 @@ internal sealed class CheckCommand
         string pagePath = Program.PageRelativePath(cwd, line.Page, line.Root, out string root);
         var loader = new FolderLoader(root);
         UiPage page = UiPage.Load(pagePath, loader, new FolderImages(loader));
-        if (line.States.HasAny)
+        if (line.States.HasAny && !line.States.Apply(page.Document, out string stateError))
         {
-            if (!line.States.Apply(page.Document, out string stateError))
-            {
-                Console.Error.WriteLine(stateError);
-                return 1;
-            }
-            // Styles and their diagnostics are read only for what is shown, so the revealed
-            // state needs an update (at the default viewport, so @media evaluates) before reporting.
-            page.SetViewport(1920, 1080);
-            page.Update(0);
+            Console.Error.WriteLine(stateError);
+            return 1;
         }
+        // Styles and their diagnostics are read only for what is shown, so every page
+        // needs an update (at the default viewport, so @media evaluates) before reporting.
+        page.SetViewport(1920, 1080);
+        page.Update(0);
         return PrintDiagnostics(page.Diagnostics, line.Strict);
     }
 

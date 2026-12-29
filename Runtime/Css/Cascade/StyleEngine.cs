@@ -130,9 +130,12 @@ public sealed class StyleEngine
     private DirtyFlags Restyle(Element element, SiblingIndex siblings, double time)
     {
         var styles = ElementStyles.Of(element);
-        var parent = element.ParentElement is { } parentElement ? ElementStyles.Of(parentElement) : null;
+        var parent = StylePlace.Of(element).ParentElement is { } parentElement ? ElementStyles.Of(parentElement) : null;
 
-        var context = ContextBelow(parent?.MainSlot, parent is not { IsRendered: false }, inlineStyles.Of(element), FractionOf(element));
+        // The options of a select are inside its list, not inside the closed control.
+        bool isInPicker = element.ParentElement is { } around && FormControls.IsSelect(around);
+        var parentSlot = isInPicker ? parent!.PickerSlot : parent?.MainSlot;
+        var context = ContextBelow(parentSlot, isInPicker ? parent!.IsPickerRendered : parent is not { IsRendered: false }, inlineStyles.Of(element), FractionOf(element));
         var changes = Restyle(element, PseudoElement.None, styles.MainSlot, context, siblings, time);
         var main = styles.Main = styles.MainSlot.Style.Current!;
         styles.IsRendered = context.IsParentRendered && main.Display != Display.None;
@@ -143,9 +146,26 @@ public sealed class StyleEngine
         changes |= Restyle(element, PseudoElement.After, styles.AfterSlot, pseudoContext, siblings, time);
         styles.Before = styles.BeforeSlot.Current;
         styles.After = styles.AfterSlot.Current;
+        if (FormControls.IsSelect(element)) changes |= RestylePicker(element, styles, siblings, time);
         if (ChangesContent(changes)) element.MarkContentChanged();
         return changes;
     }
+
+    /// <summary>The two boxes only a select has: its list, which exists while it is open, and its arrow.</summary>
+    private DirtyFlags RestylePicker(Element select, ElementStyles styles, SiblingIndex siblings, double time)
+    {
+        bool wasRendered = styles.IsPickerRendered;
+        bool isOpen = styles.IsRendered && (select.State & ElementState.Open) != 0;
+        var changes = Restyle(select, PseudoElement.Picker, styles.PickerSlot, ContextBelow(styles.MainSlot, isOpen, null, null), siblings, time);
+        changes |= Restyle(select, PseudoElement.PickerIcon, styles.PickerIconSlot, ContextBelow(styles.MainSlot, styles.IsRendered, null, null), siblings, time);
+        styles.Picker = styles.PickerSlot.Current;
+        styles.PickerIcon = styles.PickerIconSlot.Current;
+        styles.IsPickerRendered = isOpen && styles.Picker is { Display: not Display.None };
+        return styles.IsPickerRendered == wasRendered ? changes : changes | DirtyFlags.Structure;
+    }
+
+    /// <summary>These boxes exist only when a rule gives them content.</summary>
+    private static bool NeedsContent(PseudoElement pseudo) => pseudo is not (PseudoElement.None or PseudoElement.Picker);
 
     /// <summary>True for changes after which the element and what is around it need a new layout.</summary>
     internal static bool ChangesContent(DirtyFlags changes) => (changes & (DirtyFlags.Layout | DirtyFlags.Structure)) != 0;
@@ -163,7 +183,7 @@ public sealed class StyleEngine
     {
         rules.Collect(element, pseudo, siblings, blocks);
         // Most elements have no ::before or ::after, now or before.
-        if (pseudo != PseudoElement.None && blocks.Count == 0 && slot.Current == null) return DirtyFlags.None;
+        if (NeedsContent(pseudo) && blocks.Count == 0 && slot.Current == null) return DirtyFlags.None;
         var changes = DirtyFlags.None;
         if (slot.TakeOver(blocks, context))
         {
@@ -181,10 +201,10 @@ public sealed class StyleEngine
     /// <summary>The style from the collected blocks. A pseudo-element exists only when one of them gives it content.</summary>
     private ComputedStyle? Compute(PseudoElement pseudo, in StyleContext context, ComputedStyle? parent)
     {
-        if (pseudo != PseudoElement.None && blocks.Count == 0) return null;
+        if (NeedsContent(pseudo) && blocks.Count == 0) return null;
         values.Fill(blocks, context.StyleAttribute);
         if (context.Fraction is { } fraction) values.Variables["--value"] = fraction.ToString("0.######", CultureInfo.InvariantCulture);
         var style = resolver.Resolve(values.Winners, values.Variables, parent);
-        return pseudo == PseudoElement.None || style.Content != null ? style : null;
+        return !NeedsContent(pseudo) || style.Content != null ? style : null;
     }
 }

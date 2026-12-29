@@ -41,12 +41,21 @@ internal sealed class QuadEmitter
     /// <summary>Paint sequence (for clip nodes) of the current build.</summary>
     private PaintSequence sequence = new();
 
+    /// <summary>Fades boxes as one picture; every shape inside such a box is reported to it.</summary>
+    public GroupOpacity Groups { get; } = new();
+
+    /// <summary>True while shapes are collected that count as one, such as the letters of a line.</summary>
+    private bool isCollecting;
+    private DeviceRect collected;
+    private DeviceRect collectedDrawn;
+
     /// <summary>Binds the emitter to one output list, context scale and paint sequence.</summary>
     public void Begin(DisplayList output, float scale, PaintSequence sequence)
     {
         this.output = output;
         this.scale = float.IsFinite(scale) && scale > 0f ? scale : 1f;
         this.sequence = sequence;
+        isCollecting = false;
     }
 
     /// <summary>Device scale for this emitter.</summary>
@@ -124,17 +133,76 @@ internal sealed class QuadEmitter
             var polygon = CutOuterClips(this.polygon, innermost);
             if (polygon.Count < 3) return;
             WriteFan(polygon, shape, step, cx, cy, hx, hy, radii, innermost);
+            if (Groups.IsActive) Report(shape, step, DeviceRect.Around(polygon));
             return;
         }
         CutAllPieces(this.polygon, innermost, step.PolygonClip);
+        var drawn = DeviceRect.Empty;
         foreach (var piece in piecesA)
         {
             if (piece.Count < 3) continue;
+            if (Groups.IsActive) drawn = drawn.Union(DeviceRect.Around(piece));
             // Keep the innermost rounded-rect clip in the shader: CPU cutting against rect clips
             // would lose its corners if we passed -1 here.
             WriteFan(piece, shape, step, cx, cy, hx, hy, radii, innermost);
         }
         Recycle(piecesA);
+        if (Groups.IsActive && !drawn.IsEmpty) Report(shape, step, drawn);
+    }
+
+    /// <summary>Counts the shapes until <see cref="EndShape"/> as one for the opacity of a group: they touch, but do not lie on each other.</summary>
+    public void BeginShape()
+    {
+        if (!Groups.IsActive) return;
+        isCollecting = true;
+        (collected, collectedDrawn) = (DeviceRect.Empty, DeviceRect.Empty);
+    }
+
+    /// <summary>Ends what <see cref="BeginShape"/> started.</summary>
+    public void EndShape()
+    {
+        if (!isCollecting) return;
+        isCollecting = false;
+        if (!collectedDrawn.IsEmpty) Groups.Add([collected], collectedDrawn);
+    }
+
+    /// <summary>Tells the opacity group where a shape has a colour. The quad is a little larger, so that edges can be smooth.</summary>
+    private void Report(in QuadShape shape, in PaintStep step, in DeviceRect quad)
+    {
+        var drawn = quad;
+        if (step.Clip >= 0 && sequence.Clips[step.Clip] is { IsRect: true } clip)
+        {
+            // This clip is applied by the shader, which softens its edge by up to a pixel.
+            var (x, y, w, h) = (clip.Rect.X, clip.Rect.Y, clip.Rect.W, clip.Rect.H);
+            var cut = DeviceRect.Around(x, y, x + w, y + h, clip.Rect.Matrix, scale);
+            drawn = drawn.Intersect(new DeviceRect(cut.Left - 1f, cut.Top - 1f, cut.Right + 1f, cut.Bottom + 1f));
+            if (drawn.IsEmpty) return;
+        }
+        float reach = shape.Mode == PaintMode.OuterShadow ? 3f * Math.Max(shape.Sigma, 0f) : 0f;
+        float left = shape.X - reach, top = shape.Y - reach, right = shape.X + shape.W + reach, bottom = shape.Y + shape.H + reach;
+        if (isCollecting)
+        {
+            collected = collected.Union(DeviceRect.Around(left, top, right, bottom, step.World, scale).Intersect(drawn));
+            collectedDrawn = collectedDrawn.Union(drawn);
+            return;
+        }
+        if (shape.Mode != PaintMode.Border)
+        {
+            Groups.Add([DeviceRect.Around(left, top, right, bottom, step.World, scale).Intersect(drawn)], drawn);
+            return;
+        }
+        // A border leaves its inside free. A side is as wide as its round corners.
+        var (inner, radii) = (shape.Inner, shape.Radii);
+        float innerTop = top + Math.Max(inner.Top, Math.Max(radii.TopLeft, radii.TopRight));
+        float innerRight = right - Math.Max(inner.Right, Math.Max(radii.TopRight, radii.BottomRight));
+        float innerBottom = bottom - Math.Max(inner.Bottom, Math.Max(radii.BottomLeft, radii.BottomRight));
+        float innerLeft = left + Math.Max(inner.Left, Math.Max(radii.TopLeft, radii.BottomLeft));
+        Groups.Add([
+            DeviceRect.Around(left, top, right, innerTop, step.World, scale).Intersect(drawn),
+            DeviceRect.Around(innerRight, top, right, bottom, step.World, scale).Intersect(drawn),
+            DeviceRect.Around(left, innerBottom, right, bottom, step.World, scale).Intersect(drawn),
+            DeviceRect.Around(left, top, innerLeft, bottom, step.World, scale).Intersect(drawn),
+        ], drawn);
     }
 
     /// <summary>

@@ -188,6 +188,32 @@ public sealed class StyleResolverTests
         StringAssert.Contains("invalid value 'not-a-number' for 'order' after replacing var()", bag.Items[0].Message);
     }
 
+    /// <summary>A blurred shadow arriving through var() is drawn in full, so nothing is reported.</summary>
+    [Test] public void VariableBlurredTextShadowIsClean()
+    {
+        var bag = new DiagnosticBag();
+        var resolver = new StyleResolver(bag);
+        var winners = EmptyWinners();
+        Set(winners, "text-shadow", "var(--s)", hasVariables: true);
+        var variables = new Dictionary<string, string> { ["--s"] = "1px 1px 4px red" };
+        ComputedStyle style = resolver.Resolve(winners, variables, null);
+        Assert.AreEqual(1, style.TextShadows.Length);
+        Assert.AreEqual(4f, style.TextShadows[0].Blur);
+        Assert.AreEqual(0, bag.Items.Count);
+    }
+
+    /// <summary>A sharp shadow through var() is clean: no CSS014 for a value that is fully drawn.</summary>
+    [Test] public void VariableSharpTextShadowIsClean()
+    {
+        var bag = new DiagnosticBag();
+        var resolver = new StyleResolver(bag);
+        var winners = EmptyWinners();
+        Set(winners, "text-shadow", "var(--s)", hasVariables: true);
+        ComputedStyle style = resolver.Resolve(winners, new Dictionary<string, string> { ["--s"] = "4px 4px 0 var(--pink, red), 9px 9px 0 #000" }, null);
+        Assert.AreEqual(2, style.TextShadows.Length);
+        Assert.AreEqual(0, bag.Items.Count);
+    }
+
     [Test] public void NegativeFlexGrowIsRefused()
     {
         var bag = new DiagnosticBag();

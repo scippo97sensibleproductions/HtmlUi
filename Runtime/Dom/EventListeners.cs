@@ -13,6 +13,9 @@ internal sealed class EventListeners
     /// <summary>Registers a handler for the type.</summary>
     internal void Add(string type, Action<UiEvent> handler) => byType[type] = [.. byType.GetValueOrDefault(type) ?? [], handler];
 
+    /// <summary>True when somebody listens to the type.</summary>
+    internal bool Has(string type) => byType.ContainsKey(type);
+
     /// <summary>Removes one registration.</summary>
     internal void Remove(string type, Action<UiEvent> handler)
     {

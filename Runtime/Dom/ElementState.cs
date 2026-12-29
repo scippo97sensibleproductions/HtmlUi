@@ -35,4 +35,16 @@ public enum ElementState
 
     /// <summary>This element or a descendant has the focus (<c>:focus-within</c>).</summary>
     FocusWithin = 64,
+
+    /// <summary>The element is being dragged (<c>:dragging</c>).</summary>
+    Dragging = 128,
+
+    /// <summary>A drop here would be accepted (<c>:drag-over</c>).</summary>
+    DragOver = 256,
+
+    /// <summary>This is the copy that follows the pointer during a drag (<c>:drag-image</c>).</summary>
+    DragImage = 512,
+
+    /// <summary>The list of a select is open (<c>:open</c>).</summary>
+    Open = 1024,
 }

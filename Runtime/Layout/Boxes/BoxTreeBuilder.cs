@@ -50,6 +50,7 @@ internal sealed class BoxTreeBuilder
         };
         ApplyReplaced(element, box);
         box.FieldWidth = FormControls.IsTextField(element) ? TextFieldWidth : FormControls.IsRange(element) ? SliderWidth : null;
+        if (FormControls.IsSelect(element)) box.Display = SelectLabel.DisplayOf(box.Display);
         if (blockify) box.Display = Blockify(box.Display);
 
         var raw = new List<LayoutBox>();
@@ -61,21 +62,15 @@ internal sealed class BoxTreeBuilder
             string? text = InputText(element);
             if (text.Length > 0) raw.Add(TextBox(text, element, style));
         }
+        else if (FormControls.IsSelect(element))
+        {
+            // The options are in the list, which BuildPicker makes while it is open.
+            raw.Add(SelectLabel.Build(element, style, context));
+            if (BuildPseudo(element, styles.PickerIcon, BoxKind.PickerIcon, depth) is { } icon) raw.Add(icon);
+        }
         else if (box.Replaced == null)
         {
-            foreach (Node child in element.Children)
-            {
-                if (child is TextNode textNode)
-                {
-                    string data = textNode.Data ?? "";
-                    if (data.Length > 0) raw.Add(TextBox(data, element, style));
-                }
-                else if (child is Element childElement)
-                {
-                    LayoutBox? childBox = BuildElement(childElement, depth + 1, blockify: false);
-                    if (childBox != null) raw.Add(childBox);
-                }
-            }
+            AddChildNodes(element, style, depth, raw);
         }
 
         LayoutBox? after = BuildPseudo(element, styles.After, BoxKind.After, depth);
@@ -84,6 +79,35 @@ internal sealed class BoxTreeBuilder
         AssembleChildren(box, raw);
         box.Origin = new BoxOrigin(conditions, element.ContentVersion, depth, box.Display);
         return box;
+    }
+
+    /// <summary>The list of an open select with a box for each option; null while it is not shown. It has no parent box.</summary>
+    internal LayoutBox? BuildPicker(Element select)
+    {
+        if (ElementStyles.Find(select) is not { IsPickerRendered: true, Picker: { } style } || select.GetBox()?.Origin is not { } origin) return null;
+        var box = new LayoutBox { Kind = BoxKind.Picker, Element = select, Style = style, Display = Blockify(style.Display) };
+        var raw = new List<LayoutBox>();
+        AddChildNodes(select, style, origin.Depth, raw);
+        AssembleChildren(box, raw);
+        return box;
+    }
+
+    /// <summary>Boxes for the text and the elements directly inside an element.</summary>
+    private void AddChildNodes(Element element, ComputedStyle style, int depth, List<LayoutBox> raw)
+    {
+        foreach (Node child in element.Children)
+        {
+            if (child is TextNode textNode)
+            {
+                string data = textNode.Data ?? "";
+                if (data.Length > 0) raw.Add(TextBox(data, element, style));
+            }
+            else if (child is Element childElement)
+            {
+                LayoutBox? childBox = BuildElement(childElement, depth + 1, blockify: false);
+                if (childBox != null) raw.Add(childBox);
+            }
+        }
     }
 
     /// <summary>Text an input shows: placeholder when empty, bullets for passwords, value for text/button kinds.</summary>
@@ -96,7 +120,7 @@ internal sealed class BoxTreeBuilder
     }
 
     /// <summary>A size-0 inline text box carrying its characters for inline layout.</summary>
-    private static LayoutBox TextBox(string data, Element element, ComputedStyle style) => new()
+    internal static LayoutBox TextBox(string data, Element element, ComputedStyle style) => new()
     {
         Kind = BoxKind.Text,
         Element = element,
@@ -152,18 +176,19 @@ internal sealed class BoxTreeBuilder
             : fallback;
     }
 
-    /// <summary>Blockifies a display value for out-of-flow boxes, flex items and the root.</summary>
+    /// <summary>Blockifies a display value for out-of-flow boxes, flex and grid items and the root.</summary>
     internal static Display Blockify(Display display) => display switch
     {
         Display.Inline or Display.InlineBlock => Display.Block,
         Display.InlineFlex => Display.Flex,
+        Display.InlineGrid => Display.Grid,
         _ => display,
     };
 
-    /// <summary>Blockifies flex items/out-of-flow children, then wraps inline runs in anonymous blocks.</summary>
+    /// <summary>Blockifies flex and grid items/out-of-flow children, then wraps inline runs in anonymous blocks.</summary>
     private void AssembleChildren(LayoutBox box, List<LayoutBox> raw)
     {
-        bool parentIsFlex = box.Display is Display.Flex or Display.InlineFlex;
+        bool parentIsFlex = box.IsFlexContainer;
         foreach (LayoutBox child in raw)
         {
             if (child.IsOutOfFlow || parentIsFlex) child.Display = Blockify(child.Display);

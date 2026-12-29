@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: automatic minimum, clipping items and min-width</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;width:200px;gap:4px;margin-bottom:9px}.w{width:150px;height:10px}
+#g1{grid-template-columns:1fr 1fr}#g2{grid-template-columns:1fr 1fr}#b1{overflow:hidden}#g3{grid-template-columns:1fr 1fr}#c1{min-width:0}#g4{grid-template-columns:minmax(0,1fr) 1fr}#g5{grid-template-columns:1fr 1fr}#e1{grid-column:span 2}#e1 .w{width:250px}#g6{grid-template-columns:auto auto}#f1{min-width:60px}
+</style></head><body>
+<div id="g1" class="g"><div id="a1"><div class="w"></div></div><div id="a2">text</div></div>
+<div id="g2" class="g"><div id="b1"><div class="w"></div></div><div id="b2">text</div></div>
+<div id="g3" class="g"><div id="c1"><div class="w"></div></div><div id="c2">text</div></div>
+<div id="g4" class="g"><div id="d1"><div class="w"></div></div><div id="d2">text</div></div>
+<div id="g5" class="g"><div id="e1"><div class="w"></div></div><div id="e2">text</div></div>
+<div id="g6" class="g"><div id="f1"><div class="w"></div></div><div id="f2">text</div></div>
+</body></html>

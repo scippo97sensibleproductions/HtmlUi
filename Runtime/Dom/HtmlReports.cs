@@ -55,6 +55,10 @@ internal sealed class HtmlReports
     internal void NotSupported(HtmlToken token) =>
         bag.Warn("HTML004", "<" + token.Tag + "> is not supported", "It is laid out as an inline element; use div or span with CSS instead.", source, token.Line, token.Column);
 
+    /// <summary>HTML004: a select that asks for more than one choice or for an open list.</summary>
+    internal void UnsupportedSelect(HtmlToken token, string attribute) =>
+        bag.Warn("HTML004", "\"" + attribute + "\" on <select> is not supported", "It works as a dropdown with one choice; use checkboxes for several.", source, token.Line, token.Column);
+
     /// <summary>HTML004: a tag name HTML does not know, with a nearest-name hint.</summary>
     internal void UnknownTag(HtmlToken token) =>
         bag.Warn("HTML004", "Unknown tag <" + token.Tag + ">", HtmlTags.UnknownTagHint(token.Tag), source, token.Line, token.Column);

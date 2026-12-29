@@ -54,8 +54,10 @@ internal sealed class InputScript
             ("up", []) => (UiPage page, ref double _) => page.Navigate(NavDirection.Up),
             ("down", []) => (UiPage page, ref double _) => page.Navigate(NavDirection.Down),
             ("submit", []) => (UiPage page, ref double _) => page.Submit(),
+            ("grab", []) => (UiPage page, ref double _) => page.Grab(),
             ("cancel", []) => (UiPage page, ref double _) => page.Cancel(),
             ("hover", [var x, var y]) when float.IsFinite(x) && float.IsFinite(y) => (UiPage page, ref double _) => page.PointerMove(x, y),
+            ("drag", [var x, var y, var toX, var toY]) when float.IsFinite(x) && float.IsFinite(y) && float.IsFinite(toX) && float.IsFinite(toY) => (UiPage page, ref double _) => Drag(page, x, y, toX, toY),
             ("press", [var x, var y]) when float.IsFinite(x) && float.IsFinite(y) => (UiPage page, ref double _) => Press(page, x, y),
             ("release", []) => (UiPage page, ref double _) => page.PointerUp(0),
             ("click", [var x, var y]) when float.IsFinite(x) && float.IsFinite(y) => (UiPage page, ref double _) => Click(page, x, y),
@@ -70,6 +72,13 @@ internal sealed class InputScript
     {
         page.PointerMove(x, y);
         page.PointerDown(0);
+    }
+
+    /// <summary>Drags from one point to another and holds there; "release" drops.</summary>
+    private static void Drag(UiPage page, float x, float y, float toX, float toY)
+    {
+        Press(page, x, y);
+        page.PointerMove(toX, toY);
     }
 
     /// <summary>Press plus release at a point.</summary>

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: align-items: baseline in a row and the baseline of an inline-grid</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+body{line-height:24px}#g{display:grid;grid-template-columns:repeat(3,100px);align-items:baseline;row-gap:5px}#b{font-size:40px;line-height:48px}#c{padding-top:15px}#e{font-size:30px;line-height:36px}
+.i{display:inline-grid;grid-template-columns:auto auto;gap:8px;padding:6px}#q{font-size:32px;line-height:40px}
+</style></head><body>
+<div id="g"><div id="a">a</div><div id="b">b</div><div id="c">c</div><div id="d">d</div><div id="e">e</div><div id="f" style="align-self:end">f</div></div>
+<div><span id="p">before</span> <div id="i" class="i"><div id="q">Q</div><div id="r">R</div><div id="s">S</div></div> after</div>
+</body></html>

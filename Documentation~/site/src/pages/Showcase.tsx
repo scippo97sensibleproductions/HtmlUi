@@ -1,138 +1,52 @@
-import * as React from 'react';
-import { Gauge, MonitorPlay, Settings2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Slider } from '@/components/ui/slider';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CodeBlock, InlineCode, PageHeader, P, Procedure, QuitDialog, SectionHeader, WrongRight } from '@/components/docs';
-import { VERSION } from '@/config/site';
+import { CodeBlock, DocLink, InlineCode, P, PageHeader, Procedure, SectionHeader } from '@/components/docs';
+import { IntroExample } from '@/components/docs/IntroExample';
+import { DRAG_CS, GRID_CS, SELECT_CS } from '@/components/docs/IntroSnippets';
+import inventoryGridHtml from '@/content/examples/inventory-grid.html?raw';
+import dragInventoryHtml from '@/content/examples/drag-inventory.html?raw';
+import selectHtml from '@/content/examples/select.html?raw';
+import panelFramesHtml from '@/content/examples/panel-frames.html?raw';
 import menuHtml from '@/content/examples/menu.html?raw';
 import settingsHtml from '@/content/examples/settings.html?raw';
 import hudHtml from '@/content/examples/hud.html?raw';
 
-/* Live recreations of the HtmlUi example patterns, in React. Each block pairs
-   the working control with the HtmlUi HTML/CSS/C# that produces it in Unity. */
+/* The seven pages of Documentation~/examples. Pictures come from the
+   command-line renderer and sources from the repository (sync-docs.mjs),
+   so nothing here is a copy that can go stale. */
 
-const MENU_HTML = `<body data-focus-on-hover data-cancel="resume">
-  <div class="menu">
-    <h1 id="title">Paused</h1>
-    <button id="resume" autofocus>Resume</button>
-    <button id="restart">Restart</button>
-    <button id="quit">Quit</button>
-  </div>
-</body>
-<style>
-  button { height: 80px; padding: 0 32px; border: 0; background: #222; color: #fff;
-           font: inherit; text-align: left; transition: transform .12s; }
-  button:focus { background: var(--accent); color: #000; transform: translateX(16px); }
-</style>`;
+const FONTS = <>the <InlineCode>fonts</InlineCode> folder</>;
 
-const SETTINGS_CS = `var volume = page.Get("volume");
-volume.AddEventListener("input", _ => SetVolume(RangeValue.Of(volume).Fraction));
-volume.AddEventListener("change", _ => Save());
-page.Get("shake").AddEventListener("change",
-    e => SetShake(e.Target.HasAttribute("checked")));`;
+const OVERVIEW = [
+  { name: 'inventory-grid', label: 'Inventory grid', use: 'Slots, big items, details panel' },
+  { name: 'drag-inventory', label: 'Drag and drop', use: 'Move items between places' },
+  { name: 'select', label: 'Dropdowns', use: 'One choice out of many' },
+  { name: 'panel-frames', label: 'Picture frames', use: 'One picture around any box' },
+  { name: 'menu', label: 'Main menu', use: 'Buttons in a centred column' },
+  { name: 'settings', label: 'Settings', use: 'Sliders, checkbox, text field' },
+  { name: 'hud', label: 'HUD', use: 'Bars and slots over the game' },
+] as const;
 
-const HUD_CS = `page.Get("speed").TextContent = speed.ToString();
-page.Get("health-bar").SetAttribute("value",
-    health.ToString(CultureInfo.InvariantCulture));        // 0..1
-page.Get("health").ClassList.Set("low", health < 0.25f);`;
-
-function MenuDemo() {
-  // One highlight, like data-focus-on-hover: hovering moves real focus.
-  const [focused, setFocused] = React.useState<string | null>(null);
-  const [log, setLog] = React.useState('Hover or Tab to a button — focus follows the mouse, one highlight only — then press Enter.');
-  const items = ['Resume', 'Restart', 'Quit'];
-  return (
-    <div className="border border-metro-border bg-metro-card p-6">
-      <p className="mb-6 text-4xl font-extrabold text-metro-text">Paused</p>
-      <div className="flex max-w-sm flex-col gap-2">
-        {items.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onFocus={() => setFocused(item)}
-            onMouseEnter={(e) => e.currentTarget.focus()}
-            onClick={() => setLog(`"${item}" clicked — in Unity: page.Get("${item.toLowerCase()}").OnClick(…)`)}
-            className={`h-14 border px-6 text-left text-lg font-bold transition-all duration-150 focus:outline-none ${
-              focused === item ? 'translate-x-4 border-[#FFB900] bg-[#FFB900] text-black' : 'border-[#444444] bg-[#333333] text-white'
-            }`}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-      <p className="mt-6 font-mono text-[11px] text-metro-text-secondary">{log}</p>
-      <p className="mt-1 font-mono text-[11px] text-metro-text-disabled">focused: {focused ?? '— none yet'} · :focus shifts the block, exactly like the HtmlUi page</p>
-    </div>
-  );
+const FRAME_CSS = `.frame {
+  border: 32px solid #96622a;                              /* the space for the frame, and what shows without the picture */
+  border-image: url(panel-frame.png) 32 fill round;        /* after border, because border removes it */
 }
+.thick { border-width: 64px; }                             /* same picture, drawn at twice the size */`;
 
-function SettingsDemo() {
-  const [volume, setVolume] = React.useState([80]);
-  const [shake, setShake] = React.useState(true);
-  const [name, setName] = React.useState('');
-  const [saved, setSaved] = React.useState('');
+function Overview() {
   return (
-    <div className="border border-metro-border bg-metro-card p-6">
-      <div className="flex h-14 items-center gap-4 border-b border-metro-border-subtle">
-        <label className="w-36 shrink-0 text-[13px] text-metro-text" htmlFor="demo-volume">Volume</label>
-        <Slider id="demo-volume" value={volume} onValueChange={setVolume} max={100} step={1} className="flex-1" />
-        <span className="w-10 text-right font-mono text-[13px] text-metro-text">{volume[0]}</span>
-      </div>
-      <div className="flex h-14 items-center gap-4 border-b border-metro-border-subtle">
-        <label className="w-36 shrink-0 text-[13px] text-metro-text" htmlFor="demo-shake">Camera shake</label>
-        <Checkbox id="demo-shake" checked={shake} onCheckedChange={(v) => setShake(v === true)} />
-        <span className="font-mono text-[11px] text-metro-text-secondary">{shake ? 'checked' : 'unchecked'}</span>
-      </div>
-      <div className="flex h-14 items-center gap-4">
-        <label className="w-36 shrink-0 text-[13px] text-metro-text" htmlFor="demo-name">Name</label>
-        <Input id="demo-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={20} className="max-w-xs" />
-      </div>
-      <div className="mt-4 flex items-center gap-3">
-        <Button size="sm" onClick={() => setSaved(`Saved — volume ${volume[0]}, shake ${shake ? 'on' : 'off'}, name "${name || '…'}"`)}>
-          Save (change event)
-        </Button>
-        {saved && <span className="font-mono text-[11px] text-metro-text-secondary">{saved}</span>}
-      </div>
-    </div>
-  );
-}
-
-function HudDemo() {
-  const [health, setHealth] = React.useState([72]);
-  const low = health[0] < 25;
-  return (
-    <div className="relative h-52 border border-metro-border bg-[#151A24] p-6">
-      <div className={`absolute bottom-6 left-6 w-64 p-4 text-white transition-colors duration-300 ${low ? 'bg-[rgba(120,0,0,0.7)]' : 'bg-black/50'}`}>
-        <span className="text-[13px] uppercase tracking-wider">Health</span>
-        <div className="mt-2 h-4 w-full bg-white/20">
-          <div className={`h-full transition-all duration-150 ${low ? 'bg-[#FF4040]' : 'bg-[#46D369]'}`} style={{ width: `${health[0]}%` }} />
-        </div>
-        <span className="mt-1 block font-mono text-[11px] text-white/70">{health[0]} / 100{low ? ' — .low class applied' : ''}</span>
-      </div>
-      <div className="absolute bottom-6 right-6 bg-black/50 px-4 py-3 font-mono text-2xl text-white">
-        128 <span className="text-[12px] text-white/60">km/h</span>
-      </div>
-      <div className="absolute left-6 top-6 flex w-64 items-center gap-3">
-        <span className="text-[11px] uppercase tracking-wider text-white/70">Try health</span>
-        <Slider value={health} onValueChange={setHealth} max={100} step={1} />
-      </div>
-    </div>
-  );
-}
-
-function DialogDemo() {
-  const [open, setOpen] = React.useState(false);
-  const [result, setResult] = React.useState('');
-  return (
-    <div className="border border-metro-border bg-metro-card p-6">
-      <Button variant="danger" onClick={() => { setOpen(true); setResult(''); }}>Quit</Button>
-      {result && <span className="ml-3 font-mono text-[11px] text-metro-text-secondary">{result}</span>}
-      <QuitDialog open={open} onClose={(how) => { setOpen(false); setResult(how); }} />
-    </div>
+    <nav aria-label="Examples on this page" className="my-6 grid grid-cols-2 gap-px border border-metro-border bg-metro-border sm:grid-cols-3">
+      {OVERVIEW.map((e) => (
+        <button
+          key={e.name}
+          type="button"
+          onClick={() => document.getElementById(`example-${e.name}`)?.scrollIntoView({ block: 'start' })}
+          className="bg-metro-card text-left transition-colors duration-150 hover:bg-metro-card-hover focus-visible:shadow-[inset_0_0_0_2px_#0078D7] focus-visible:outline-none"
+        >
+          <span className="block p-1"><img src={`images/${e.name}.png`} alt="" width={1920} height={1080} className="block h-auto w-full" /></span>
+          <span className="block px-3 pt-1 text-[12px] font-bold uppercase tracking-wider text-metro-text">{e.label}</span>
+          <span className="block px-3 pb-3 text-[12px] leading-snug text-metro-text-secondary">{e.use}</span>
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -140,119 +54,155 @@ export default function Showcase() {
   return (
     <div>
       <PageHeader
-        eyebrow="Documentation · Showcase"
-        title="Components & examples"
-        lead="Every block below runs live. The code beside each block is the HtmlUi page and C# that produce the same screen inside Unity. Copy the code, check it with the CLI, and press Play."
-        accent="#D83B01"
+        eyebrow="Learn · Examples"
+        title="Examples gallery"
+        lead="Seven complete pages to copy. Each has the picture that HtmlUi draws, what you can learn from it, the C# that connects it, and the full source."
+        accent="#0078D7"
       />
-
-      <SectionHeader accent="#0078D7" icon={<MonitorPlay size={16} strokeWidth={1.5} />}>Drive the pause menu with :focus</SectionHeader>
-      <P>No C# navigation code is required. Tab and the arrow keys move focus, and the <InlineCode>:focus</InlineCode> rule restyles the focused button.</P>
-      <MenuDemo />
-      <CodeBlock code={MENU_HTML} language="html" />
-
-      <SectionHeader accent="#6B2C91" icon={<Settings2 size={16} strokeWidth={1.5} />}>Try the settings controls</SectionHeader>
       <P>
-        Drag the slider (<InlineCode>input</InlineCode> fires while it moves), toggle the box, type a name, then Save (<InlineCode>change</InlineCode> fires on release).
+        The command-line renderer of HtmlUi drew every picture here; no browser was involved. The pages are in{' '}
+        <InlineCode>Documentation~/examples</InlineCode>, and the tests load each of them and fail when one gives a message.
       </P>
-      <SettingsDemo />
-      <CodeBlock code={SETTINGS_CS} language="csharp" />
+      <Overview />
 
-      <SectionHeader accent="#107C10" icon={<Gauge size={16} strokeWidth={1.5} />}>Update HUD values live</SectionHeader>
-      <P>Lower health below 25 and C# adds the <InlineCode>.low</InlineCode> class. This demo tracks that class in React state.</P>
-      <HudDemo />
-      <CodeBlock code={HUD_CS} language="csharp" />
-
-      <SectionHeader accent="#E81123">Open a dialog with no code</SectionHeader>
-      <P>
-        <InlineCode>commandfor / command</InlineCode> opens and closes it; an open dialog blocks input behind it, takes focus and returns it.
-        The red header bar and flat <InlineCode>rgba(0,0,0,.8)</InlineCode> backdrop follow the Metro modal pattern.
-      </P>
-      <DialogDemo />
-
-      <SectionHeader accent="#00A5A5">Components this site uses</SectionHeader>
-      <P>
-        This documentation site is built with React and shadcn/ui components on Radix. The site flattens those components to the Metro style
-        guide: a 2px radius, no shadows, and an inset border on focus instead of an outline ring. The controls below mirror the HtmlUi
-        patterns above, restyled for the web.
-      </P>
-      <div className="space-y-4 border border-metro-border bg-metro-card p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button>Primary</Button>
-          <Button variant="secondary">Secondary</Button>
-          <Button variant="danger">Danger</Button>
-          <Button disabled>Disabled</Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="green">Connected</Badge>
-          <Badge variant="red">Error</Badge>
-          <Badge variant="yellow">Pending</Badge>
-          <Badge variant="neutral">Ready</Badge>
-          <Badge variant="outline">v{VERSION}</Badge>
-        </div>
-        <Input placeholder="Monospace data input. Try typing 0123." className="max-w-sm" inputMode="numeric" />
-      </div>
-      <CodeBlock language="html" code={`<!-- The same controls, as an HtmlUi page -->
-<button id="resume" autofocus>Resume</button>
-<input id="volume" type="range" min="0" max="100" value="80">
-<input id="shake" type="checkbox" checked>
-<span class="badge connected">Connected</span>`} />
-
-      <SectionHeader accent="#D83B01" icon={<MonitorPlay size={16} strokeWidth={1.5} />}>Pages rendered by the HtmlUi CLI</SectionHeader>
-      <P>The HtmlUi CLI renderer drew these three example pages. No browser produced these pictures.</P>
-      <Tabs defaultValue="menu" className="border border-metro-border bg-metro-card">
-        <TabsList className="flex w-full">
-          <TabsTrigger value="menu" className="flex-1">Menu</TabsTrigger>
-          <TabsTrigger value="settings" className="flex-1">Settings</TabsTrigger>
-          <TabsTrigger value="hud" className="flex-1">HUD</TabsTrigger>
-        </TabsList>
-        {(['menu', 'settings', 'hud'] as const).map((id) => (
-          <TabsContent key={id} value={id}>
-            <img src={`images/${id}.png`} alt={`${id} example rendered by HtmlUi`} className="block w-full" />
-          </TabsContent>
-        ))}
-      </Tabs>
-      <P>
-        Source pages live in <InlineCode>Documentation~/examples</InlineCode> and are loaded by the test suite, so a broken example
-        fails the tests before it misleads a reader. The tabs below show each file verbatim. The site syncs each file from the repository at
-        build time, including its fonts:
-      </P>
-      <Tabs defaultValue="menu-src" className="border border-metro-border bg-metro-card">
-        <TabsList className="flex w-full">
-          <TabsTrigger value="menu-src" className="flex-1">menu.html</TabsTrigger>
-          <TabsTrigger value="settings-src" className="flex-1">settings.html</TabsTrigger>
-          <TabsTrigger value="hud-src" className="flex-1">hud.html</TabsTrigger>
-        </TabsList>
-        <TabsContent value="menu-src"><CodeBlock code={menuHtml} language="html" className="m-0 border-0" /></TabsContent>
-        <TabsContent value="settings-src"><CodeBlock code={settingsHtml} language="html" className="m-0 border-0" /></TabsContent>
-        <TabsContent value="hud-src"><CodeBlock code={hudHtml} language="html" className="m-0 border-0" /></TabsContent>
-      </Tabs>
-
-      <WrongRight
-        pairs={[
-          {
-            title: 'Copying a screenshot instead of the page',
-            wrong: <>Recreating a screen from a picture — sizes, states and focus order are guesses that drift from the engine on the first edit.</>,
-            right: <>Copy the synced page beside each tab (<InlineCode>Documentation~/examples</InlineCode>), run <InlineCode>htmlui.ps1 check</InlineCode>, render it, and compare your PNG with the CLI picture above.</>,
-          },
-          {
-            title: 'Driving the replica with the mouse only',
-            wrong: <>Clicking through the live demo and calling it verified — hover and focus are different models, and the pad path stays unproven.</>,
-            right: <>Tab/arrows to move, Enter to activate, Escape to cancel — then the same sequence from the CLI (<InlineCode>--input "right submit"</InlineCode>).</>,
-          },
+      <IntroExample
+        name="inventory-grid" title="Inventory grid" accent="#0078D7" since="0.1.4" source={inventoryGridHtml}
+        alt="An inventory: a grid of square slots where the shield covers two by two cells, next to a panel with details about the rope"
+        purpose={<>A whole screen made of CSS grids: one for the page, one for the slots and one for the details.</>}
+        teaches={[
+          <><InlineCode>repeat(auto-fill, minmax(130px, 1fr))</InlineCode> makes as many equal columns as fit. You never count them.</>,
+          <><InlineCode>grid-column: span 2; grid-row: span 2</InlineCode> gives the shield four cells. The other slots flow around it.</>,
+          <><InlineCode>grid-template-rows: auto 1fr auto</InlineCode> keeps the title and the key hints at their own height and gives the rest to the slots.</>,
+          <><InlineCode>grid-column: 1 / -1</InlineCode> stretches a heading over all columns of the details.</>,
+          <><InlineCode>min-height: 0; overflow-y: auto</InlineCode> lets the slots scroll when there are more than fit.</>,
         ]}
-      />
+        needs={FONTS}
+      >
+        <P>
+          To show the items of your game, give the <InlineCode>.slots</InlineCode> box the id <InlineCode>slots</InlineCode>, and move one
+          slot, with a <InlineCode>.name</InlineCode> and a <InlineCode>.count</InlineCode> inside, into{' '}
+          <InlineCode>&lt;template id="slot"&gt;</InlineCode>. Then <InlineCode>AddList</InlineCode> keeps the slots in step with your items:
+        </P>
+        <CodeBlock code={GRID_CS} language="csharp" />
+        <P>Read on: <DocLink to="layout">Layout</DocLink> explains grids, <DocLink to="patterns">Patterns</DocLink> explains lists.</P>
+      </IntroExample>
 
-      <SectionHeader accent="#107C10">Take a demo into your game, step by step</SectionHeader>
+      <IntroExample
+        name="drag-inventory" title="Drag and drop" accent="#107C10" since="0.1.4" source={dragInventoryHtml}
+        alt="A backpack and two equipment slots. The sword is on its way to the hand slot, and a faded copy stays in the backpack"
+        purpose={<>Items that move between a backpack and the equipment, by mouse, keyboard or gamepad.</>}
+        teaches={[
+          <><InlineCode>draggable="true"</InlineCode> makes an element movable. <InlineCode>tabindex="0"</InlineCode> lets the gamepad reach it.</>,
+          <>Every slot has <InlineCode>tabindex="-1"</InlineCode>: it is a place to go during a drag, and no stop otherwise.</>,
+          <><InlineCode>:dragging</InlineCode> styles the item that stays behind, <InlineCode>:drag-image</InlineCode> the copy at the pointer, and <InlineCode>:drag-over</InlineCode> the slot that would take it.</>,
+          <>G or gamepad X picks up, the arrows choose a slot, Enter or A puts down, and Escape or B cancels.</>,
+        ]}
+        needs={FONTS}
+        renderOptions='--input "drag:466,457,1200,487"'
+      >
+        <P>
+          The page does not know what fits where. Your code accepts a place in <InlineCode>dragover</InlineCode> and moves the item in{' '}
+          <InlineCode>drop</InlineCode>. The picture has no such code behind it, so no slot lights up there.
+        </P>
+        <CodeBlock code={DRAG_CS} language="csharp" />
+        <P>Read on, and try it in the browser: <DocLink to="input-focus">Input &amp; focus</DocLink>.</P>
+      </IntroExample>
+
+      <IntroExample
+        name="select" title="Dropdowns" accent="#6B2C91" since="0.1.4" source={selectHtml}
+        alt="Display settings with the resolution list open. The chosen 1920 by 1080 is highlighted, and the list reaches over the edge of the panel"
+        purpose={<>Display settings with four <InlineCode>&lt;select&gt;</InlineCode> controls that look like the rest of the game.</>}
+        teaches={[
+          <><InlineCode>::picker(select)</InlineCode> is the open list, <InlineCode>::picker-icon</InlineCode> the arrow, and <InlineCode>:open</InlineCode> the select while its list is open.</>,
+          <><InlineCode>option:focus</InlineCode> is the highlight and <InlineCode>option:checked</InlineCode> the present choice. Style both, because they can be different rows.</>,
+          <>The list lies above the page: the <InlineCode>overflow: hidden</InlineCode> of the panel does not cut it.</>,
+          <><InlineCode>max-height</InlineCode> on the list makes a long one scroll. Disabled options are skipped.</>,
+          <><InlineCode>appearance: base-select</InlineCode> is for browsers, so that the page looks alike there.</>,
+        ]}
+        needs={FONTS}
+        renderOptions="--input submit"
+      >
+        <CodeBlock code={SELECT_CS} language="csharp" />
+        <P>Read on, and try it in the browser: <DocLink to="forms">Forms &amp; controls</DocLink>.</P>
+      </IntroExample>
+
+      <IntroExample
+        name="panel-frames" title="Picture frames" accent="#D83B01" since="0.1.4" source={panelFramesHtml}
+        alt="A quest panel, two buttons, four slots and three wide panels, all with the same golden frame, and one box with a rainbow gradient as its frame"
+        purpose={<>One picture of 96 × 96 pixels frames a quest log, buttons and item slots of any size.</>}
+        teaches={[
+          <>The <InlineCode>32</InlineCode> in <InlineCode>border-image</InlineCode> says how far from each edge the picture is cut. The corners keep their shape, and the sides fill the space between.</>,
+          <><InlineCode>border-width</InlineCode> alone makes the frame thinner or thicker.</>,
+          <><InlineCode>round</InlineCode> repeats whole tiles, <InlineCode>stretch</InlineCode> pulls one tile long, and <InlineCode>fill</InlineCode> also draws the middle.</>,
+          <><InlineCode>border-image-outset</InlineCode> draws the frame outside the box without moving anything.</>,
+          <>A gradient works in place of a picture.</>,
+        ]}
+        needs={<><InlineCode>panel-frame.png</InlineCode> and {FONTS}</>}
+      >
+        <CodeBlock code={FRAME_CSS} language="css" />
+        <P>Read on: <DocLink to="styling">Buttons &amp; textures</DocLink>.</P>
+      </IntroExample>
+
+      <IntroExample
+        name="menu" title="Main menu" accent="#0078D7" source={menuHtml}
+        alt="The title Star Garden over three buttons. Play has the focus: it is larger, pink and has a shadow"
+        purpose={<>The smallest useful screen: a title and three buttons.</>}
+        teaches={[
+          <>A flex column with <InlineCode>align-items</InlineCode> and <InlineCode>justify-content</InlineCode> set to <InlineCode>center</InlineCode>, on a body that is as high as the screen.</>,
+          <><InlineCode>button:focus</InlineCode> is the only highlight. <InlineCode>scale</InlineCode> makes the button larger without moving the others.</>,
+          <><InlineCode>autofocus</InlineCode> gives the gamepad a place to start.</>,
+        ]}
+        needs={FONTS}
+      >
+        <P>
+          Give each button an <InlineCode>id</InlineCode> and connect it with <InlineCode>OnClick</InlineCode>, as in{' '}
+          <DocLink to="tutorials">screen 1 of the tutorial</DocLink>. For a larger menu with a splash screen and a quit dialog, see
+          the <DocLink to="main-menu">Main-menu blueprint</DocLink>.
+        </P>
+      </IntroExample>
+
+      <IntroExample
+        name="settings" title="Settings" accent="#6B2C91" source={settingsHtml}
+        alt="A settings panel with two sliders, a checked checkbox and a text field that contains Robin"
+        purpose={<>A slider, a checkbox and a text field, all with a look of their own.</>}
+        teaches={[
+          <>The slider itself is the track, <InlineCode>::before</InlineCode> the filled part and <InlineCode>::after</InlineCode> the thumb.</>,
+          <><InlineCode>:checked</InlineCode> styles the box that is on.</>,
+          <><InlineCode>&lt;label for="…"&gt;</InlineCode> lets a click on the text reach the control.</>,
+        ]}
+        needs={FONTS}
+      >
+        <P><DocLink to="tutorials">Screen 3 of the tutorial</DocLink> connects controls like these to C# and saves them.</P>
+      </IntroExample>
+
+      <IntroExample
+        name="hud" title="HUD" accent="#107C10" source={hudHtml}
+        alt="A health bar at the top left, a score at the top right and four item slots at the bottom, over a bright background"
+        purpose={<>Bars and item slots at the edges of the screen, with the middle left free for the game.</>}
+        teaches={[
+          <><InlineCode>justify-content: space-between</InlineCode> pushes one bar to the top and one to the bottom.</>,
+          <><InlineCode>progress::before</InlineCode> is the filled part of the health bar.</>,
+          <>A class marks the chosen slot. C# moves it with <InlineCode>ClassList</InlineCode>.</>,
+        ]}
+        needs={FONTS}
+      >
+        <P>
+          The background is there only for the picture. Over a game, remove it and add <InlineCode>pointer-events: none</InlineCode> to the
+          body, so that clicks reach the game. <DocLink to="tutorials">Screen 2 of the tutorial</DocLink> builds a HUD that way.
+        </P>
+      </IntroExample>
+
+      <SectionHeader accent="#107C10">Take an example into your game</SectionHeader>
       <Procedure
-        title="copy, check, drive, ship"
+        title="copy, check, connect"
         steps={[
-          <>Copy the source tab&apos;s file into <InlineCode>Assets/StreamingAssets/ui/</InlineCode> (keep its fonts folder). Set the view&apos;s <InlineCode>Page</InlineCode> to its name.</>,
-          <>Run <InlineCode>htmlui.ps1 check</InlineCode> on the copied file. It must print nothing; fix any message at the named line before continuing.</>,
-          <>Render each shipped state (<InlineCode>--input "right submit"</InlineCode>, <InlineCode>--class health:low</InlineCode>, <InlineCode>--open sure</InlineCode>) and compare with the CLI pictures above.</>,
-          <>Add the C# beside the demo (the pause <InlineCode>OnLoaded</InlineCode>, the settings <InlineCode>input</InlineCode>/<InlineCode>change</InlineCode> split, the HUD <InlineCode>TextContent</InlineCode>/<InlineCode>value</InlineCode> updates) and drive it with arrows alone in Unity.</>,
+          <>Copy the page into <InlineCode>Assets/StreamingAssets/ui/</InlineCode>, together with the files listed under “Copy with it”.</>,
+          <>Set <strong className="text-metro-text">Page</strong> on your <InlineCode>HtmlUiView</InlineCode> to the name of the file, and press Play.</>,
+          <>Change the page while the game runs. It reloads each time you save.</>,
+          <>Add the C# in a <InlineCode>Loaded</InlineCode> listener, as in <DocLink to="getting-started">Getting started</DocLink>.</>,
+          <>Run <InlineCode>htmlui.ps1 check</InlineCode> on the page. It prints nothing when all is well.</>,
         ]}
-        verify="your copied page checks clean, renders match the gallery pictures, and the screen works on the pad with no mouse."
+        verify="the screen looks like its picture, and you can use all of it without a mouse."
       />
     </div>
   );

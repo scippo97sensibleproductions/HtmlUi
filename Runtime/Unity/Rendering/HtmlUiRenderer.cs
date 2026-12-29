@@ -50,6 +50,9 @@ internal sealed class HtmlUiRenderer : IDisposable
     private int width;
     private int height;
     private RenderTexture? target;
+
+    /// <summary>Textures of the frame being drawn for boxes that fade as one picture; layer 1 is first.</summary>
+    private readonly List<RenderTexture> layers = new();
     private bool disposed;
     private bool reportedTooLarge;
     /// <summary>The list and version the mesh holds; a reloaded page brings another list.</summary>
@@ -113,16 +116,33 @@ internal sealed class HtmlUiRenderer : IDisposable
 
         textures.SyncGlyphPages(page.Atlas);
         commandBuffer.Clear();
-        commandBuffer.SetRenderTarget(target);
-        commandBuffer.ClearRenderTarget(true, true, new Color(0f, 0f, 0f, 0f));
         float flipSign = SystemInfo.graphicsUVStartsAtTop ? 1f : -1f;
         block.SetVector(ViewportId, new Vector4(width, height, flipSign, 0f));
 
+        // RenderTexture.GetTemporary.html: Unity keeps a few of them for the next frame and frees them when nothing fades any more.
+        for (int i = 0; i < list.LayerCount; i++)
+            layers.Add(RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear));
+        // Layers first, so the page is never left and loaded again, which is slow on phones.
+        for (int layer = 1; layer <= layers.Count; layer++) DrawLayer(layer, layers[layer - 1], page, textures);
+        DrawLayer(0, target, page, textures);
+        Graphics.ExecuteCommandBuffer(commandBuffer);
+        foreach (RenderTexture layer in layers) RenderTexture.ReleaseTemporary(layer);
+        layers.Clear();
+    }
+
+    /// <summary>Clears one texture and draws the batches that belong into it.</summary>
+    private void DrawLayer(int layer, RenderTexture into, UiPage page, HtmlUiTextures textures)
+    {
+        DisplayList list = page.DisplayList;
+        commandBuffer.SetRenderTarget(into);
+        commandBuffer.ClearRenderTarget(true, true, new Color(0f, 0f, 0f, 0f));
         for (int i = 0; i < list.Batches.Count; i++)
         {
             DrawBatch batch = list.Batches[i];
-            if (batch.IndexCount <= 0) continue;
-            ResolvedTexture resolved = textures.Resolve(batch.Texture, page.Atlas, page.Baked);
+            if (batch.IndexCount <= 0 || batch.Layer != layer) continue;
+            ResolvedTexture resolved = batch.Texture.Kind == TextureKind.Layer
+                ? new ResolvedTexture(layers[batch.Texture.Id - 1], false, false, false, false)
+                : textures.Resolve(batch.Texture, page.Atlas, page.Baked);
             // A batch also holds shapes that need no texture. Texture2D-blackTexture.html: it is transparent, so only the picture is missing.
             block.SetTexture(TextureId, resolved.Texture != null ? resolved.Texture : Texture2D.blackTexture);
             block.SetFloat(FlipVId, resolved.FlipV ? 1f : 0f);
@@ -131,7 +151,6 @@ internal sealed class HtmlUiRenderer : IDisposable
             block.SetFloat(IsSrgbId, resolved.IsSrgb ? 1f : 0f);
             commandBuffer.DrawMesh(mesh, Matrix4x4.identity, pageMaterial, i, 0, block);
         }
-        Graphics.ExecuteCommandBuffer(commandBuffer);
     }
 
     /// <summary>Releases the mesh, target and command buffer.</summary>

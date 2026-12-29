@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using HtmlUi.Css;
 using HtmlUi.Dom;
 using HtmlUi.Engine;
 using HtmlUi.Tests.Engine;
@@ -70,6 +71,22 @@ public sealed class GuideTests
         page.Update(2);
         Assert.IsFalse(page.Get("sure").HasAttribute("open"));
         Assert.AreSame(opener, page.FocusedElement);
+    }
+
+    /// <summary>The list example with the code of the guide, complete and virtual with the row height that the guide names.</summary>
+    [Test] public void PlayersCanBeListed([Values] bool isVirtual)
+    {
+        var page = Open("Players");
+        static void Fill(Element row, int player) => row.QuerySelector(".name").TextContent = "Player " + player;
+        var list = isVirtual
+            ? page.AddVirtualList("player", page.Get("players"), 60, static (int p) => p, Fill)
+            : page.AddList("player", page.Get("players"), static (int p) => p, Fill);
+        list.Update(Enumerable.Range(0, 100));
+        page.Update(1);
+        Assert.IsTrue(list.ScrollTo(70));
+        page.Update(2);
+        Assert.AreEqual("Player 70", list.RowOf(70).QuerySelector(".name").TextContent);
+        Assert.IsEmpty(page.Diagnostics.Items.Select(static d => d.ToString()));
     }
 
     /// <summary>Every diagnostic code used in Runtime/ appears in the guide's message table.</summary>

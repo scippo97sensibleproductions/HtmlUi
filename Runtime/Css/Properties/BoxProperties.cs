@@ -10,7 +10,8 @@ internal static class BoxProperties
     private const int MaxContentTokens = 64;
     private static readonly Keywords<Display> Displays = new(
         ("none", Display.None), ("block", Display.Block), ("inline", Display.Inline), ("inline-block", Display.InlineBlock),
-        ("flex", Display.Flex), ("inline-flex", Display.InlineFlex));
+        ("flex", Display.Flex), ("inline-flex", Display.InlineFlex),
+        ("grid", Display.Grid), ("inline-grid", Display.InlineGrid));
 
     private static readonly Keywords<Position> Positions = new(
         ("static", Position.Static), ("relative", Position.Relative), ("absolute", Position.Absolute), ("fixed", Position.Fixed));

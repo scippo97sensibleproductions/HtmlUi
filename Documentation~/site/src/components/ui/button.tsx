@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { buttonVariants } from './button-variants';
 
 // shadcn Button, flattened to Metro: 2px radius, no shadow, no ring.
-// Focus is a 2px inset border (ui-style-guide.md §5.1), never an outline ring.
+// Focus is a 2px inset border, never an outline ring.
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,

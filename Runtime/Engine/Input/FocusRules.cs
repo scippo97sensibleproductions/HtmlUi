@@ -12,12 +12,12 @@ internal static class FocusRules
     public static bool CanFocus(Element? element)
         => element != null && element.IsAttachedToDocument && IsFocusTarget(element) && !element.HasAttribute("disabled") && IsShown(element);
 
-    /// <summary>True for what Tab, arrow keys and gamepad reach. A negative tabindex leaves an element to the pointer and to code.</summary>
-    public static bool CanNavigateTo(Element? element) => CanFocus(element) && !(TabIndexOf(element!) < 0);
+    /// <summary>True for what Tab, arrow keys and gamepad reach. A negative tabindex leaves an element to the pointer and to code. SelectInput moves between options.</summary>
+    public static bool CanNavigateTo(Element? element) => CanFocus(element) && !(TabIndexOf(element!) < 0) && !FormControls.IsOption(element!);
 
     /// <summary>True for elements that react to a click, whether or not they can right now.</summary>
     public static bool IsFocusTarget(Element element)
-        => FormControls.IsControl(element) || element.TagName == "a" && element.HasAttribute("href") || TabIndexOf(element) != null;
+        => FormControls.IsControl(element) || SelectControl.SelectOf(element) != null || element.TagName == "a" && element.HasAttribute("href") || TabIndexOf(element) != null;
 
     /// <summary>The number in the tabindex attribute, or null without a valid one.</summary>
     public static int? TabIndexOf(Element element)

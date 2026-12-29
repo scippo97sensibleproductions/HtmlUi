@@ -76,6 +76,8 @@ internal sealed class ScrollExtents
         ComputedStyle? style = box.Style;
         if (style.OverflowX == Overflow.Visible) box.ScrollX = 0f;
         if (style.OverflowY == Overflow.Visible) box.ScrollY = 0f;
+        // The final height of an open list is not known yet, so TopLayerBox brings its position into range.
+        if (box is { Kind: BoxKind.Picker, Element: { } select }) (box.ScrollX, box.ScrollY) = select.GetPickerBox() is { } old ? (old.ScrollX, old.ScrollY) : (0f, 0f);
         if (box.Kind != BoxKind.Element) return;
         var previous = box.Element?.GetBox() ?? box;
         if (style.OverflowX != Overflow.Visible)

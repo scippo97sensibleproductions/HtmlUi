@@ -1,269 +1,196 @@
 import * as React from 'react';
-import { ArrowRight, Check, Download, FileCode2, Play } from 'lucide-react';
+import { ArrowRight, Check, Download, FileCode2, Play, Smartphone, TerminalSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {Callout, CodeBlock, DataTable, InlineCode, P, PageHeader, Procedure, SectionHeader, WrongRight, DocLink } from '@/components/docs';
+import { Callout, CodeBlock, DataTable, DocLink, InlineCode, P, PageHeader, Procedure, SectionHeader, WrongRight } from '@/components/docs';
+import { HELLO_HTML, MEMORY_CS, PAUSE_CS, PAUSE_HTML } from '@/components/docs/IntroSnippets';
 import { GITHUB, VERSION } from '@/config/site';
 
-/* Getting started rebuilt as a friction-logged walkthrough: install is a
-   numbered procedure with a verify, the first button and the pause menu each
-   carry full code, and the failure each step prevents is shown beside it.
-   Sources: README.md (install, first page) + guide.md §1-2, kept in sync. */
-
-const HELLO_HTML = `<!doctype html>
-<html>
-<head><style>
-  body { display: flex; align-items: center; justify-content: center; }
-  button { padding: 20px 60px; font-size: 40px; transition: scale .1s; }
-  button:focus { scale: 1.1; }
-</style></head>
-<body data-focus-on-hover><button id="hello" autofocus>HELLO</button></body>
-</html>`;
+/* Install, one button, a pause menu, and pages on Android and the web.
+   The pages and C# are in IntroSnippets.ts; the tutorial shares them. */
 
 const HELLO_CS = `// view is your HtmlUiView component
 view.Loaded += v => v.Current.Get("hello").OnClick(() => Debug.Log("Hello"));`;
 
-const PAUSE_HTML = `<!doctype html>
-<html lang="en">
-<head>
-<title>Pause</title>
-<meta name="viewport" content="width=1920, height=1080">
-<style>
-  :root { --accent: #ffb000; }
-  * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
-         background: rgba(0, 0, 0, .7); color: #fff; font: 32px sans-serif; }
-  .menu { display: flex; flex-direction: column; gap: 16px; width: 480px; }
-  h1 { margin: 0 0 24px; font-size: 72px; }
-  button { height: 80px; padding: 0 32px; border: 0; background: #222; color: #fff;
-           font: inherit; text-align: left; transition: transform .12s; }
-  button:focus { background: var(--accent); color: #000; transform: translateX(16px); }
-</style>
-</head>
-<body data-focus-on-hover data-cancel="resume">
-  <div class="menu">
-    <h1 id="title">Paused</h1>
-    <button id="resume" autofocus>Resume</button>
-    <button id="quit">Quit</button>
-  </div>
-</body>
-</html>`;
+const CHECKPOINTS = [
+  ['HtmlUi is installed', 'The Package Manager lists HtmlUi and shows no error.'],
+  ['The button answers', 'A click on HELLO writes Hello in the Console.'],
+  ['The page reloads', 'You change hello.html while the game runs, and the screen follows.'],
+  ['The pause menu works without a mouse', 'The arrow keys move the highlight, and Escape hides the menu.'],
+  ['The page checks clean', 'htmlui.ps1 check prints nothing for pause.html.'],
+] as const;
 
-const PAUSE_CS = `using HtmlUi.Engine;
-using HtmlUi.Unity;
-using UnityEngine;
-
-[RequireComponent(typeof(HtmlUiView))]
-public sealed class PauseScreen : MonoBehaviour
-{
-    private HtmlUiView view;
-
-    private void Awake()
-    {
-        view = GetComponent<HtmlUiView>();
-        view.Loaded += OnLoaded;
-    }
-
-    // Runs after the first load and after every reload: the page is new,
-    // so connect everything again here.
-    private void OnLoaded(HtmlUiView loaded)
-    {
-        UiPage page = loaded.Current;
-        page.Get("resume").OnClick(() => view.Visible = false);
-        page.Get("quit").OnClick(Application.Quit);
-    }
-}`;
-
-function HelloDemo() {
-  const [clicked, setClicked] = React.useState(false);
+function Checkpoints() {
+  const [checked, setChecked] = React.useState<readonly boolean[]>(() => CHECKPOINTS.map(() => false));
+  const done = checked.filter(Boolean).length;
+  const toggle = (index: number, isOn: boolean) => setChecked((old) => old.map((x, i) => (i === index ? isOn : x)));
   return (
-    <div className="flex h-40 items-center justify-center border border-metro-border bg-metro-surface">
-      <button type="button" onClick={() => setClicked(true)}
-        className="bg-[#222222] px-14 py-5 text-[22px] font-bold text-white transition-transform duration-100 focus:outline-none focus:scale-110">
-        HELLO
-      </button>
-      <span className="ml-4 font-mono text-[11px] text-metro-text-secondary">
-        {clicked ? 'Console: Hello (what C# would print)' : 'Click the button — in Unity this prints “Hello”.'}
-      </span>
+    <div className="my-4 border border-metro-border bg-metro-card">
+      {CHECKPOINTS.map(([label, detail], i) => (
+        <div key={label} className="flex items-start gap-3 border-b border-metro-border-subtle px-4 py-3">
+          <input id={`gs-check-${i}`} type="checkbox" checked={checked[i]} onChange={(e) => toggle(i, e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#0078D7]" />
+          <label htmlFor={`gs-check-${i}`} className="cursor-pointer">
+            <span className="block text-[13px] font-bold text-metro-text">{label}</span>
+            <span className="block text-[12.5px] leading-relaxed text-metro-text-secondary">{detail}</span>
+          </label>
+        </div>
+      ))}
+      <p aria-live="polite" className="px-4 py-3 font-mono text-[11px] text-metro-text-secondary">
+        {done} of {CHECKPOINTS.length} done.{done === CHECKPOINTS.length && ' You are ready for the tutorial.'}
+      </p>
     </div>
   );
 }
 
 export default function GettingStarted() {
-  const [checked, setChecked] = React.useState<boolean[]>([false, false, false, false, false]);
-  const done = checked.filter(Boolean).length;
-  const toggle = (i: number, v: boolean) => setChecked((c) => c.map((x, j) => (j === i ? v : x)));
-
   return (
     <div>
       <PageHeader
         eyebrow="Start · First screen"
         title="Getting started"
-        lead="Install HtmlUi into a Unity 7 project, show one button, then build a pause menu that mouse, keyboard and gamepad all drive. Each step ends with what you should see; if a step fails, the fix is beside it."
+        lead="Install HtmlUi in a Unity 7 project, show one button, then build a pause menu that works with mouse, keyboard and gamepad."
         accent="#00A5A5"
       />
 
-      <SectionHeader accent="#0078D7" icon={<Download size={16} strokeWidth={1.5} />}>Requirements — check before you install</SectionHeader>
+      <SectionHeader accent="#0078D7" icon={<Check size={16} strokeWidth={1.5} />}>What you need</SectionHeader>
       <DataTable
-        head={['You need', 'Why']}
+        head={['You need', 'Note']}
         rows={[
-          ['Unity 7 (7000.0.0b2 tested on Windows)', 'Targets .NET 10 / C# 14. Unity 7 is still a prerelease; HtmlUi does not work on Unity 6 or older.'],
-          ['Input System package', 'The only package dependency (com.unity.inputsystem 1.0.0).'],
-          ['URP (as developed)', 'Developed with the Universal Render Pipeline. Other pipelines, platforms and IL2CPP are not verified.'],
-          ['Git with SHA-256 support (tested 2.54)', 'Required for the git-URL install below; without it the Package Manager fails (see Install).'],
-          ['.NET 10 SDK (for the CLI and tests)', 'Optional for playing in Unity; required for htmlui.ps1 check/render and Tools~/test.ps1.'],
+          ['Unity 7', 'With .NET 10 and C# 14. Unity 7 is still a prerelease; HtmlUi was developed on 7000.0.0b2 on Windows. Unity 6 and older do not work.'],
+          ['The Input System package', 'The only package that HtmlUi depends on.'],
+          ['Git that supports SHA-256', 'To install from the Git URL. Tested with 2.54.'],
+          ['The .NET 10 SDK', 'Only for the command-line tool, which checks and draws pages without Unity.'],
         ]}
       />
       <P>
-        <strong className="text-metro-text">Escape hatch:</strong> not on Unity 7 yet? You can still read every page, run{' '}
-        <InlineCode>htmlui.ps1 check</InlineCode> on your files, and render them to PNG with the .NET SDK alone — no Editor needed.
-        Start at <DocLink to="diagnostics">Diagnostics &amp; CLI</DocLink>.
+        HtmlUi was developed with the Universal Render Pipeline. Other platforms and IL2CPP are not verified. Android and the web
+        need one more step, at the end of this page.
       </P>
 
-      <SectionHeader accent="#D83B01" icon={<Download size={16} strokeWidth={1.5} />}>Install, step by step</SectionHeader>
-      <Callout tone="orange" title="Read this first: this repository uses SHA-256">
+      <SectionHeader accent="#D83B01" icon={<Download size={16} strokeWidth={1.5} />}>Install the package</SectionHeader>
+      <Callout tone="orange" title="First, one Git setting">
         <p>
-          Without one Git setting, the Package Manager fails with{' '}
-          <code className="mx-1 bg-metro-surface px-1.5 py-0.5 font-mono text-[12px] text-metro-text">fatal: mismatched algorithms: client sha1; server sha256</code>.
-          Unity fetches into an empty repository that uses your Git default (SHA-1), so change the default before adding the package.
-          You need a Git version that supports SHA-256 (tested with 2.54).
+          The HtmlUi repository uses SHA-256. Unity fetches packages into an empty repository of your Git default, which is SHA-1, and
+          then fails with <InlineCode>fatal: mismatched algorithms: client sha1; server sha256</InlineCode>. Step 1 prevents that.
         </p>
       </Callout>
-      <Procedure
-        title="install from the git URL"
-        steps={[
-          <>Run <InlineCode>git config --global init.defaultObjectFormat sha256</InlineCode> in a terminal.</>,
-          <>In Unity: <strong className="text-metro-text">Window → Package Manager → + → Add package from git URL</strong>, and enter the URL below.</>,
-          <>Wait for the import. If the SHA-256 error stays, restart Unity Hub and the Editor, then retry.</>,
-        ]}
-        verify="the Package Manager lists HtmlUi (com.htmlui) with no error, and the Console shows no mismatched-algorithms message."
-      />
-      <CodeBlock language="powershell" code={`git config --global init.defaultObjectFormat sha256`} />
+      <CodeBlock language="powershell" code="git config --global init.defaultObjectFormat sha256" />
       <CodeBlock language="text" code={`https://github.com/scippo97sensibleproductions/HtmlUi.git#v${VERSION}`} />
-      <P>
-        The setting applies to your user, not only to this package: every new <InlineCode>git init</InlineCode> becomes SHA-256
-        (use <InlineCode>git init --object-format=sha1</InlineCode> for a SHA-1 repo), and other SHA-1 Git packages can fail the other way.
-        Undo it with <InlineCode>git config --global --unset init.defaultObjectFormat</InlineCode>. Unity can fetch the package again only
-        while the setting stays on — for example after you delete <InlineCode>Library</InlineCode>. Every person and build machine that
-        resolves your project needs the same setting.
-      </P>
-      <WrongRight
-        pairs={[
-          {
-            title: 'Install path',
-            wrong: <>Adding the package <em>before</em> the git setting — Unity fetches into an empty SHA-1 repo and fails with the mismatched-algorithms error every time.</>,
-            right: <>Set <InlineCode>init.defaultObjectFormat sha256</InlineCode> first, then add the URL. Restart Hub/Editor only if the error stays.</>,
-          },
-          {
-            title: 'No git changes wanted?',
-            wrong: <>Hand-editing <InlineCode>manifest.json</InlineCode> with a guessed URL or version.</>,
-            right: <>Clone the repo (a normal <InlineCode>git clone</InlineCode> detects SHA-256 by itself) and copy the folder to <InlineCode>Packages/com.htmlui</InlineCode>. Leave out <InlineCode>.git</InlineCode> if your project is under version control.</>,
-          },
+      <Procedure
+        title="install from the Git URL"
+        steps={[
+          <>Run the first line above in a terminal.</>,
+          <>In Unity, open <strong className="text-metro-text">Window → Package Manager</strong>, choose <strong className="text-metro-text">+ → Add package from git URL</strong>, and enter the second line.</>,
+          <>Wait for the import. If the SHA-256 error stays, restart Unity Hub and the Editor, and try again.</>,
         ]}
+        verify="the Package Manager lists HtmlUi, and the Console shows no error."
       />
-      <Callout tone="blue" title="Install without changing Git settings">
+      <P>
+        The setting applies to your user, not only to this package. Every new <InlineCode>git init</InlineCode> then makes a SHA-256
+        repository, and Git packages from SHA-1 repositories can fail with the reverse error. To undo it, run{' '}
+        <InlineCode>git config --global --unset init.defaultObjectFormat</InlineCode>. Unity needs the setting again whenever it fetches
+        the package, for example after you delete the <InlineCode>Library</InlineCode> folder. So does every other person and build machine.
+      </P>
+      <Callout tone="blue" title="Or install without the setting">
         <p>
-          Clone this repository and copy the folder to <InlineCode>Packages/com.htmlui</InlineCode> in your project.
-          Leave out the <InlineCode>.git</InlineCode> folder if your project is under version control.
+          Clone the repository. A normal <InlineCode>git clone</InlineCode> detects SHA-256 by itself. Then copy the folder to{' '}
+          <InlineCode>Packages/com.htmlui</InlineCode> in your project, without its <InlineCode>.git</InlineCode> folder if your project
+          is under version control.
         </p>
       </Callout>
 
       <SectionHeader accent="#107C10" icon={<FileCode2 size={16} strokeWidth={1.5} />}>Show your first page</SectionHeader>
-      <Procedure
-        title="one button on screen"
-        steps={[
-          <>Create <InlineCode>Assets/StreamingAssets/ui/hello.html</InlineCode> with the page below. It shows one centred button.</>,
-          <>Add the <strong className="text-metro-text">HtmlUiView</strong> component to an object in the scene.</>,
-          <>Set <strong className="text-metro-text">Page</strong> on the component to <InlineCode>hello.html</InlineCode>.</>,
-          <>In your script, use the line below (<InlineCode>view</InlineCode> is your HtmlUiView) to run code on click.</>,
-          <>Press Play, then click the button.</>,
-        ]}
-        verify="the Console shows Hello. Editing the file while the game runs reloads it in place — save and watch the button update without stopping Play."
-      />
-      <HelloDemo />
+      <P>This page shows one button in the middle of the screen:</P>
       <CodeBlock code={HELLO_HTML} language="html" />
+      <Procedure
+        title="one button on the screen"
+        steps={[
+          <>Save the page as <InlineCode>Assets/StreamingAssets/ui/hello.html</InlineCode>.</>,
+          <>Add the <strong className="text-metro-text">HtmlUiView</strong> component to an object in the scene, and set its <strong className="text-metro-text">Page</strong> to <InlineCode>hello.html</InlineCode>.</>,
+          <>Add the line below to a script of yours. It runs code when the button is clicked.</>,
+          <>Press Play and click the button.</>,
+          <>While the game runs, change <InlineCode>HELLO</InlineCode> to another word and save the file.</>,
+        ]}
+        verify="the Console shows Hello after the click, and the button shows the new word as soon as you save."
+      />
       <CodeBlock code={HELLO_CS} language="csharp" />
       <WrongRight
         pairs={[
           {
-            title: 'Where the page lives',
-            wrong: <>A page in <InlineCode>Assets/</InlineCode> or loose on disk — the loader reads from <InlineCode>StreamingAssets/ui</InlineCode>, so the view finds nothing and the screen stays empty (the console says so).</>,
-            right: <><InlineCode>Assets/StreamingAssets/ui/hello.html</InlineCode>, with <InlineCode>Page = "hello.html"</InlineCode> (page-relative; <InlineCode>/</InlineCode> resolves from the ui folder).</>,
+            title: 'Where the page is',
+            wrong: <>The page is somewhere else in <InlineCode>Assets</InlineCode>. HtmlUi reads from <InlineCode>StreamingAssets/ui</InlineCode> by default, so the screen stays empty, and the Console says that the page is missing.</>,
+            right: <>The page is in <InlineCode>Assets/StreamingAssets/ui</InlineCode>, and <strong>Page</strong> is its path from there: <InlineCode>hello.html</InlineCode>. To read from another place, give the view a loader of your own, as at the end of this page.</>,
           },
           {
-            title: 'Behaviour in the page or in C#?',
-            wrong: <><InlineCode>{'<script>'}</InlineCode> or <InlineCode>onclick=""</InlineCode> — reported (HTML006/HTML007) and ignored. No JavaScript runs in the game.</>,
-            right: <><InlineCode>page.Get("hello").OnClick(...)</InlineCode> in C#, connected inside <InlineCode>Loaded</InlineCode> so it survives hot reload.</>,
+            title: 'Where the behaviour is',
+            wrong: <>A <InlineCode>{'<script>'}</InlineCode> or an <InlineCode>onclick</InlineCode> in the page. It is reported (HTML006, HTML007) and does nothing.</>,
+            right: <><InlineCode>OnClick</InlineCode> in C#, inside a <InlineCode>Loaded</InlineCode> listener. A reload makes a new page, and <InlineCode>Loaded</InlineCode> connects it again.</>,
           },
         ]}
       />
 
-      <SectionHeader accent="#6B2C91" icon={<Play size={16} strokeWidth={1.5} />}>Build a complete pause menu</SectionHeader>
+      <SectionHeader accent="#6B2C91" icon={<Play size={16} strokeWidth={1.5} />}>Build a pause menu</SectionHeader>
       <P>
-        Save this as <InlineCode>StreamingAssets/ui/pause.html</InlineCode> and put <InlineCode>PauseScreen.cs</InlineCode> on the same
-        GameObject as an HtmlUiView whose Page is <InlineCode>pause.html</InlineCode>. Mouse, touch, keyboard and gamepad work without
-        further code (arrows, WASD, Enter, Space, Escape).
+        A real menu needs a highlight that the gamepad can move and a way back to the game. Save this page as{' '}
+        <InlineCode>pause.html</InlineCode>, next to the first one:
       </P>
-      <Procedure
-        title="pause menu, end to end"
-        steps={[
-          <>Save the pause page below. Note the three lines that make it work: <InlineCode>autofocus</InlineCode> on Resume, <InlineCode>data-cancel="resume"</InlineCode> on <InlineCode>&lt;body&gt;</InlineCode>, and <InlineCode>data-focus-on-hover</InlineCode> for one highlight.</>,
-          <>Put <InlineCode>PauseScreen.cs</InlineCode> on the same GameObject; it subscribes to <InlineCode>Loaded</InlineCode> once in <InlineCode>Awake</InlineCode>.</>,
-          <>Wire Resume → <InlineCode>view.Visible = false</InlineCode> and Quit → <InlineCode>Application.Quit</InlineCode> inside <InlineCode>OnLoaded</InlineCode>.</>,
-          <>Run <InlineCode>htmlui.ps1 check pause.html</InlineCode>, then render with <InlineCode>--input "right submit"</InlineCode> and <InlineCode>--input "submit cancel"</InlineCode>.</>,
-        ]}
-        verify="check prints nothing; arrows move the amber block; Escape hides the menu with the page still loaded; saving the file mid-game keeps the menu working because handlers reconnect in Loaded."
-      />
       <CodeBlock code={PAUSE_HTML} language="html" />
+      <P>Put this component on a GameObject that has an <InlineCode>HtmlUiView</InlineCode> with <InlineCode>pause.html</InlineCode> as its Page:</P>
       <CodeBlock code={PAUSE_CS} language="csharp" />
       <P>
-        Hide with <InlineCode>view.Visible = false</InlineCode> to keep the page loaded (menus over gameplay);{' '}
-        <InlineCode>view.enabled = false</InlineCode> unloads it, and enabling again reloads and raises <InlineCode>Loaded</InlineCode>.
-        CSS can also live in its own file: add <InlineCode>&lt;link rel="stylesheet" href="pause.css"&gt;</InlineCode> to the{' '}
-        <InlineCode>&lt;head&gt;</InlineCode> — several CSS files can work together, and several pages can share one.
+        Press Play. Resume is highlighted because of <InlineCode>autofocus</InlineCode>. Arrow keys, WASD, the stick and the mouse move the
+        highlight, and Enter, Space or gamepad A presses the button. Escape or gamepad B clicks Resume, because{' '}
+        <InlineCode>data-cancel</InlineCode> names it. None of that needs code.
       </P>
-      <WrongRight
-        pairs={[
-          {
-            title: 'External CSS',
-            wrong: <><InlineCode>&lt;link rel="stylesheet" href="pause.css" media="screen"&gt;</InlineCode> — the <InlineCode>media</InlineCode> attribute reports LOAD004.</>,
-            right: <>Put <InlineCode>@media</InlineCode> inside the stylesheet. Only <InlineCode>@media</InlineCode>, <InlineCode>@keyframes</InlineCode> and <InlineCode>@font-face</InlineCode> at-rules exist.</>,
-          },
-          {
-            title: 'Closing a menu',
-            wrong: <><InlineCode>view.enabled = false</InlineCode> — unloads the page; re-enabling reloads it and every handler must reconnect.</>,
-            right: <><InlineCode>view.Visible = false</InlineCode> — hidden but still loaded; no reload, <InlineCode>Loaded</InlineCode> does not fire.</>,
-          },
-        ]}
-      />
+      <P>
+        <InlineCode>view.Visible = false</InlineCode> hides the page and keeps it loaded, so it opens again at once.{' '}
+        <InlineCode>view.enabled = false</InlineCode> unloads it; enabling the view loads it again and raises{' '}
+        <InlineCode>Loaded</InlineCode>. The <DocLink to="tutorials">tutorial</DocLink> explains the parts of this page.
+      </P>
 
-      <SectionHeader accent="#107C10" icon={<Check size={16} strokeWidth={1.5} />}>First-day friction log — tick each step as you pass it</SectionHeader>
-      <P>Work through this page top to bottom, ticking each checkpoint. Stop at the first unchecked item and fix it — later steps assume it.</P>
-      <div className="my-4 border border-metro-border bg-metro-card">
-        {[
-          ['Package imported', 'Package Manager shows com.htmlui, no SHA-256 error.'],
-          ['First button clicked', 'Console shows Hello from hello.html in StreamingAssets/ui.'],
-          ['Pause menu driven by arrows', 'Amber block moves; Escape hides the menu (still loaded).'],
-          ['Hot reload survived', 'Save pause.html during Play; menu still works (handlers in Loaded).'],
-          ['Outside-Unity proof', 'htmlui.ps1 check prints nothing; render --input states look right.'],
-        ].map(([label, detail], i) => (
-          <div key={label} className="flex items-start gap-3 border-b border-metro-border-subtle px-4 py-3 last:border-b-0">
-            <input id={`gs-check-${i}`} type="checkbox" checked={checked[i]} onChange={(e) => toggle(i, e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#0078D7]" />
-            <label htmlFor={`gs-check-${i}`} className="cursor-pointer">
-              <span className={checked[i] ? 'block text-[13px] font-bold text-metro-text line-through opacity-70' : 'block text-[13px] font-bold text-metro-text'}>{label}</span>
-              <span className="block text-[12px] leading-relaxed text-metro-text-secondary">{detail}</span>
-            </label>
-          </div>
-        ))}
-        <div className="border-t border-metro-border-subtle px-4 py-3">
-          <div className="h-2.5 w-full bg-metro-card-hover"><div className="h-full bg-[#107C10] transition-all duration-300" style={{ width: `${(done / 5) * 100}%` }} /></div>
-          <p className="mt-1.5 font-mono text-[11px] text-metro-text-secondary">{done} of 5 checkpoints. {done === 5 ? 'All passed — build the three screens next.' : 'Stop and fix the first unchecked item.'}</p>
-        </div>
-      </div>
+      <SectionHeader accent="#00A5A5" icon={<TerminalSquare size={16} strokeWidth={1.5} />}>Check a page without Unity</SectionHeader>
+      <P>
+        The command-line tool is in the <InlineCode>Tools~</InlineCode> folder of HtmlUi. <InlineCode>check</InlineCode> prints what is
+        wrong with a page, and <InlineCode>render</InlineCode> draws it to a picture. Run both from the folder of the package, with the
+        path of your page:
+      </P>
+      <CodeBlock language="powershell" code={`./Tools~/htmlui.ps1 check C:/MyGame/Assets/StreamingAssets/ui/pause.html
+./Tools~/htmlui.ps1 render C:/MyGame/Assets/StreamingAssets/ui/pause.html -o out.png --input "down wait:0.2"`} />
+      <P>
+        <InlineCode>--input</InlineCode> plays steps before the picture is taken. Here, <InlineCode>down</InlineCode> moves the highlight
+        to Quit, and <InlineCode>wait:0.2</InlineCode> lets its transition finish. Without the wait, the picture shows the first moment
+        of the movement. See <DocLink to="diagnostics">Diagnostics &amp; CLI</DocLink> for all options and messages.
+      </P>
+
+      <SectionHeader accent="#D83B01" icon={<Smartphone size={16} strokeWidth={1.5} />}>Load pages on Android and the web</SectionHeader>
+      <P>
+        On these platforms, <InlineCode>StreamingAssets</InlineCode> are not files, so the view cannot open a page by itself.
+        Download the files first, put them into a <InlineCode>MemoryResourceLoader</InlineCode>, and give it to the view:
+      </P>
+      <CodeBlock code={MEMORY_CS} language="csharp" />
+      <Procedure
+        title="show a page from memory"
+        steps={[
+          <>In the scene, disable the <InlineCode>HtmlUiView</InlineCode> component, so that it does not look for files too early.</>,
+          <>Put <InlineCode>PagesFromMemory</InlineCode> on an object, and drag the view into its field.</>,
+          <>List every file that your pages use, also stylesheets, fonts and pictures, with its path inside the <InlineCode>ui</InlineCode> folder, such as <InlineCode>fonts/race.ttf</InlineCode>.</>,
+          <>Build and run.</>,
+        ]}
+        verify="the same screen as in the Editor. If a download fails, the log names the file."
+      />
+      <ul className="my-3 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed text-metro-text-body">
+        <li>The files can come from anywhere: a server, an archive or a bundle. <InlineCode>Add</InlineCode> takes text or bytes, and you can call it from another thread.</li>
+        <li>Paths work as in the folder, with one difference to Windows: <InlineCode>Shop.html</InlineCode> and <InlineCode>shop.html</InlineCode> are two files.</li>
+        <li>Nothing watches these files. After you add new ones, call <InlineCode>view.Reload()</InlineCode>. In the Editor, keep the default loader, so that a page reloads when you save it.</li>
+      </ul>
+
+      <SectionHeader accent="#107C10" icon={<Check size={16} strokeWidth={1.5} />}>Did it all work?</SectionHeader>
+      <Checkpoints />
+      <P>If something is different on your screen, look it up in the symptom table of <DocLink to="diagnostics">Diagnostics &amp; CLI</DocLink>.</P>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button asChild><a href="#/tutorials" className="no-underline">Build the three screens <ArrowRight size={16} strokeWidth={1.5} /></a></Button>
-        <Button asChild variant="secondary"><a href="#/full-guide" className="no-underline">Continue to the complete guide</a></Button>
-        <Button asChild variant="secondary"><a href={GITHUB} target="_blank" rel="noreferrer">Full README on GitHub</a></Button>
+        <Button asChild><DocLink to="tutorials" className="no-underline">Build three screens <ArrowRight size={16} strokeWidth={1.5} /></DocLink></Button>
+        <Button asChild variant="secondary"><DocLink to="showcase" className="no-underline">Copy an example</DocLink></Button>
+        <Button asChild variant="secondary"><a href={GITHUB} target="_blank" rel="noreferrer">README on GitHub</a></Button>
       </div>
     </div>
   );

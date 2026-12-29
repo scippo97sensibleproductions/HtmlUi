@@ -21,6 +21,18 @@ e-books:
 - *Ultimate C# for Cross Platform App Development*, Anderson Meneses
 - *Clean Architecture with .NET*, Dino Esposito
 
+## What you get
+
+- **Layout:** block, inline, flexbox and CSS grid, designed at one size and scaled to every screen.
+- **Looks:** gradients, shadows, glowing text, picture frames with `border-image`, group opacity, transitions and keyframe animations.
+- **Controls:** buttons, sliders, checkboxes, text fields, dropdowns, tabs and dialogs. All of them work with mouse, keyboard and gamepad.
+- **Lists:** rows that follow your game data by key, and virtual lists for thousands of items.
+- **Drag and drop:** with the mouse, the keyboard and the gamepad.
+- **Work on pages:** reload while the game runs, messages with file and line, translation files, and a command-line tool that draws a page without Unity.
+
+HtmlUi supports a part of HTML and CSS, not all of it. It reports what it does not know. The [guide](Documentation~/guide.md#8-check-which-html-and-css-you-can-use)
+lists what is missing and what to use instead.
+
 ## What it looks like
 
 The command-line renderer of HtmlUi drew these pictures from the pages in [Documentation~/examples](Documentation~/examples):
@@ -31,6 +43,10 @@ The command-line renderer of HtmlUi drew these pictures from the pages in [Docum
 |---|---|
 | ![A settings panel with sliders, a checkbox and a text field](Documentation~/images/settings.png) | ![A game HUD with a health bar, score and item slots](Documentation~/images/hud.png) |
 
+| Drag and drop | Picture frames |
+|---|---|
+| ![An inventory where the sword is dragged to the hand slot](Documentation~/images/drag-inventory.png) | ![Panels and buttons of many sizes framed by one picture](Documentation~/images/panel-frames.png) |
+
 ## Requirements
 
 You need:
@@ -38,8 +54,8 @@ You need:
 - **Unity 7**, with .NET 10 and C# 14. Unity 7 is still a prerelease. HtmlUi was developed on version 7000.0.0b2 on Windows.
 - The **Input System** package.
 
-HtmlUi was developed with the Universal Render Pipeline. Other platforms and IL2CPP are not verified. HtmlUi does not work on Unity 6 or
-older.
+HtmlUi was developed with the Universal Render Pipeline. Other platforms and IL2CPP are not verified. On
+Android and the web, pages must be [loaded from memory](Documentation~/guide.md#load-pages-from-memory). HtmlUi does not work on Unity 6 or older.
 
 ## Install
 
@@ -64,7 +80,7 @@ Git version that supports SHA-256; this was tested with 2.54.
 git config --global init.defaultObjectFormat sha256
 ```
 
-2. In the Package Manager, choose **Add package from git URL** and enter `https://github.com/scippo97sensibleproductions/HtmlUi.git#v0.1.1`.
+2. In the Package Manager, choose **Add package from git URL** and enter `https://github.com/scippo97sensibleproductions/HtmlUi.git#v0.1.4`.
 3. If the error stays, restart Unity Hub and the Editor.
 
 The setting applies to your user, not only to this package:
@@ -96,7 +112,7 @@ Start with HtmlUi installed and a scene open.
 <!doctype html>
 <html>
 <head><style>
-  body { display: flex; align-items: center; justify-content: center; }
+  body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center; }
   button { padding: 20px 60px; font-size: 40px; transition: scale .1s; }
   button:focus { scale: 1.1; }
 </style></head>
@@ -127,8 +143,14 @@ The tests run outside the Editor. You need the .NET 10 SDK. Run them from the re
 The `Unity` and `UnityEditor` projects in `Tools~/build` also need an installed Editor and a project with the Input System. Pass
 `-p:UnityManaged=...` and `-p:ScriptAssemblies=...` to point them at yours.
 
-Useful scripts in `Tools~`: `htmlui.ps1` runs the command-line tool (check/render a page without Unity, collect its texts, regenerate the CSS reference — see section 12 of the
-[guide](Documentation~/guide.md)); `test.ps1 -Layer <name>` runs one part of the suite; `capture-layout.ps1` refreshes the browser captures used by the conformance tests.
+Other scripts in `Tools~`:
+
+| Script | Does |
+|---|---|
+| `htmlui.ps1` | draws and checks pages without Unity; see [section 12 of the guide](Documentation~/guide.md#12-use-the-command-line-tool) |
+| `test.ps1 -Layer <name>` | runs the tests of one layer; `-Filter <text>` runs those whose name contains a text |
+| `bench.ps1` | runs the benchmarks |
+| `capture-layout.ps1` | captures the browser layouts again that the conformance tests compare with |
 
 ## License
 
@@ -145,7 +167,7 @@ Some files have their own licenses. See [NOTICE.md](NOTICE.md).
 
 ## Next steps
 
-- [Documentation site](https://scippo97sensibleproductions.github.io/HtmlUi/): the full guide as a visual walkthrough — live demos, step-by-step recipes, searchable CSS reference and diagnostics. Built from `Documentation~/site` and deployed by `.github/workflows/site.yml`.
+- [Documentation site](https://scippo97sensibleproductions.github.io/HtmlUi/): the guide with live demos, a searchable CSS reference and the messages.
 - [Guide](Documentation~/guide.md): how to write a screen, with complete examples.
 - [CSS reference](Documentation~/css-reference.md): every property and value that works.
 - [Architecture](Documentation~/architecture.md): how the package is built, if you want to change it.

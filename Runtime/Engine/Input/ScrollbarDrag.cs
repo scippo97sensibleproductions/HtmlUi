@@ -20,7 +20,7 @@ internal sealed class ScrollbarDrag(ScrollController scroll)
     {
         get
         {
-            var current = box?.Element?.GetBox() ?? box;
+            var current = (box?.Kind == BoxKind.Picker ? box.Element?.GetPickerBox() : box?.Element?.GetBox()) ?? box;
             if (current?.Element is { } el && !el.IsAttachedToDocument) return null;
             return current;
         }

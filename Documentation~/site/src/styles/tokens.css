@@ -1,5 +1,5 @@
-/* Design tokens — the single source of the Metro palette (ui-style-guide.md
-   §2/§10). Components never hard-code hex for themeable surfaces; accents
+/* Design tokens — the single source of the Metro palette. Components never
+   hard-code hex for themeable surfaces; accents
    are fixed in both themes. */
 
 /* ME221 Metro tokens. Dark by default. */

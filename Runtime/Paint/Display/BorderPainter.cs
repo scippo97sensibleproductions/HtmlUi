@@ -21,8 +21,8 @@ internal static class BorderPainter
         return isShared ? color : null;
     }
 
-    /// <summary>Paints the border ring (or mitred sides) and the outline outside it.</summary>
-    public static void Paint(QuadEmitter emit, in PaintStep step)
+    /// <summary>Paints the border picture, or else the border ring (or mitred sides), and the outline outside it.</summary>
+    public static void Paint(QuadEmitter emit, in PaintStep step, PaintContext context)
     {
         var (box, _, world, opacity, _, _) = step;
         var style = box.Style;
@@ -31,7 +31,7 @@ internal static class BorderPainter
         float h = BoxTransforms.CleanSize(box.Height);
         if (w <= 0f || h <= 0f) return;
         var radii = BoxGeometry.BorderRadii(box);
-        if (BoxGeometry.HasBorder(box))
+        if (!BorderImagePainter.TryPaint(emit, step, context) && BoxGeometry.HasBorder(box))
         {
             if (RingColor(e, style.BorderColor) is { } color) PaintRing(emit, step, color, opacity, e, w, h, radii);
             else PaintSides(emit, step, style, e, w, h, radii, opacity);
@@ -57,6 +57,7 @@ internal static class BorderPainter
         float w, float h, Corners<float> radii, float opacity)
     {
         float t = e.Top, r = e.Right, b = e.Bottom, l = e.Left;
+        emit.BeginShape();
         PaintSide(emit, step, style.BorderColor.Top, opacity, w, h, radii, e,
             (0f, 0f), (w, 0f), (w - r, t), (l, t));
         PaintSide(emit, step, style.BorderColor.Right, opacity, w, h, radii, e,
@@ -65,6 +66,7 @@ internal static class BorderPainter
             (0f, h), (w, h), (w - r, h - b), (l, h - b));
         PaintSide(emit, step, style.BorderColor.Left, opacity, w, h, radii, e,
             (0f, 0f), (l, t), (l, h - b), (0f, h));
+        emit.EndShape();
     }
 
     private static void PaintSide(QuadEmitter emit, in PaintStep step, Color4 color, float opacity,

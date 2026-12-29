@@ -20,6 +20,9 @@ internal sealed class HtmlTreeBuilder
     /// <summary>Tag names flattened by the depth cap, whose end tags must be swallowed.</summary>
     private readonly List<string> flattened = [];
 
+    /// <summary>Selects of this parse; which option each one shows is clear only when all options are there.</summary>
+    private readonly List<Element> selects = [];
+
     /// <summary>Current token stream; replaced per Build.</summary>
     private HtmlTokenizer tokens = new("");
 
@@ -67,6 +70,7 @@ internal sealed class HtmlTreeBuilder
         }
         WarnOpenAtEnd();
         open.Clear();
+        foreach (var select in selects) SelectControl.Sync(select);
     }
 
     /// <summary>Creates a text node owned by the document, stamped with its source line.</summary>
@@ -232,7 +236,16 @@ internal sealed class HtmlTreeBuilder
         Element el = CreateElement(tag, tok.Line, tok.Column);
         ApplyAttributes(el, tok);
         CheckIds(el, tok);
+        if (FormControls.IsSelect(el)) NoteSelect(el, tok);
         Attach(el, tok);
+    }
+
+    /// <summary>Remembers a select and reports what it asks for in vain.</summary>
+    private void NoteSelect(Element select, HtmlToken tok)
+    {
+        selects.Add(select);
+        if (select.HasAttribute("multiple")) reports.UnsupportedSelect(tok, "multiple");
+        if (FormControls.NumberOf(select, "size") > 1) reports.UnsupportedSelect(tok, "size");
     }
 
     /// <summary>Attaches a new open element, flattening it under the depth cap instead of nesting deeper past 512 levels.</summary>

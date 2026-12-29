@@ -1,0 +1,50 @@
+<!-- Dropdown example: display settings with styled selects. ::picker(select) is the open list,
+     ::picker-icon the arrow, option:focus the highlight and option:checked the present choice. -->
+<!doctype html>
+<html lang="en">
+<head><title>Display</title><meta name="viewport" content="width=1920, height=1080"><style>
+  @font-face { font-family: "UI"; src: url(fonts/RobotoCondensed-Regular.ttf); }
+  @font-face { font-family: "UI"; src: url(fonts/RobotoCondensed-Bold.ttf); font-weight: bold; }
+  body { margin: 0; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; font-family: "UI"; color: #fff; font-size: 26px; background: linear-gradient(135deg, #1b1f3b, #3a1c5c); }
+  .panel { width: 720px; padding: 40px 50px; display: flex; flex-direction: column; gap: 26px; background: #00000066; border-radius: 22px; overflow: hidden; }
+  h1 { margin: 0; font-size: 56px; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  select, ::picker(select) { appearance: base-select; }
+  select { width: 320px; padding: 10px 16px; font: inherit; color: #fff; background: #ffffff22; border: 2px solid #ffffff55; border-radius: 8px; }
+  select:focus, select:open { border-color: #3fd0c9; outline: 0; }
+  select:disabled { opacity: .4; }
+  select::picker-icon { color: #3fd0c9; }
+  select::picker(select) { margin: 8px 0; padding: 8px; max-height: 340px; color: #fff; background: #241c46; border: 2px solid #3fd0c9; border-radius: 8px; box-shadow: 0 12px 40px #000000aa; }
+  option { padding: 8px 12px; border-radius: 5px; }
+  option:checked { color: #3fd0c9; font-weight: bold; }
+  option:focus { color: #10122a; background: #3fd0c9; outline: 0; }
+  option:disabled { color: #ffffff55; }
+</style></head>
+<body><div class="panel"><h1>Display</h1>
+  <div class="row"><label for="resolution">Resolution</label><select id="resolution" autofocus>
+    <option value="1280x720">1280 × 720</option>
+    <option value="1600x900">1600 × 900</option>
+    <option value="1920x1080" selected>1920 × 1080</option>
+    <option value="2560x1080">2560 × 1080</option>
+    <option value="2560x1440">2560 × 1440</option>
+    <option value="3440x1440">3440 × 1440</option>
+    <option value="3840x2160" disabled>3840 × 2160</option>
+    <option value="5120x2880" disabled>5120 × 2880</option>
+  </select></div>
+  <div class="row"><label for="quality">Quality</label><select id="quality">
+    <option value="low">Low</option>
+    <option value="medium">Medium</option>
+    <option value="high" selected>High</option>
+    <option value="ultra">Ultra, with ray traced reflections</option>
+  </select></div>
+  <div class="row"><label for="upscaling">Upscaling</label><select id="upscaling" disabled>
+    <option value="off">Off</option>
+  </select></div>
+  <div class="row"><label for="language">Language</label><select id="language">
+    <option value="en">English</option>
+    <option value="fr">Français</option>
+    <option value="de">Deutsch</option>
+    <option value="it">Italiano</option>
+  </select></div>
+</div></body>
+</html>

@@ -42,6 +42,14 @@ internal sealed class FrameBuffer
         pixels[idx + 3] = sa + pixels[idx + 3] * inv;
     }
 
+    /// <summary>Premultiplied pixel, or transparent outside, as Texture2D.Load in the shader.</summary>
+    public Color4 Load(int x, int y)
+    {
+        if ((uint)x >= (uint)Width || (uint)y >= (uint)Height) return new Color4(0f, 0f, 0f, 0f);
+        int idx = (y * Width + x) * 4;
+        return new Color4(pixels[idx], pixels[idx + 1], pixels[idx + 2], pixels[idx + 3]);
+    }
+
     /// <summary>Un-premultiplies and rounds to 8-bit straight alpha.</summary>
     public void ResolveTo(RasterImage target)
     {

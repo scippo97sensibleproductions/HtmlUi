@@ -17,9 +17,9 @@ internal static class SelectorMatcher
         if (index == 0) return MatchOutcome.Matched;
         return selector.Links[index] switch
         {
-            Combinator.Child => element.ParentElement is { } parent
+            Combinator.Child => StylePlace.Of(element).ParentElement is { } parent
                 ? MatchFrom(selector, index - 1, parent, scope, siblings) : MatchOutcome.FailsForAllAncestors,
-            Combinator.Adjacent => element.PreviousElementSibling is { } previous
+            Combinator.Adjacent => StylePlace.Of(element).PreviousElementSibling is { } previous
                 ? MatchFrom(selector, index - 1, previous, scope, siblings) : MatchOutcome.FailsForAllSiblings,
             Combinator.Sibling => MatchSiblings(selector, index - 1, element, scope, siblings),
             _ => MatchAncestors(selector, index - 1, element, scope, siblings),
@@ -29,7 +29,7 @@ internal static class SelectorMatcher
     /// <summary>Tries the rest of the chain against each earlier sibling until one fits.</summary>
     private static MatchOutcome MatchSiblings(ComplexSelector selector, int index, Element from, Element? scope, SiblingIndex? siblings)
     {
-        for (var e = from.PreviousElementSibling; e != null; e = e.PreviousElementSibling)
+        for (var e = StylePlace.Of(from).PreviousElementSibling; e != null; e = e.PreviousElementSibling)
         {
             var outcome = MatchFrom(selector, index, e, scope, siblings);
             if (outcome != MatchOutcome.FailsHere) return outcome;
@@ -40,7 +40,7 @@ internal static class SelectorMatcher
     /// <summary>Tries the rest of the chain against each ancestor until one fits.</summary>
     private static MatchOutcome MatchAncestors(ComplexSelector selector, int index, Element from, Element? scope, SiblingIndex? siblings)
     {
-        for (var e = from.ParentElement; e != null; e = e.ParentElement)
+        for (var e = StylePlace.Of(from).ParentElement; e != null; e = e.ParentElement)
         {
             var outcome = MatchFrom(selector, index, e, scope, siblings);
             if (outcome is MatchOutcome.Matched or MatchOutcome.FailsForAllAncestors) return outcome;

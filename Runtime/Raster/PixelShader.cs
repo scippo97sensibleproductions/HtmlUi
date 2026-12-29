@@ -75,6 +75,13 @@ public static class PixelShader
                 sr = v.R; sg = v.G; sb = v.B;
                 break;
             }
+            case PaintMode.Layer:
+            {
+                // A layer is premultiplied already, so its colours are not multiplied by its alpha again.
+                float opacity = v.A * Box(v.CX, v.CY, v.CHX, v.CHY, v.CRTL, v.CRTR, v.CRBR, v.CRBL, v.CAX, v.CAY);
+                r = texel.R * opacity; g = texel.G * opacity; b = texel.B * opacity; a = texel.A * opacity;
+                return;
+            }
             default: // Solid = 0
             {
                 coverage = Box(lx, ly, hx, hy, v.RTL, v.RTR, v.RBR, v.RBL, ax, ay);

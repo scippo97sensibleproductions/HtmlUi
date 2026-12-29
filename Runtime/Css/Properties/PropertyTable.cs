@@ -12,7 +12,7 @@ internal static class PropertyTable
     /// <summary>Every handler (longhands and shorthands) of every property group.</summary>
     public static PropertyHandler[] All { get; } =
     [
-        .. TextProperties.All, .. BoxProperties.All, .. SpacingProperties.All, .. FlexProperties.All, .. BorderProperties.All,
+        .. TextProperties.All, .. BoxProperties.All, .. SpacingProperties.All, .. FlexProperties.All, .. GridProperties.All, .. BorderProperties.All,
         .. BackgroundProperties.All, .. TransformProperties.All, .. AnimationProperties.All,
     ];
 

@@ -30,14 +30,21 @@ internal sealed class PaintTraversal
         output.Clear();
         normal.Clear();
         layers.Clear();
+        PaintAbove(root);
+    }
+
+    /// <summary>Paints a box and everything in it above what is there already, with no clip, transform or opacity around it.</summary>
+    public void PaintAbove(LayoutBox box)
+    {
         var outside = new EscapeState(-1, -1, 0f, 0f);
-        PaintLayer(root, new PaintState(Affine2D.Identity, 1f, -1, -1, outside, outside, 0), isContext: true);
+        PaintLayer(box, new PaintState(Affine2D.Identity, 1f, -1, -1, outside, outside, 0), isContext: true);
     }
 
     /// <summary>Paints one layer/context: own decoration, negative-z layers, content, normal flow, the rest.</summary>
     private void PaintLayer(LayoutBox box, in PaintState state, bool isContext)
     {
         if (!TryEnter(box, state, out var own, out var inner)) return;
+        int group = StartGroup(box);
         int firstNormal = normal.Count, firstLayer = layers.Count;
         bool visible = box.Style.Visibility == Visibility.Visible;
         if (visible) output.Steps.Add(own);
@@ -52,7 +59,17 @@ internal sealed class PaintTraversal
         normal.RemoveRange(firstNormal, normal.Count - firstNormal);
         for (; next < end; next++) PaintLayer(layers[next]);
         layers.RemoveRange(firstLayer, end - firstLayer);
-        if (visible && ScrollbarPainter.NeedsScrollbar(box)) output.Steps.Add(own with { Phase = PaintPhase.Scrollbar });
+        if (visible && ScrollbarPainter.NeedsScrollbar(box)) output.Steps.Add(own with { Phase = PaintPhase.Scrollbar, Clip = inner.Clip });
+        if (group >= 0) output.Groups[group] = output.Groups[group] with { EndStep = output.Steps.Count };
+    }
+
+    /// <summary>Adds an opacity group that starts with the next step; -1 for a box that does not fade.</summary>
+    private int StartGroup(LayoutBox box)
+    {
+        float opacity = BoxTransforms.CleanOpacity(box.Style.Opacity);
+        if (opacity >= 1f) return -1;
+        output.Groups.Add(new OpacityGroup(output.Steps.Count, output.Steps.Count, opacity));
+        return output.Groups.Count - 1;
     }
 
     private void PaintLayer(in LayeredBox layer) => PaintLayer(layer.Box, layer.State, StackingLayer.IsContext(layer.Box));
@@ -71,7 +88,7 @@ internal sealed class PaintTraversal
                 AddContent(normal, own, inner);
             }
             CollectNormal(child, inner);
-            if (visible && ScrollbarPainter.NeedsScrollbar(child)) normal.Add(own with { Phase = PaintPhase.Scrollbar });
+            if (visible && ScrollbarPainter.NeedsScrollbar(child)) normal.Add(own with { Phase = PaintPhase.Scrollbar, Clip = inner.Clip });
         }
     }
 
@@ -116,17 +133,18 @@ internal sealed class PaintTraversal
         // are its containing block's overflow head, but the polygon head accumulated between
         // it and the containing block - a clip-path clips the whole subtree, positioned
         // descendants included, without ever becoming a containing block.
-        var (ownClip, ownPolygon) = output.ClipOf(box, new PaintStep(box, PaintPhase.Decoration, world, opacity, entry.Clip, entry.PolygonClip));
-        own = new PaintStep(box, PaintPhase.Decoration, world, opacity, ownClip, ownPolygon);
-        inner = Inside(box, own, state);
+        var (ownClip, ownPolygon) = output.ClipOf(box, new PaintStep(box, PaintPhase.Decoration, world, 1f, entry.Clip, entry.PolygonClip));
+        // Overflow cuts what is inside the box, not its own border, background, shadow and outline; a clip-path cuts them too.
+        own = new PaintStep(box, PaintPhase.Decoration, world, 1f, entry.Clip, ownPolygon);
+        inner = Inside(box, own with { Clip = ownClip }, state, opacity);
         return true;
     }
 
     /// <summary>Children's starting state: own clips, own scroll applied, escapes reset at containing blocks.</summary>
-    private PaintState Inside(LayoutBox box, in PaintStep own, in PaintState state)
+    private PaintState Inside(LayoutBox box, in PaintStep content, in PaintState state, float opacity)
     {
-        int clip = own.Clip;
-        int polygonClip = own.PolygonClip;
+        int clip = content.Clip;
+        int polygonClip = content.PolygonClip;
         float scrollX = BoxTransforms.Clean(box.ScrollX), scrollY = BoxTransforms.Clean(box.ScrollY);
         // At a containing block the rect escape restarts from this box's rect clip; anywhere
         // else it keeps the containing block's and undoes this box's scroll. The polygon escape
@@ -142,7 +160,7 @@ internal sealed class PaintTraversal
             polygonClip,
             ContainingBlockRules.ForFixed(box) ? 0f : state.Fixed.ScrollX + scrollX,
             ContainingBlockRules.ForFixed(box) ? 0f : state.Fixed.ScrollY + scrollY);
-        return new PaintState(own.World.Multiply(Affine2D.Translate(-scrollX, -scrollY)), own.Opacity, clip, polygonClip,
+        return new PaintState(content.World.Multiply(Affine2D.Translate(-scrollX, -scrollY)), opacity, clip, polygonClip,
             absoluteHere, fixedHere, state.Depth + 1);
     }
 }

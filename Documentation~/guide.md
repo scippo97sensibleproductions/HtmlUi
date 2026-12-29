@@ -1,42 +1,42 @@
 # HtmlUi guide
 
-This guide is for a developer who wants to add a screen to a Unity game and has not used HtmlUi before. After this guide, you can write a page, check it, and connect its controls to C# code.
+This guide is for a developer who wants to add a screen to a Unity game and has not used HtmlUi before. After it, you can write a page, check it, and connect its controls to C# code.
 
-The engine is described in `architecture.md`. Every CSS property is described in `css-reference.md`.
+HtmlUi shows ordinary HTML and CSS files as native Unity UI. No browser and no JavaScript runs inside the game. **HTML says what is on the screen, CSS says how it looks and moves, C# says what happens.** A page also opens in a normal browser and looks the same there, except for the differences in section 8.
 
-A *page* is an HTML file. A *screen* is what the player sees. An *element* is one part of a page, such as a button or a heading. A *message* is a diagnostic that HtmlUi writes when something is wrong. *HtmlUi* is the library that shows the page. *The Editor* is the Unity Editor.
+A *page* is an HTML file. A *screen* is what the player sees. An *element* is one part of a page, such as a button or a heading. A *message* is what HtmlUi writes when something in a page is wrong. *The Editor* is the Unity Editor.
 
-HtmlUi shows ordinary HTML and CSS files as native Unity UI. No browser or JavaScript runs inside the game. **HTML says what is on the screen, CSS says how it looks and moves, C# says what happens.** A page also opens in a normal browser and looks the same there.
+| You want to | Read |
+|---|---|
+| make a first screen | sections 1 to 3 |
+| build a certain thing: HUD, inventory, dialog, tabs, settings, dropdown, list, frame | section 4 |
+| animate, or make text glow | section 5 |
+| handle focus, events, or drag and drop | section 6 |
+| look up a C# member | section 7 |
+| know whether a tag or a CSS feature works | section 8 and [`css-reference.md`](css-reference.md) |
+| understand a message, or a screen that looks wrong | sections 9 and 10 |
+| use the command-line tool | section 12 |
+
+[`architecture.md`](architecture.md) describes the engine itself. You do not need it to write pages.
 
 ## 1. Follow the work loop
 
-Start from an empty folder. A page is one HTML file and, if you want, one or more CSS files.
+A page is one HTML file and, if you want, one or more CSS files. Paths to the tool in this guide start at the folder of the HtmlUi package. The tool needs the .NET 10 SDK, but not Unity.
 
-1. Write `StreamingAssets/ui/<name>.html` and, if you use them, the `.css` files.
-2. Check the page: `Tools~/htmlui.ps1 check <file>`.
-3. Fix every message. Each message says what to write instead.
-4. Look at the page: `Tools~/htmlui.ps1 render <file> -o out.png`, or open the file in a browser.
-5. Write the C# controller. See section 7.
-6. Press Play. While the game runs in the Editor, saving a file reloads the page.
+1. Write `Assets/StreamingAssets/ui/<name>.html`. The default loader reads this folder; section 7 covers others. The menu **Tools > HtmlUi > Open UI Folder** opens it.
+2. Draw the page: `Tools~/htmlui.ps1 render <file> -o out.png`. This also prints every message about the HTML, the CSS and the fonts.
+3. Fix every message. Most of them say what to write instead.
+4. Look at the picture. You can also open the file in a browser.
+5. Write the C# controller (section 7).
+6. Press Play. While the game runs in the Editor or in a development build, saving a file loads the page again.
 
-The page is correct when `check` prints nothing and the rendered image shows the screen you expect.
+The page is ready when `render` prints only the line with the name of the picture, and the picture shows the screen you expect.
 
-**You should see:** `check` prints nothing (step 2). The render (step 4) shows every element at its intended size and place. Press Play (step 6) and the same screen appears in the game, driven by the mouse, keyboard and gamepad with no extra code.
-
-Two habits prevent most first-day confusion:
-
-| Wrong (reported, ignored) | Right |
-|---|---|
-| `<script>...</script>` or `onclick="Resume()"` — HtmlUi reports HTML006/HTML007 and throws the script away | `page.Get("resume").OnClick(...)` in C# (section 7). CSS never carries behaviour; a `<div>` click handler cannot take focus, so keyboard and gamepad players can never reach it |
-| Positions computed in C# (`transform.position = ...`) or sizes picked per resolution | Sizes in the page at 1920x1080 px; the engine scales to the real screen. Anchor corners with `position: absolute` and `right`/`bottom`/`left`/`top` |
-
-If nothing shows at all, stop here: the console (or `check`) names the missing path, and the parent box usually has no height — set `height: 100vh` on `body` (section 10).
+`Tools~/htmlui.ps1 check <file>` draws nothing, and its exit code says whether there are errors. It prints the same messages as `render`, which makes it the right command for a build.
 
 ## 2. Build a complete screen
 
-This section shows a working pause menu. Use it as the pattern for your first screen.
-
-Save this page as `StreamingAssets/ui/pause.html`:
+This is a working pause menu. Use it as the pattern for your first screen. Save the page as `StreamingAssets/ui/pause.html`:
 
 ```html
 <!doctype html>
@@ -64,7 +64,7 @@ Save this page as `StreamingAssets/ui/pause.html`:
 </html>
 ```
 
-Put the controller `PauseScreen.cs` on the same GameObject as an `HtmlUiView` whose Page is `pause.html`. It connects the page elements to C# actions:
+Put this controller on a GameObject that has an `HtmlUiView` whose **Page** is `pause.html`:
 
 ```csharp
 using HtmlUi.Engine;
@@ -92,60 +92,54 @@ public sealed class PauseScreen : MonoBehaviour
 }
 ```
 
-You can also put the CSS in its own file next to the page. Add this element to the `<head>`: `<link rel="stylesheet" href="pause.css">`. Several CSS files can work together. Several pages can share one CSS file.
+Press Play. Resume has the focus because of `autofocus`. The arrow keys, WASD, the stick and the mouse move the focus. Enter, Space and gamepad A press the button. Escape and gamepad B click Resume, because `data-cancel` names it. None of this needs code.
 
-Mouse, touch, keyboard, and gamepad work without further code. Keyboard input includes arrows, WASD, Enter, Space, and Escape.
+**Connect everything in `Loaded`.** Each load makes a new page with new elements. A handler that is connected once in `Start` belongs to the old page and stops working when you save a file.
 
-To hide a page but keep it loaded, set `view.Visible = false`. Use this for menus that open and close. To unload the page, set `view.enabled = false`. When you enable the view again, HtmlUi loads the page again and raises `Loaded`.
+**Hide or unload.** `view.Visible = false` takes the page off the screen but keeps it loaded. Use it for menus that open and close. `view.enabled = false` unloads the page; enabling the view loads it again and raises `Loaded`.
 
-**Build it, step by step:**
-
-1. Save the page above as `StreamingAssets/ui/pause.html`. The viewport line (`width=1920, height=1080`) fixes the design size; without it the default is also 1920x1080.
-2. Add an `HtmlUiView` component to a GameObject in the scene and set its `Page` to `pause.html`.
-3. Put `PauseScreen.cs` on the same GameObject. `Awake` subscribes once: `view.Loaded += OnLoaded`.
-4. Wire every control inside `OnLoaded` — Resume hides the page, Quit calls `Application.Quit`.
-5. Run `htmlui.ps1 check pause.html`, then `render pause.html -o out.png`.
-6. Press Play. Arrows/WASD/stick move focus, Enter/Space and gamepad A activate, Escape clicks Resume through `data-cancel`.
-
-**You should see:** the amber block on `Resume` at load (`autofocus`); arrows move it; Escape hides the menu with the page still loaded. Reconnecting in `Loaded` is what makes this survive hot reload — every reload builds a new page, so handlers wired in `Awake` alone vanish (section 10: "C# has no effect after saving a file").
-
-**Wrong vs right — hide vs unload:**
-
-| Wrong | Right |
-|---|---|
-| `view.enabled = false` to "close" a menu: the page unloads, and re-enabling reloads it and re-raises `Loaded` | `view.Visible = false` to hide a menu that opens and closes; the page stays loaded and `Loaded` does not fire |
-
-**Wrong vs right — external CSS:**
-
-| Wrong | Right |
-|---|---|
-| `<link rel="stylesheet" href="pause.css" media="screen">` — the `media` attribute reports LOAD004 | Put `@media` inside the stylesheet (section 8). Several CSS files can work together, and several pages can share one file |
+**CSS in its own file.** Write `<link rel="stylesheet" href="pause.css">` in the `<head>`. A page can use several CSS files, and several pages can share one. A `media` attribute on the link is reported as LOAD004; write `@media` inside the stylesheet instead.
 
 ## 3. Apply the rules
 
-Follow these rules for every page:
-
 | Do | Do not |
 |---|---|
-| start with `<!doctype html>`, a `<title>` and the viewport line of section 2 | leave out the viewport line and guess sizes |
-| design for 1920x1080 in `px`; the page is scaled to the real screen | write different sizes per resolution |
-| lay out with `display: flex` and `gap` | use `float`, `grid`, tables, `position: sticky` |
-| anchor HUD parts with `position: absolute` and `right`/`bottom`/`left`/`top` | calculate positions in C# |
-| use `button`, `input`, `a href` for everything that reacts | put click handlers on a `div` (it cannot get the focus) |
+| start with `<!doctype html>`, a `<title>` and the viewport line of section 2 | write different sizes for each resolution |
+| design for 1920x1080 in `px`; the page is scaled to the real screen | calculate positions in C# |
+| lay out with `display: flex` or `display: grid`, and `gap` | use `float`, tables or `position: sticky` |
+| anchor HUD parts with `position: absolute` and `right`, `bottom`, `left`, `top` | |
+| use `button`, `input`, `select` or `a href` for everything that reacts | put click handlers on a `div`: it cannot get the focus, so a gamepad never reaches it |
 | style `:focus` as clearly as `:hover` | forget the gamepad: without `:focus` its user is blind |
-| give elements an `id` for C#, a `class` for CSS | style by `id` or search by tag |
-| change looks by switching a class or attribute from C# | build styles from strings in C# |
-| animate `transform`, `opacity` and colours | animate `width`, `left`, `margin` (layout runs every frame) |
-| define colours and sizes once as variables on `:root` | repeat the same colour in many rules |
-| write behaviour in C# | write `<script>` or `onclick=""` (reported and ignored) |
+| give elements an `id` for C# and a `class` for CSS | style by `id`, or search by tag |
+| change looks by switching a class or an attribute from C# | build styles from strings in C# |
+| animate `transform`, `opacity` and colours | animate `width`, `left` or `margin`: that is a new layout in every frame |
+| define colours and sizes once as variables on `:root` | repeat a colour in many rules |
+| write behaviour in C# | write `<script>` or `onclick=""`: both are reported and ignored |
+
+Without the viewport line the design size is also 1920x1080. On a screen of another shape the page gets more room in one direction. There are no black bars.
+
+### Choose the right tool
+
+| For | Use | Because |
+|---|---|---|
+| one row or one column: a menu, a toolbar, a list | `display: flex` | the children decide their own size |
+| rows and columns that line up: slots, a table of values, a whole screen | `display: grid` | the columns decide the size, also in a last row that is not full |
+| one element that code adds now and then | `page.AddFromTemplate` | nothing to keep in step |
+| rows that follow data of the game | `page.AddList` | it adds, moves and removes rows, and keeps the focus and typed text |
+| hundreds of rows or more, all equally high | `page.AddVirtualList` | it builds only the rows near the visible part |
+| on or off | a checkbox | |
+| one of two to four values | radio buttons | all choices are visible, and one press chooses |
+| one of many values, or little room | `<select>` | closed, it takes one line |
+| an amount | `<input type="range">` | |
+| a frame from a picture | `border-image` | the corners keep their shape at every size |
+
+Do not use a wrapping flex box with `flex: 1 1 200px` for item slots. The slots of a last row that is not full grow wider than the others.
 
 ## 4. Copy a recipe
 
-Each recipe below is a complete pattern. Copy the page first. Then add the C# code that uses it.
+Each recipe is a complete page. Copy the page first, then add the C# code. The folder [`examples`](examples) has larger pages: a menu, a HUD, settings, dropdowns, picture frames and two inventories.
 
 ### Build a HUD in the corners
-
-To show speed and health during play, put elements in the corners of the screen:
 
 ```html
 <!doctype html>
@@ -172,35 +166,64 @@ To show speed and health during play, put elements in the corners of the screen:
 </html>
 ```
 
-Update the values from C#:
-
 ```csharp
 page.Get("speed").TextContent = speed.ToString();
 page.Get("health-bar").SetAttribute("value", health.ToString(CultureInfo.InvariantCulture)); // 0..1
 page.Get("health").ClassList.Set("low", health < 0.25f);
 ```
 
-Setting the same text, class, or attribute again costs nothing. Changing a text causes a new layout. Round numbers before you show them.
+- `progress` is the track and `progress::before` the filled part. HtmlUi sets its width from `value`.
+- An element with `position: absolute` is placed in the nearest parent that has a `position` of its own, or else on the screen.
+- Setting the same text, class or attribute again costs nothing. A new text causes a new layout, so round numbers before you show them.
+- `pointer-events: none` on `body` counts for everything inside. Give a part that the player can click `pointer-events: auto`.
 
-**Build it, step by step:**
+HtmlUi does not keep clicks from the game, because the game reads the mouse itself. Ask the page before you use a click:
 
-1. Give `body` `pointer-events: none` so clicks and pad presses fall through to the game everywhere except the cards themselves.
-2. Pin each card with `position: absolute` to its corner (`right: 40px; bottom: 40px` for speed, `left: 40px; bottom: 40px` for health). Need a parent with `position: relative` only when the anchor must be that parent, not the screen.
-3. Paint the bar with `progress::before`; the track is the element's own background. Style `.health.low progress::before` for the low state.
-4. From C#, update by `id`: `TextContent` for the number, the `value` attribute (0-1) for the bar, `ClassList.Set("low", ...)` for the state.
-5. Drive it with arrows alone. A HUD control that needs focus must be a real `button`/`input`; a passive readout needs none.
+```csharp
+Vector2 mouse = Mouse.current.position.ReadValue();
+bool isOnPage = page.HitTest(mouse.x, Screen.height - mouse.y) != null;
+```
 
-**You should see:** health under 25% flips the `.low` class, the bar turns red and the warning animation runs; clicks reach the game everywhere except directly on a card.
+### Build an inventory grid
 
-**Wrong vs right — sizing a HUD value:**
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<title>Inventory</title>
+<meta name="viewport" content="width=1920, height=1080">
+<style>
+  body { margin: 0; padding: 80px; color: #fff; background: #112; font: 28px sans-serif; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; width: 800px; }
+  .slot { aspect-ratio: 1; font: inherit; color: inherit; background: #223; border: 3px solid #446; }
+  .slot:hover, .slot:focus { border-color: #ffd23f; }
+  .large { grid-column: span 2; grid-row: span 2; }
+</style>
+</head>
+<body>
+  <div class="slots">
+    <button class="slot" autofocus>Rope</button>
+    <button class="slot large">Shield</button>
+    <button class="slot">Lamp</button>
+    <button class="slot">Key</button>
+    <button class="slot"></button>
+  </div>
+</body>
+</html>
+```
 
-| Wrong | Right |
-|---|---|
-| `page.Get("health-bar").SetAttribute("width", "200")` or a per-frame pixel read | `SetAttribute("value", health.ToString(CultureInfo.InvariantCulture))` with 0-1; `::before` paints it. Never measure pixels to work out a bar |
+The slots form six columns of the same width, and the shield covers two columns and two rows.
+
+- `repeat(auto-fill, minmax(120px, 1fr))` makes as many columns as fit, each at least 120px wide. `repeat(6, 1fr)` makes exactly six.
+- `aspect-ratio: 1` makes the slots square. For rows of a fixed height, set `grid-auto-rows: 96px` on the grid instead.
+- For a table of names and values, such as key bindings, use `grid-template-columns: 1fr auto` and write the cells one after another.
+- `grid-column: 2 / 4` puts a child between two lines, and `grid-column: 1 / -1` over all written columns. Children without a place fill the free cells in order.
+- `place-items: center` centres the children in their cells. By default they fill them.
+- Lines have numbers, not names. Named areas and `subgrid` do not work; section 8 says what to use.
+
+[`examples/inventory-grid.html`](examples/inventory-grid.html) uses a grid for the page, the slots and the details. To let the player move items, see [Drag and drop](#drag-and-drop-build-an-inventory).
 
 ### Build a dialog that needs no code
-
-A dialog can open and close from its buttons without C# code:
 
 ```html
 <!doctype html>
@@ -229,27 +252,12 @@ A dialog can open and close from its buttons without C# code:
 </html>
 ```
 
-An open dialog blocks everything behind it. It gets the focus. It gives the focus back when it closes.
+- `command="show-modal"` opens the dialog that `commandfor` names, and `command="close"` closes it. A button can have a command and an `OnClick`; both happen.
+- An open dialog gets the focus and blocks everything behind it. When it closes, the focus goes back to where it was.
+- Escape clicks the button that `data-cancel` names, and its `OnClick` runs too. Without `data-cancel`, Escape closes the dialog.
+- Put `autofocus` on the safe answer.
 
-From C#, set or remove its `open` attribute: `page.Get("sure").SetAttribute("open", "")`. Do this when C# must fill in the dialog first. For example, C# can insert the name of the thing to buy.
-
-A button can have both `command="close"` and an `OnClick`. Both actions happen. Escape clicks the button that `data-cancel` names. Its `OnClick` runs too.
-
-**Build it, step by step:**
-
-1. Put the trigger and the dialog in the same page. Give the dialog an `id` (`sure`).
-2. On the trigger set `commandfor="sure"` and `command="show-modal"`. No C# runs.
-3. Put `autofocus` on the safe action (`stay`) and `command="close"` on the button that closes it. Point the dialog's `data-cancel` at that same button.
-4. Size the open dialog to the viewport (`position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; max-width: none; max-height: none`) and centre `.box` with `left: 50%; top: 50%; transform: translate(-50%, -50%)`.
-5. Connect only destructive or data-bearing actions in C# (`leave` → `Application.Quit`). To fill the dialog from code first, set its `open` attribute from C#: `page.Get("sure").SetAttribute("open", "")`.
-
-**You should see:** the dialog opens over everything, focus lands on Stay, everything behind it is inert, and Escape clicks Stay. When it closes, focus returns to the Quit trigger.
-
-**Wrong vs right — opening from C#:**
-
-| Wrong | Right |
-|---|---|
-| `page.Get("sure").Hidden = false` — `hidden` is not the dialog open state | `SetAttribute("open", "")` / `RemoveAttribute("open")` — the `open` attribute drives modal scope, focus trap and Escape handling |
+Connect only what the game must do: `page.Get("leave").OnClick(Application.Quit);`. When C# must fill in the dialog first, open it from C# with `page.Get("sure").SetAttribute("open", "")`, and close it with `RemoveAttribute("open")`. The `hidden` attribute does not open or close a dialog.
 
 ### Build tabs that need no code
 
@@ -286,31 +294,13 @@ Each tab is a radio button inside its label. The selector `:has(:checked)` finds
 </html>
 ```
 
-The input covers its label and has no look of its own. The round button is not shown, but the focus still works.
-
-Left and right move the focus. Enter chooses. For C#, a radio button sends a `change` event.
-
-Use `flex: 1; min-height: 0; overflow-y: auto` when a list must fill the rest of the screen and scroll inside it.
-
-**Build it, step by step:**
-
-1. Put one `label.tab` per tab, each holding a radio `input` with the same `name` (`tab`) and a distinct `id` (`tab-video`, `tab-audio`). Give the first radio `checked` and `autofocus`.
-2. Stretch the input invisibly over its label (`.tab input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; background: none; }`) and hide its own chrome (`.tab input::before { content: none; }`). The label needs `position: relative`.
-3. Paint the chosen tab with `.tab:has(:checked) { background: #ffb000; color: #000; }` and show focus with `.tab:focus-within { box-shadow: 0 0 0 4px #fff; }`.
-4. Show exactly one panel: `body:not(:has(#tab-video:checked)) #video { display: none; }` and the same for each other tab. Panels that scroll use `.panel { flex: 1; min-height: 0; overflow-y: auto; }`.
-5. Left/right move focus between tabs, Enter chooses. No C# is required; when C# must react, the radio sends a `change` event.
-
-**You should see:** clicking a tab (or arrow + Enter) paints it amber, hides every other panel, and the white focus ring stays on the label. Radios scope to their form in both the engine and the CLI preview, so name groups per form.
-
-**Wrong vs right — the invisible radio:**
-
-| Wrong | Right |
-|---|---|
-| `.tab input { display: none; }` to hide the round button — the control leaves the focus order and the pad cannot reach the tab | Keep the input in layout, stretched over the label with `background: none` and `::before { content: none }`. Invisible, but still focusable |
+- The input covers its label and has no look of its own. Do not hide it with `display: none`: then the keyboard and the gamepad cannot reach the tab.
+- Left and right move the focus, and Enter chooses. Radio buttons with the same `name` exclude each other inside one `<form>`, or on the page outside all forms.
+- Each panel needs one rule that hides it while its tab is not chosen.
+- `flex: 1; min-height: 0; overflow-y: auto` lets a panel fill the rest of the screen and scroll inside it.
+- When C# must react, listen for `change` on the radio button.
 
 ### Build settings controls: slider, checkbox, and text
-
-Start your settings screen from this slider, checkbox and text field:
 
 ```html
 <!doctype html>
@@ -340,8 +330,6 @@ Start your settings screen from this slider, checkbox and text field:
 </html>
 ```
 
-To react while a slider moves and when a value is finished, read the controls from C#:
-
 ```csharp
 var volume = page.Get("volume");
 volume.AddEventListener("input", _ => SetVolume(RangeValue.Of(volume).Fraction));   // while it moves
@@ -350,30 +338,60 @@ page.Get("shake").AddEventListener("change", e => SetShake(e.Target.HasAttribute
 page.Get("name").AddEventListener("change", e => SetName(e.Target.GetAttribute("value")));
 ```
 
-For a slider or a `<progress>` element, `::before` is its filled part. For a slider, `::after` is the thumb. `var(--value)` is the position from 0 to 1. You can use it in any rule for that element.
+- Use `input` for a preview and `change` to apply or save. With `change` alone, the player hears no difference while the slider moves. With `input` alone, you save many times during one drag.
+- The slider itself is the track, `::before` the filled part and `::after` the thumb. `var(--value)` is the position from 0 to 1, and you can use it in any rule for that element. Subtract the width of the thumb, as above, so that it stays on the track.
+- `RangeValue` (`using HtmlUi.Dom;`) reads a slider. `Fraction` is 0 to 1, and `Value` is the number between `min` and `max`. Both are `double`. For a whole number from 1 to 99, write `min="1" max="99" step="1"` and read `(int)RangeValue.Of(slider).Value`.
+- `type="number"` accepts only digits, a point and a minus. When the player leaves the field, the number is moved inside `min` and `max`.
+- Setting a value from C# sends no event.
 
-`RangeValue`, with `using HtmlUi.Dom;`, reads a slider. `Fraction` is 0 to 1. `Value` is the number between `min` and `max`. Both are `double`.
+### Offer a choice in a dropdown
 
-For an amount from 1 to 99, write `<input type="range" min="1" max="99" step="1" value="1">`. In C#, read the amount with `int amount = (int)RangeValue.Of(slider).Value;`.
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<title>Language</title>
+<meta name="viewport" content="width=1920, height=1080">
+<style>
+  body { margin: 0; padding: 80px; color: #fff; background: #112; font: 28px sans-serif; }
+  select { width: 400px; padding: 10px 16px; font: inherit; color: #fff; background: #334; border: 2px solid #778; }
+  select:focus, select:open { border-color: #ffb000; outline: 0; }
+  select::picker-icon { color: #ffb000; }
+  select::picker(select) { margin: 8px 0; max-height: 400px; color: #fff; background: #223; }
+  option { padding: 8px 16px; }
+  option:checked { font-weight: bold; }
+  option:focus { color: #000; background: #ffb000; outline: 0; }
+</style>
+</head>
+<body>
+  <label for="language">Language</label>
+  <select id="language">
+    <option value="en" selected>English</option>
+    <option value="it">Italiano</option>
+    <option value="ja" disabled>Japanese</option>
+  </select>
+</body>
+</html>
+```
 
-**Build it, step by step:**
+```csharp
+var language = page.Get("language");
+language.AddEventListener("change", _ => SetLanguage(SelectControl.ValueOf(language)));   // using HtmlUi.Dom;
+language.SetAttribute("value", "it");                                                     // choose from C#; sends no events
+```
 
-1. Give the control an `id` (for C#) and a `label` with `for=` that id. Clicking the label forwards a real click to the control.
-2. Skin it: track on the element, fill on `::before`, thumb on `::after`. Position the thumb with `left: calc(var(--value) * (100% - 24px))` — `var(--value)` is 0-1, set by the engine from `value`. Subtract the thumb width so it never overflows the track.
-3. Subscribe in `Loaded`: `input` for live preview (while the slider moves, while text is typed), `change` for commit (released, blurred, Enter).
-4. Read the position with `RangeValue.Of(el).Fraction` (0-1) or `.Value` (min-max `double`). For a checkbox read `HasAttribute("checked")` on `change`; for text read `GetAttribute("value")`.
+- `::picker(select)` is the open list, `::picker-icon` the arrow and `:open` the select while its list is open. `option:focus` is the highlight, `option:checked` the present choice.
+- Enter or gamepad A opens the list and chooses. Up and down move. Escape, gamepad B or a click outside closes the list without a choice; a dialog around it stays open.
+- `input` and `change` are sent once each, when the player chooses another option.
+- The list lies above the whole page, and no `overflow: hidden` cuts it. It opens below the select, or above it when there is more room. A long list scrolls. The `margin` of the list is the gap to the select.
+- Options can be added and removed from C# at any time, also while the list is open.
+- A select has one choice, and an option shows text. `multiple`, `size` above 1 and `<optgroup>` are reported as HTML004. Use checkboxes for several choices, and a disabled `<option>` as a heading.
 
-**You should see:** dragging previews continuously through `input`; releasing fires `change` exactly once and saves. If you swap the two events, settings apply while the player still drags — that is the bug this order prevents.
-
-**Wrong vs right — reading a slider:**
-
-| Wrong | Right |
-|---|---|
-| Measuring the thumb's pixel position in C# to work out the value | `RangeValue.Of(slider).Fraction` / `.Value`. The engine owns the mapping; pixels are a paint detail |
+To see the open list, run `Tools~/htmlui.ps1 render Documentation~/examples/select.html -o out.png --input submit`.
 
 ### Fill a list from C#
 
-When C# must build a list while the game runs, give the page an empty list and a template for one row:
+Give the page an empty container, and a template with exactly one element for one row:
 
 ```html
 <!doctype html>
@@ -384,7 +402,7 @@ When C# must build a list while the game runs, give the page an empty list and a
 <style>
   body { margin: 0; color: #fff; background: #112; font: 28px sans-serif; }
   #players { width: 600px; height: 400px; overflow-y: auto; }
-  .player { display: flex; justify-content: space-between; padding: 12px 20px; }
+  .player { display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; height: 60px; padding: 0 20px; }
   .player:nth-child(odd) { background: rgba(255, 255, 255, .06); }
   .player.ready .state { color: #46d369; }
 </style>
@@ -398,91 +416,114 @@ When C# must build a list while the game runs, give the page an empty list and a
 </html>
 ```
 
-Then clear the list and add one row for each player:
+Connect the list in `Loaded`, and call `Update` whenever the players change:
 
 ```csharp
-var list = page.Get("players");
-list.InnerHtml = "";
-foreach (var player in players)
+using HtmlUi.Css;      // QuerySelector
+using HtmlUi.Dom;      // Element
+using HtmlUi.Engine;   // Get, AddList, PageList
+
+private PageList<Player, int> list;
+
+private void OnLoaded(HtmlUiView view)          // view.Loaded += OnLoaded; in Awake
 {
-    var row = page.AddFromTemplate("player", list);
-    row.QuerySelector(".name").TextContent = player.Name;   // using HtmlUi.Css;
+    var page = view.Current;
+    list = page.AddList("player", page.Get("players"), (Player p) => p.Id, FillRow);
+    list.OnClick(".kick", player => Kick(player));   // for a button with class="kick" in the template
+    list.Update(players);
+}
+
+private static void FillRow(Element row, Player player)
+{
+    row.QuerySelector(".name").TextContent = player.Name;
     row.ClassList.Set("ready", player.IsReady);
 }
+
+private void OnPlayersChanged() => list?.Update(players);
 ```
 
-`AddFromTemplate` returns the new `Element`. A button in the template gets its action in the same way: `row.QuerySelector("button").OnClick(() => Buy(item));`. Find such parts by class. An `id` can exist only once in a page.
+`Update` compares the keys. It adds rows for new items, removes rows of items that are gone, moves rows that changed their place, and fills the others again. An item keeps its row, and with it the focus and the text that is being typed. The scroll position stays as well. When the row with the focus is removed, the next row gets the focus, or the previous one at the end of the list.
 
-**Warning:** Always put text from players into `TextContent`. Never put it into `InnerHtml`.
+- **The key** is different for every item and never changes, such as an id. When two items share a key, both are shown, but LIST001 is reported, because their rows can be mixed up.
+- **The fill code** runs for every row with each `Update`. Set everything that can change, also what is off now (`ClassList.Set`, `ToggleAttribute`). It must not update the same list.
+- **The parts of a row** have a class, not an `id`. An `id` can occur only once in a page.
+- **Clicks** go through `list.OnClick(selector, item => ...)`, once, next to `AddList`. A listener that the fill code adds is added again with each update, and one click then buys several times. For other events, listen on the container and ask `list.TryGetItem(e.Target, out var player)`.
+- **The container** belongs to the list. What was in it is removed, and it can have only one list.
+- **Text from players** always goes into `TextContent`, never into `InnerHtml`. `InnerHtml` reads markup, so a player could put elements into your page.
+- **A text field** that is being edited keeps its text during `Update`. Take the text over in a `change` listener.
 
-**Build it, step by step:**
+If your items are records or structs that never change themselves, `list.IsUnchanged = (before, now) => before == now;` skips the fill code for equal items. Do not use it for objects that you change in place: such an object is always equal to itself.
 
-1. Put an empty container with an `id` (`players`) and one `<template>` holding a single row. The row's parts are found by class (`.name`, `.state`) — an `id` can occur only once in a page, so cloned rows must not carry ids.
-2. In `Loaded`, clear the container (`InnerHtml = ""`), then call `AddFromTemplate("player", list)` once per item. It returns the new row `Element`.
-3. Fill each row through `QuerySelector` on the row: `TextContent` for player text, `ClassList.Set` for state (`.ready`). Set the same value again freely — unchanged sets cost nothing.
-4. Wire a button in the row the same way as a static one: `row.QuerySelector("button").OnClick(() => Buy(item));` — each row acts on its own item only.
+### Show a very long list
 
-**You should see:** the list rebuilds after a hot reload, each row shows its own values, and a row button never touches its neighbours.
+A list of hundreds or thousands of items needs `AddVirtualList`. It builds only the rows near the visible part, and empty space in place of the others. The scrollbar, the wheel, the arrow keys, the gamepad and Tab work as with a complete list. The page and the fill code of the recipe before stay the same:
 
-**Wrong vs right — player text:**
+```csharp
+list = page.AddVirtualList("player", page.Get("players"), 60, (Player p) => p.Id, FillRow);   // one row every 60px
+list.Update(players);
+list.ScrollTo(myId);    // shows an item, wherever it is
+list.Focus(myId);       // gives the focus to the first control in its row; false when there is none
+```
 
-| Wrong | Right |
-|---|---|
-| `row.QuerySelector(".name").InnerHtml = player.Name;` — `InnerHtml` parses markup, so player text can inject structure into your page | `TextContent = player.Name`. Plain text only; the one safe sink for player-supplied strings |
+- The container scrolls by itself: it has a height and `overflow-y: auto`. Otherwise LIST003 is reported.
+- All rows have the same height. The number is the distance from one row to the next in CSS px. It includes a `margin-bottom`, or the `gap` of a flex column. Set `height` on the row in the CSS, so that a long text cannot make it higher.
+- Rows of different heights, several columns, and rows with a margin above and below do not work. LIST002 reports them. For slots in several columns, use a grid with `AddList`, or make each row of the list one row of slots.
+- `RowOf(key)` returns null for a row that is not built. Everything that must last belongs to the item, not to the row.
+- `:nth-child(odd)`, `:nth-child(even)`, `:first-child` and `:last-child` find the same rows as in a complete list. Other formulas, such as `:nth-child(3n)`, and `:nth-of-type()` count only what is built. For those, set a class in the fill code.
+- The whole list can be 10 million px high. That is about 166,000 rows of 60px. LIST004 reports a higher one.
 
 ### Show pictures and video
 
-`<img src="car.png">` and `background-image: url(car.png)` load files next to the page. For a Texture, RenderTexture, or video from the game, register it first. Then use its name in the page.
+`<img src="car.png">` and `background-image: url(car.png)` load a PNG or JPEG file. The path starts at the page, or at the `ui` folder when it begins with `/`. It cannot leave that folder. Pictures from the web are not loaded (LOAD003).
 
-Register the texture from C#:
+For a Texture, a RenderTexture or a video of the game, register the texture and use its name:
 
 ```csharp
 view.RegisterTexture("minimap", renderTexture, everyFrame: true);   // then <img src="runtime:minimap">
 ```
 
-**Build it, step by step:**
+- `everyFrame: true` draws the page again in each frame. For a texture that changes now and then, leave it out and call `view.MarkTextureChanged("minimap")`.
+- The registration belongs to the view, so it survives a reload. `view.UnregisterTexture("minimap")` ends it.
+- To fill a box, use `background-size: cover; background-position: center; background-repeat: no-repeat;`.
+- The command-line tool draws only PNG files. It shows a grey checkerboard for `runtime:` textures and leaves out missing pictures and JPEG files without a message. Unity reports missing pictures as LOAD002.
 
-1. Ship the picture next to the page (PNG or JPEG, pixel-capped, IHDR-checked) and refer to it page-relative: `<img src="car.png">` or `background-image: url(car.png)`. Paths starting with `/` resolve from the `ui` folder; any colon in a page-relative path is refused (schemes and alternate data streams), the `runtime:` scheme excepted.
-2. For live art, register it once: `view.RegisterTexture("minimap", renderTexture, everyFrame: true)`. A video registers its `VideoPlayer` texture the same way; frames follow the player.
-3. Use the name in the page: `<img src="runtime:minimap">` or `background-image: url(runtime:minimap)`.
-4. Size it once (`background-size: cover; background-position: center; background-repeat: no-repeat;`) and run `check`. A remote picture reports LOAD003 — ship the file instead.
+### Draw a picture frame around a panel
 
-**You should see:** the shipped art inside the button you skinned (section 4, settings), and a minimap or video frame that updates without a page reload. Moving a gradient background changes UVs only — it never rebakes; resizing the box does.
+One picture can frame panels of any size. `border-image` cuts it into nine slices: the corners keep their shape, and the sides fill the space between them.
 
-**Wrong vs right — texture sources:**
+```html
+<!doctype html>
+<html>
+<head><title>Frame</title><meta name="viewport" content="width=1920, height=1080"><style>
+  .frame { box-sizing: border-box; width: 600px; padding: 16px; color: #fff; background: #181e34;
+    border: 32px solid #96622a; border-image: url(frame.png) 32 fill round; }
+</style></head>
+<body><div class="frame">Quest log</div></body>
+</html>
+```
 
-| Wrong | Right |
-|---|---|
-| `url(https://example.com/button.png)` — reported LOAD003, never fetched | A file next to the page, or `runtime:name` registered from C#. The only non-file source is the one you registered yourself |
+1. Draw a small picture with the corners, one tile of each side, and the middle. `32` says how far from each edge it is cut, in pixels of the picture. Write it without `px`.
+2. Set the thickness with `border`. It makes the space for the frame, and it is drawn while the picture is missing. Write `border-image` after `border`, because `border` removes it.
+3. Choose how the sides fill their place: `stretch` (default), `round` (whole tiles), `repeat` (cut tiles) or `space` (gaps between tiles). `fill` also draws the middle, on top of the background.
+4. To let the frame reach outside the box, add `border-image-width: 32px; border-image-outset: 16px;`. This moves nothing in the layout.
+
+`border-radius` does not cut the frame, but it still cuts the background. Use it when the background shows behind transparent corners. For pixel art, add `image-rendering: pixelated`. A gradient and a `runtime:` texture work too. A side has at most 512 tiles and the middle 2048; a finer pattern is drawn with larger tiles. [`examples/panel-frames.html`](examples/panel-frames.html) shows each variant.
 
 ### Use a font
 
-To make the page look the same on every computer, load a font file:
+Ship your fonts with the game. Without a font file, HtmlUi uses a font of the player's computer, and those differ:
 
 ```css
 @font-face { font-family: "Race"; src: url(fonts/race.ttf); }
+@font-face { font-family: "Race"; src: url(fonts/race-bold.ttf); font-weight: bold; }
 body { font-family: "Race", sans-serif; }
 ```
 
-TrueType files work (`.ttf`). Without a font file, HtmlUi uses fonts installed on the player's computer. Those fonts differ between computers. Ship your fonts with the game.
-
-**Build it, step by step:**
-
-1. Ship a `.ttf` file next to the page (for example `fonts/race.ttf`) and declare it: `@font-face { font-family: "Race"; src: url(fonts/race.ttf); }`.
-2. Use it like any family, with a fallback: `body { font-family: "Race", sans-serif; }`. Ship a bold face under the same family with `font-weight: bold` when you need one.
-3. Run `check`. A damaged file reports TEXT002 (letters or spacing missing); system font reads are size-capped.
-
-**You should see:** the same glyphs on every machine. Fonts also move layout — a wider loaded font fits fewer words per line — so render the longest texts and confirm wrap and fit.
-
-**Wrong vs right — fonts:**
-
-| Wrong | Right |
-|---|---|
-| Relying on the player's installed fonts for a shipped layout | `@font-face` with a font file shipped next to the page. One font, every machine |
+Only TrueType files (`.ttf`) work. A file that is missing or cannot be read is LOAD002, and a damaged one TEXT002. Another font can break lines at other places, so look at your longest texts after a change.
 
 ### Translate a page into several languages
 
-Write the page in one language. A translation file has one text per line. Its first line names the language:
+Write the page in one language. A translation file has one text per line. The first line is a comment with the name of the language:
 
 ```
 # Italiano
@@ -490,260 +531,329 @@ PLAY = GIOCA
 {0} players = {0} giocatori
 ```
 
-To change the language of the view, load a translation table:
+1. Collect the texts: `htmlui.ps1 texts <folder> -o it.txt --code <C# folder>`. This reads all pages, and the texts in `T("...")` and `N("...")` calls of your C# files. Run it again after a change. It keeps the translations, and moves texts that nobody uses any more to the end as comments.
+2. Translate the file. A text without a translation stays as it is in the page.
+3. Load it: `view.Translation = TranslationTable.Parse(File.ReadAllText(file));`. This loads the page again and raises `Loaded`. `null` brings back the texts of the page.
+4. See whether the longer texts fit: `htmlui.ps1 render <page.html> -o out.png --language it.txt`.
 
-```csharp
-view.Translation = TranslationTable.Parse(File.ReadAllText(file));   // null: the texts as they are in the page
-```
+The translation changes texts, `placeholder`, `title` and `alt`, also inside templates. Put `data-keep-text` on elements that must not change, such as names. An element inside a sentence splits the sentence into several texts.
 
-Setting `Translation` loads the page again and raises `Loaded`. It changes texts, `placeholder`, `title`, and `alt`. It also changes texts inside templates. A text without a translation stays as it is.
-
-Put `data-keep-text` on elements that must not change. Names are one example. An element inside a sentence splits the sentence into several texts. For texts that you set from C#, you must call `table.Translate("PLAY")` yourself.
-
-The command `htmlui.ps1 texts <folder> -o it.txt --code <C# folder>` collects the texts of all pages. It also collects texts in `T("...")` and `N("...")` calls. It keeps translations that are already in the file.
-
-The command `htmlui.ps1 render <page.html> --language it.txt` shows whether the longer translated texts fit.
-
-**Build it, step by step:**
-
-1. Write the page in one language. Mark proper names that must not change with `data-keep-text`. An element inside a sentence splits the sentence into several texts — expect that when you translate.
-2. Collect the texts: `htmlui.ps1 texts <folder> -o it.txt --code <C# folder>`. It gathers page texts plus `T("...")` / `N("...")` literals from C#, and keeps translations already in the file across re-runs.
-3. Translate the file: first line names the language (`# Italiano`), then one `"source = translation"` per line, `{0}` placeholders preserved.
-4. Load it: `view.Translation = TranslationTable.Parse(File.ReadAllText(file));`. This reloads the page and raises `Loaded` (reconnect everything there); it also translates `placeholder`, `title`, `alt` and texts inside templates. For texts you set from C#, call `table.Translate("...")` yourself. Setting `Translation = null` restores the page texts.
-5. Check the fit: `htmlui.ps1 render <page.html> --language it.txt` — longer texts are where layouts break. A text without a translation stays as written.
-
-**You should see:** every page text swapped (including templates), names untouched, and no overflow in the longest language.
-
-**Wrong vs right — translated strings set from C#:**
-
-| Wrong | Right |
-|---|---|
-| `e.TextContent = "PLAY";` after loading a translation — C# strings are your responsibility | `e.TextContent = table.Translate("PLAY");` — the table is the only thing that knows the current language |
+Texts that you set from C# are not translated for you. Write `e.TextContent = table.Translate("PLAY");`. The usual way is a short method of your own called `T`, which the `texts` command then finds.
 
 ## 5. Animate elements
 
-Choose the animation type that matches the change you want:
-
-- Change of state: put `transition: transform .15s ease-out;` on the element. Then use a different value under `:focus`, a class, or an attribute.
-- Movement that runs by itself: use `@keyframes` and `animation: name 2s linear infinite;`.
-- Plays once when something appears: put the animation on the class or on `[open]` that makes it appear. To play it again, remove the class. Add it again after the next frame.
-- A row of things one after the other: use the same animation for each element. Set a different `animation-delay` for each `:nth-child()`.
-- Stepped movement: use `steps(4)` as the timing function.
-
-Animating `transform`, `opacity`, colours, and `background-position` is cheap. Anything that changes a size makes the page do its layout every frame. Resizing a box with a gradient paints that gradient again.
-
-**Build it, step by step (transition):**
-
-1. Put the `transition` on the base rule: `transition: transform .15s ease-out, background-color .15s;`.
-2. Change only paint properties in the state rule: `button:focus { transform: translateX(16px); background-color: #ffb000; }`.
-3. Verify outside Unity: `render --time 0.1` and `--time 0.3` show the halfway and finished states.
-
-**You should see:** focus settles in about 150 ms with no layout jump. Reversing the state takes the full duration again — a documented browser difference, not a shortcut.
-
-**Build it, step by step (keyframes):**
-
-1. Declare the keyframes once: `@keyframes warn { to { background: rgba(120, 0, 0, .7); } }`.
-2. Put the animation on the class that shows the state: `.health.low { animation: warn .5s infinite alternate; }`.
-3. For a row, reuse one animation and delay each child: `.row > *:nth-child(1) { animation-delay: 0s; }`, `2 → .12s`, `3 → .24s`.
-4. To play an appear-once animation again, remove the class, wait one update frame, then add it back — you removed and recreated its start condition.
-
-**You should see:** the warning pulses while `.low` is present; the row pops one tile after another; replaying restarts from `from`.
-
-**Wrong vs right — what may animate:**
-
-| Wrong | Right |
+| Movement | Write |
 |---|---|
-| `transition: width .3s;` or animating `left`/`margin` — layout runs every frame; resizing a gradient box also rebakes it | Animate `transform` (prefer `scale`/`translate` over resizing), `opacity`, colour, `background-position` (UVs move, no rebake). One exception: a transform that appears or disappears still re-places absolute/fixed descendants, because it creates their containing block |
+| a change of state, such as the focus | `transition: transform .15s ease-out;` on the element, and another value under `:focus`, a class or an attribute |
+| runs by itself | `@keyframes` and `animation: name 2s linear infinite;` |
+| plays once when something appears | an animation on the class or on `[open]` that makes it appear. To play it again, remove the class, and add it again after the next frame |
+| a row of things, one after the other | the same animation for all, and another `animation-delay` for each `:nth-child()` |
+| in steps | `steps(4)` as the timing function |
 
-When an animation and a transition target one property, the animation wins. Keyframes can animate custom properties such as `--x`; properties that reference the variable follow it. Wrap non-essential motion in `@media (prefers-reduced-motion: reduce)`, or set `page.ReducedMotion = true` from C# for the same environment without the media query. Keep motion functional: 150-200 ms with ease timing, no bounce, spring or elastic.
+**What is cheap.** `transform`, `opacity`, colours and `background-position` change without a new layout. `width`, `height`, `left` and `margin` cause a layout in every frame. A box with a gradient also paints the gradient again when its size changes. Prefer `scale` and `translate`.
+
+**Opacity.** A box with `opacity` below 1 fades as one picture with everything inside it. When parts of it overlap, such as text on a background, it is first drawn into a temporary texture of the size of the screen. Many such boxes share one texture.
+
+**Glow.** The third length of `text-shadow` is the blur. Without an offset, the text glows: `text-shadow: 0 0 12px #4cf;`. Moving, recolouring and fading the shadow is cheap. Animating the blur, or the font size, blurs the text again in every frame, so do that only for a short text.
+
+**Details:**
+
+- When an animation and a transition change the same property, the animation wins.
+- Keyframes can change variables such as `--x`. Properties that use the variable follow it.
+- A transition that is turned back halfway takes its full time again. Browsers shorten it.
+- Put movement that a player can do without into `@media (prefers-reduced-motion: no-preference)`. The game switches it off with `page.ReducedMotion = true`. Set this in `Loaded`, because it belongs to the page.
+- `render --time 0.1` shows a page after 0.1 seconds. To see a transition, start it with an input step: `--input right --time 0.1`.
 
 ## 6. Handle input and focus
 
-The *focus* is the element that keyboard and gamepad input goes to. The table below lists the attributes that control focus and activation.
+The *focus* is on the element that gets the keyboard and gamepad input. These attributes control it:
 
 | Write | Effect |
 |---|---|
 | `autofocus` | has the focus when the page or dialog opens |
-| `data-focus-on-hover` on `<body>` or a `<dialog>` | the mouse moves the focus, so there is only one highlight. Leave it out when the focus itself chooses something, and style `:hover` instead |
-| `data-nav-up="id"`, `-down`, `-left`, `-right` | where the focus goes in that direction; `none` for nowhere. Without it the nearest control is chosen |
+| `data-focus-on-hover` on `<body>` or a `<dialog>` | the mouse moves the focus |
+| `data-nav-up="id"`, `-down`, `-left`, `-right` | where the focus goes in that direction; `none` for nowhere. Without it, the nearest control is chosen |
 | `data-cancel="id"` on `<body>` or `<dialog>` | Escape or gamepad B clicks that button |
-| `commandfor="id" command="show-modal"` or `"close"` on a button | opens or closes a dialog |
-| `<form>` around a text field and a button | Enter in the field clicks the button; other buttons in it need `type="button"` |
-| `disabled` | no clicks, no focus |
+| `commandfor="id"` with `command="show-modal"`, `"close"` or `"request-close"` | the button opens or closes a dialog. `request-close` first sends `cancel`, which a listener can prevent |
+| `<form>` around a text field and a button | Enter in the field clicks the first button; other buttons in it need `type="button"` |
+| `disabled` | no clicks, no focus, no drag |
 | `hidden` | not there at all |
-| `tabindex="0"` | makes any element focusable; `-1`: only by a click or from C#, not by arrows or Tab |
-| `<label for="id">` | a click on it goes to that control |
+| `draggable="true"` | can be dragged, see [below](#drag-and-drop-build-an-inventory) |
+| `tabindex="0"` | makes any element focusable. With `-1` it gets the focus only by a click, from C#, or as a place to drop on |
+| `<label for="id">` | a click on it clicks that control |
 
-Arrows and the stick move the focus to the nearest control. Tab and Shift+Tab move through controls in the order of the page.
+Buttons, inputs, selects and links with an `href` can have the focus. Arrows, WASD, the d-pad and the stick move it to the nearest control. At the edge nothing happens. In a list made with `AddList`, up and down go through all rows before they leave the list. Tab and Shift+Tab follow the order of the page.
 
-All events use `AddEventListener(name, e => ...)`. The table below lists each event and when it happens:
+**Choose one highlight.** With `data-focus-on-hover`, the mouse moves the focus, and you style only `:focus`. Without it, style `:hover` for the mouse and `:focus-visible` for keys and gamepad. Do not mix the two, because the player then sees two highlights. Leave `data-focus-on-hover` out when the focus itself chooses something.
+
+### Events
+
+All events use `AddEventListener(name, e => ...)`:
 
 | Event | When |
 |---|---|
-| `click` | pointer, Enter or gamepad A on a control |
-| `input` | the value of a control changes; while a slider moves or somebody types |
-| `change` | the change is finished: slider released, text field left or Enter pressed |
-| `focus`, `blur` | the element gets or loses the focus (they do not bubble) |
+| `click` | pointer, Enter, Space or gamepad A on a control |
+| `input` | the value of a control changes: while a slider moves or somebody types, or an option is chosen |
+| `change` | the change is finished: slider released, text field left or Enter pressed, box or option chosen |
+| `focus`, `blur` | the element gets or loses the focus |
 | `cancel` | Escape or gamepad B, on the open dialog or `<body>` |
 | `close` | a dialog was closed |
 | `scroll` | a box was scrolled |
 | `pointerdown`, `pointerup`, `pointerenter`, `pointerleave` | raw pointer |
+| `pointermove` | the pointer moved; not while something is dragged |
+| `dragstart`, `dragenter`, `dragover`, `dragleave`, `drop`, `dragend` | an element with `draggable="true"` is moved |
 
-Call `e.PreventDefault()` to stop what the page would do next. Call `e.StopPropagation()` to keep the event from the parents.
+- `e.X` and `e.Y` are the position of pointer and drag events, in CSS px from the top left corner of the page.
+- `e.PreventDefault()` stops what the page would do next. `e.StopPropagation()` keeps the event from the parents.
+- `focus`, `blur`, `scroll` and `close` do not go to the parents. Listen on the element itself.
 
-While a text field is being edited, letters and left/right belong to that field. `page.EditedField` is not null then. Ignore your own game keys while it is not null.
+**Game keys while typing.** While a text field is edited, letters belong to the field, and WASD must not move the player: `if (page.EditedField == null && isMovePressed) MovePlayer();`.
 
-**Build it, step by step (make a control pad-proof):**
+### Drag and drop: build an inventory
 
-1. Use a real `button`, `input` or `a href`. A click handler on a `div` cannot take focus, so keyboard and gamepad players cannot reach it.
-2. Style `:focus` as clearly as `:hover` — a background change, a `scale`/`translate` transform, or an outline. Pick one highlight model (next paragraph) and do not mix them.
-3. Put one `autofocus` where the player should land; add `data-nav-*` only where the nearest-control guess is wrong. Escape/B should land where a player expects (`data-cancel`).
-4. Check every stop with arrows alone, then run `render --input "right submit"` outside Unity.
+Write `draggable="true"` on what can be moved. Listen to `dragover` on each place where it can go, and call `PreventDefault()` there to accept it. `drop` then does the move. This is the smallest version; [`examples/drag-inventory.html`](examples/drag-inventory.html) is a full screen for the same code.
 
-**You should see:** every control reachable by arrows/WASD/stick, the focused one always visible, and Escape doing the expected thing. The engine only considers controls that are visible, enabled and inside the modal scope; detached, disabled, hidden or covered elements cannot take focus.
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<title>Drag and drop</title>
+<meta name="viewport" content="width=1920, height=1080">
+<style>
+  body { margin: 40px; display: flex; gap: 16px; background: #112; font: 28px sans-serif; }
+  .slot { width: 120px; height: 120px; box-sizing: border-box; border: 3px solid #456; }
+  .slot:focus { outline: none; border-color: #fff; }
+  .slot:drag-over { border-color: #3fd0c9; background: #1f4a55; }
+  .item { height: 100%; color: #fff; background: #39406b; }
+  .item:focus { outline: 4px solid #ffd23f; }
+  .item:dragging { opacity: .3; }
+  .item:drag-image { box-shadow: 0 12px 24px #000; }
+</style>
+</head>
+<body>
+  <div class="slot" tabindex="-1"><div class="item" data-kind="weapon" draggable="true" tabindex="0" autofocus>Sword</div></div>
+  <div class="slot" tabindex="-1"></div>
+  <div class="slot" data-accepts="armor" tabindex="-1"></div>
+</body>
+</html>
+```
 
-**Pick one highlight model:**
+```csharp
+foreach (var slot in page.Document.QuerySelectorAll(".slot"))   // using HtmlUi.Css;
+{
+    slot.AddEventListener("dragover", e =>
+    {
+        bool isFree = slot.QuerySelector(".item") == null;
+        bool fits = slot.GetAttribute("data-accepts") is not { } kind || kind == e.Dragged.GetAttribute("data-kind");
+        if (isFree && fits) e.PreventDefault();                 // accept: a drop is welcome here
+    });
+    slot.AddEventListener("drop", e => slot.AppendChild(e.Dragged));
+}
+```
 
-| Model | Write | Do not |
+Change the inventory of the game in `drop` too. `e.Dragged` is the element that is being dragged, in all of these events:
+
+| Event | On | When |
 |---|---|---|
-| Focus follows mouse (the HtmlUi demo model) | `data-focus-on-hover` on `body` or the `dialog`; style `:focus` strongly | Also style `:hover` differently — the player sees two highlights at once. Nothing should look focused before focus lands there |
-| Separate hover (web-style, opt-in) | Style `:hover` for the mouse, `:focus-visible` for keyboard/gamepad; leave out `data-focus-on-hover` | Painting `:focus` like `:hover` on top of it — two highlights again |
+| `dragstart` | the draggable | the press moved 4 px, or the player picked it up with a key. `PreventDefault()` forbids the drag |
+| `dragenter`, `dragleave` | what is under it | the drag comes to an element or leaves it |
+| `dragover` | what is under it | after `dragenter` and on every move. `PreventDefault()` accepts a drop |
+| `drop` | what is under it | it was let go at a place that accepts |
+| `dragend` | the draggable | always the last one. `e.Dropped` is false when the drag was cancelled or refused |
 
-**Wrong vs right — game keys while typing:**
+Style the feedback with three states. They exist only in HtmlUi. Give each its own rule, because a browser ignores a whole rule when it does not know one of its selectors.
 
-| Wrong | Right |
+| State | Is |
 |---|---|
-| `if (wasdPressed) MovePlayer();` unconditionally — WASD typed into a name field also walks the character | `if (page.EditedField == null && wasdPressed) MovePlayer();` — held keys also cannot yank focus out of a text field (0.1.2) |
+| `:dragging` | the element that stays at its place while it is dragged |
+| `:drag-over` | what would take a drop now: the element that accepts, and those between it and the pointer. One listener on a parent of all slots therefore still marks the one slot |
+| `:drag-image` | the copy that follows the pointer. It lies above everything and is never clipped. All other rules of the element apply to it as well |
 
-`input` previews, `change` commits: `input` fires while a slider moves or text is typed (live previews, meters); `change` fires when the value is finished — slider released, field blurred, Enter pressed (apply, save, submit). If you swap the two, settings apply while the player still drags.
+**Keyboard and gamepad** send the same events:
+
+| Key | Does |
+|---|---|
+| G, gamepad X | picks up the focused draggable, or the first one inside the focused element. Pressed again, it puts it down |
+| arrows, stick, Tab | go to the next place: a focusable element with a `dragover` listener on it or around it. Nothing else can be reached during a drag |
+| Enter, Space, gamepad A | puts it down. Without a drag they click as always, also on a `<button draggable="true">` |
+| Escape, gamepad B | gives up the drag. An open dialog stays open |
+
+- Give every place `tabindex="-1"`: it can be reached during a drag and is no stop otherwise. Use `0` when the player should also reach empty places.
+- Give every item `tabindex="0"`, or use a `button`. After a drop, the focus goes to the item.
+- Put `dragover` listeners only on the places or on the box around them. With one on `<body>`, every control of the page becomes a stop.
+- An `IHtmlUiInputSource` of your own needs `GrabPressed`. Without it, only the pointer can drag.
+- `page.DraggedElement` is the element on its way, or null. `page.CancelDrag()` ends a drag from code.
+- A drag ends by itself when the element is removed or gets `disabled`, or when a dialog opens in front of it. Nothing inside a `disabled` element can be dragged or dropped on.
+- Listeners for `pointerup` and `click` hear nothing of a press that became a drag.
+- A press inside an open dropdown list never starts a drag.
 
 ## 7. Use the C# reference
 
-Look up the exact member names of a view or a page here:
+```csharp
+using HtmlUi.Css;      // QuerySelector, QuerySelectorAll, SetStyle
+using HtmlUi.Dom;      // Element, OnClick, RangeValue, SelectControl
+using HtmlUi.Engine;   // UiPage, Get, AddFromTemplate, AddList, AddVirtualList, TranslationTable, MemoryResourceLoader
+using HtmlUi.Unity;    // HtmlUiView, HtmlUiServices, IHtmlUiInputSource
+```
+
+**The view** is the component in the scene:
 
 ```csharp
-using HtmlUi.Css;                     // QuerySelector, QuerySelectorAll, SetStyle
-using HtmlUi.Dom;                     // Element, OnClick, RangeValue
-using HtmlUi.Engine;                  // UiPage, Get, AddFromTemplate
-using HtmlUi.Unity;                   // HtmlUiView
-
 view.Page = "shop.html";              // show another page
-view.SortingOrder = 10;               // higher is in front
-view.Visible = false;                 // off the screen but still loaded: for menus that open over the game
-view.Translation = table;             // another language, see "Several languages"
-view.InputEnabled = false;            // visible, but does not react (another view is in front)
-view.InputSource = mySource;          // your own IHtmlUiInputSource instead of the raw devices
-view.Services = new HtmlUiServices { Keyboard = myKeyboard };  // also Loader, Fonts, Clipboard; the page starts again in the next frame
 view.Loaded += loaded => { };         // after every load and reload
 UiPage page = view.Current;           // null before the first load
+view.IsLoaded;                        // for code that comes too late for the first Loaded
+view.Visible = false;                 // off the screen but still loaded
+view.InputEnabled = false;            // visible, but does not react
+view.SortingOrder = 10;               // higher is in front
+view.Reload();                        // load the page again now
+view.Translation = table;             // another language, see section 4
+view.RegisterTexture("map", texture); // for runtime:map; also MarkTextureChanged and UnregisterTexture
+view.InputSource = mySource;          // your own IHtmlUiInputSource instead of the raw devices; null goes back
+view.Services = new HtmlUiServices { Keyboard = myKeyboard };  // also Loader, Fonts, Clipboard; the page starts again in the next frame
+```
 
+**Find and change elements:**
+
+```csharp
 Element e = page.Get("id");           // throws and suggests the right id when it is missing
 page.Document.GetElementById("id");   // null when it is missing
 page.Document.QuerySelectorAll(".x"); // any CSS selector
 e.QuerySelector(".x");                // the first match inside e, or null
-e.GetAttribute("value");              // text of an attribute, or null
-Element row = page.AddFromTemplate("row", list);  // copy of a <template>, added to the end of list
-page.Get("sure").SetAttribute("open", "");        // opens a dialog; RemoveAttribute("open") closes it
 e.TextContent = "text";
-e.ClassList.Add("x"); e.ClassList.Remove("x"); e.ClassList.Set("x", condition);
+e.GetAttribute("value");              // text of an attribute, or null
 e.SetAttribute("disabled", ""); e.RemoveAttribute("disabled"); e.ToggleAttribute("disabled", condition);
+e.ClassList.Add("x"); e.ClassList.Remove("x"); e.ClassList.Set("x", condition);
 e.Hidden = true;
 e.SetStyle("--progress", "0.4");      // one inline style; best for a variable that the CSS uses
 e.OnClick(() => { }); e.AddEventListener("change", ev => { });
-page.Focus(e);
+```
+
+**Controls:**
+
+```csharp
+RangeValue.Of(slider).Fraction;       // 0 to 1; Value is the number between min and max
+SelectControl.ValueOf(select);        // value of the chosen option, or null
+SelectControl.ChosenOf(select);       // the chosen option; OptionsOf(select) lists all
+RadioGroup.Choose(radio);             // checks it and unchecks the others of its group; sends no events
+page.Get("sure").SetAttribute("open", "");  // opens a dialog; RemoveAttribute("open") closes it
+```
+
+**Lists and templates:**
+
+```csharp
+Element row = page.AddFromTemplate("row", parent);  // one copy of a <template>, added to the end of parent
+PageList<Item, int> list = page.AddList("row", parent, (Item i) => i.Id, (element, i) => { });
+// or, for very long lists: page.AddVirtualList("row", parent, 60, (Item i) => i.Id, (element, i) => { });
+list.Update(items);                   // adds, removes, moves and fills rows
+list.OnClick(".buy", item => { });    // a click on something in a row, with its item
+list.TryGetItem(e, out var item);     // the item an element belongs to
+list.RowOf(key);                      // null without such an item, or when its row is not built
+list.ScrollTo(key); list.Focus(key);  // false when that is not possible
+list.Count;                           // all items, also those without a built row
+list.IsUnchanged = (before, now) => before == now;  // only for items that never change themselves
+```
+
+**Focus, drag and state of the page:**
+
+```csharp
+page.Focus(e); page.Blur(); page.FocusedElement;
+page.EditedField;                     // the text field that is being edited, or null
+page.ModalRoot;                       // the open dialog, or null
+page.DraggedElement;                  // the draggable on its way, by mouse or by keys, or null
+page.Grab(); page.CancelDrag();       // what G and gamepad X do; ends a drag
+page.IsDragging;                      // a slider, scrollbar, selection or draggable follows the mouse
+page.HitTest(x, y);                   // the element at a point in px of the screen, from the top left; or null
+page.Cursor;                          // cursor property under the mouse, e.g. "pointer"; showing it is up to the game
+page.ReducedMotion = true;            // @media (prefers-reduced-motion: reduce) applies
 page.FocusChanged += element => { };  // for a sound
 page.HoverChanged += element => { };  // the mouse came over a control, or null; for a sound
 page.Activated += element => { };     // any control was clicked, for a sound
-page.ReducedMotion = true;            // @media (prefers-reduced-motion: reduce) applies
-page.Cursor;                          // cursor property under the mouse, e.g. "pointer"; showing it is up to the game
-page.IsDragging;                      // a slider, scrollbar or selection follows the mouse
 ```
 
-Several views can be visible at once. The view with the higher `SortingOrder` is drawn in front. All visible views receive input. Set `InputEnabled = false` on views behind the front view to stop this.
+**Several views.** The view with the higher `SortingOrder` is drawn in front. All visible views get input. Set `InputEnabled = false` on the views behind the front one.
 
-On Android and the web, `StreamingAssets` are not files. For those platforms, your pages need your own `IResourceLoader`. The loader must already have the files in memory. Set it with `new HtmlUiServices { Loader = myLoader }`.
+**Your own input.** `IHtmlUiInputSource` tells the view where the pointer is and which actions were pressed. `GrabPressed`, `NextPressed` and `PreviousPressed` have defaults. Without them, the keyboard and the gamepad cannot drag, and Tab does nothing.
 
-**Connect a screen, step by step:**
+### Load pages from memory
 
-1. Declare the usings you need: `HtmlUi.Css` (QuerySelector, SetStyle), `HtmlUi.Dom` (Element, OnClick, RangeValue), `HtmlUi.Engine` (UiPage, Get, AddFromTemplate), `HtmlUi.Unity` (HtmlUiView).
-2. Keep a reference to your `HtmlUiView`. Subscribe to `Loaded` once in `Awake`; connect every handler inside the handler. `Loaded` fires after the first load and after every reload and `Translation` change, because each time the page is new.
-3. Reach elements by `id` with `page.Get("id")` — it throws and suggests the nearest id when missing. Use `GetElementById` (null when missing) only when absence is expected.
-4. Change looks by class or attribute (`ClassList.Set`, `SetAttribute("open", "")`, `ToggleAttribute`), never by building a style string. Reserve `SetStyle` for one CSS variable the stylesheet reads (for example `--progress`). Setting the current value again is free.
-5. Hook reactions with `OnClick` or `AddEventListener`. Call `PreventDefault()` inside any handler to stop the page's next action, `StopPropagation()` to keep it from parents.
+On Android and the web, `StreamingAssets` are not files, so the default loader finds nothing there. Pages can also come from a downloaded bundle or an archive. For both, fill a `MemoryResourceLoader`. Keep the view disabled in the scene until the files are there:
 
-**You should see:** clicks reach C# after every hot reload, sounds wired through `FocusChanged`/`HoverChanged`/`Activated` fire once, and a missing id fails loudly with a nearest-id suggestion instead of a silent no-op.
+```csharp
+var loader = new MemoryResourceLoader();
+loader.Add("shop.html", shopHtml);                // text or bytes, under the path that a page uses
+loader.Add("fonts/race.ttf", fontBytes);
+view.Services = new HtmlUiServices { Loader = loader };
+view.enabled = true;
+```
 
-**Wrong vs right — wiring after a reload:**
+- How the bytes arrive is up to you, for example with `UnityWebRequest`. `Add` can be called from another thread.
+- The path rules are those of the folder, so a page that works with the command-line tool also works in memory. One thing is stricter than on Windows: `Shop.html` and `shop.html` are two files.
+- Nothing watches these files. After you add new ones, call `view.Reload()`.
 
-| Wrong | Right |
-|---|---|
-| Handlers connected once in `Awake`/`Start` — after the first save the page is new and the old handlers point at a dead page | Everything connected inside `OnLoaded(HtmlUiView loaded)`. If "C# has no effect after saving" (section 10), this is why |
-
-**Wrong vs right — finding an element:**
-
-| Wrong | Right |
-|---|---|
-| `page.Document.QuerySelectorAll("button")[0]` — order-dependent and breaks when the page changes | `page.Get("resume")` by `id`; by class (`QuerySelector(".name")`) inside template rows, where ids cannot repeat |
+For any other place, write your own `IResourceLoader`. It must answer at once, so have the files in memory first.
 
 ## 8. Check which HTML and CSS you can use
 
-**Tags:** `div span p h1-h6 a button img input label progress ul ol li section header footer main nav article aside strong b em i u s
-small br hr dialog template`. Input types: `text` (default), `password`, `number`, `range`, `checkbox`, `radio`, `button`, `hidden`.
+**Tags:** `div span p h1-h6 a button img input label select option progress ul ol li section header footer main nav article aside form dialog template strong b em i u s small br hr`, and `html head title meta link style body`.
 
-**Selectors:** tag, `.class`, `#id`, `[attribute]`, `a b`, `a > b`, `a + b`, `a ~ b`, `:hover :active :focus :focus-visible :focus-within
-:checked :disabled :enabled :placeholder-shown :empty :first-child :last-child :nth-child() :not() :is() :has()` and more in
-`css-reference.md`, `::before ::after`.
+**Input types:** `text` (default), `password`, `number`, `range`, `checkbox`, `radio`, `button`, `submit`, `hidden`. Other types work as `text`, without a message.
 
-**Units:** `px % em rem vw vh vmin vmax`, `calc()`, `var()`.
+**Selectors:** tag, `*`, `.class`, `#id`, `[attribute]`, `a b`, `a > b`, `a + b`, `a ~ b`; the states `:hover :active :focus :focus-visible :focus-within :checked :disabled :enabled :open :placeholder-shown :dragging :drag-over :drag-image`; the places `:first-child :last-child :only-child :nth-child() :nth-last-child()`, the same with `-of-type`, `:empty :root :link`; and `:is() :where() :not() :has()`. Pseudo-elements: `::before ::after`, and for a dropdown `::picker(select) ::picker-icon`.
+
+**Units:** `px % em rem vw vh vmin vmax fr`, `calc()`, `var()`. `fr` works only in grid columns and rows.
+
+**At-rules:** `@media`, `@keyframes`, `@font-face`. `@media` knows `width` and `height` with `min-` and `max-`, `orientation`, `prefers-reduced-motion`, `hover` and `pointer`.
+
+[`css-reference.md`](css-reference.md) lists every property with its values. What is not there is reported as CSS010 and has no effect. Properties that change nothing in a game, such as `user-select` and `will-change`, are ignored without a message.
 
 **Not supported, and what to use instead:**
 
 | Missing | Instead |
 |---|---|
-| `display: grid` | flex with `flex-wrap: wrap` and `gap` |
-| `float`, `position: sticky` | flex; an own box outside the scrolling one |
-| `filter`, `backdrop-filter`, `mix-blend-mode` | a half transparent background, a prepared picture |
-| `mask-image` with a picture or several masks | one gradient, or a picture with transparent parts |
-| `mask-image` on a background picture | a picture with transparent parts |
-| elliptical or `%` corners in `border-radius` | px, or `999px` for a pill |
-| blur of `text-shadow` | sharp shadows; several with different offsets |
-| `clip-path` shapes other than `polygon()` / `none` (circle, inset, url) | `polygon()`; edges are not anti-aliased and `clip-path` does not animate |
-| 3D transforms | `scale()`, `skew()` |
-| `<select>`, `<textarea>`, `<table>`, `<svg>`, `<video>` | buttons in a dialog; one `input` per line; flex rows; a picture; `runtime:` texture |
-| `::placeholder` | `:placeholder-shown` |
 | JavaScript | C# |
+| `<textarea>`, `<table>`, `<svg>`, `<video>` | one `input` per line; a grid; a picture; a `runtime:` texture |
+| `multiple` and `size` on `<select>`, `<optgroup>` | checkboxes; a disabled `<option>` as a heading |
+| `float`, `position: sticky` | flex or grid; an own box outside the scrolling one |
+| the shorthands `grid` and `grid-template`, named lines, `grid-template-areas`, `grid-area`, `subgrid`, `fit-content()` | `grid-template-columns` and `grid-template-rows`; line numbers in `grid-column` and `grid-row`; an own `display: grid` inside; `minmax()` |
+| `filter`, `backdrop-filter`, `mix-blend-mode` | a half transparent background, a prepared picture |
+| dashed, dotted and double borders | `border-image` |
+| elliptical corners, `10px / 5px` in `border-radius` | one radius per corner. `%` counts from the width of the box, so `50%` is a circle only on a square; use `999px` for a pill |
+| `mask-image` with a picture or several masks | one gradient, or a picture with transparent parts. The mask cuts the background colour and gradients, not background pictures |
+| `clip-path` shapes other than `polygon()` | `polygon()`. Its edges are not smooth, and it cannot be animated |
+| 3D transforms | `scale()`, `skew()` |
+| `line-clamp` | one line with `white-space: nowrap; overflow: hidden; text-overflow: ellipsis` |
+| `::placeholder` | `:placeholder-shown` |
+| `@import`, `@supports`, `@layer`, `@container` | another `<link>`; plain rules |
+| `.woff`, `.woff2` and `.otf` fonts | `.ttf` |
 
-**Differences from browsers:** `opacity` applies to each child. It does not apply to the group as one picture. Ligatures are not used. A transition that is reversed halfway takes its full time. Of several boxes with `overflow: hidden` inside each other, only the innermost one cuts with round corners.
+**Differences from browsers:**
 
-**Check a property before you use it:**
-
-1. Search the property name in `css-reference.md`. If it is not listed there, it is reported as CSS010 and has no effect — take the suggested replacement the message names.
-2. Confirm your value fits the listed syntax. CSS011 means the value does not fit the property; the message lists what does.
-3. Check the animatable flag. A property that is not animatable will not interpolate smoothly in a transition or keyframe; pick a paint-only property instead (section 5).
-4. Run `htmlui.ps1 check`. `check` prints nothing when the declaration is accepted.
-
-**You should see:** the property listed with syntax, initial value and example; `check` silent; the rendered control changing as described. Units are `px % em rem vw vh vmin vmax` plus `calc()` and `var()`.
-
-**Wrong vs right — grid thinking:**
-
-| Wrong | Right |
-|---|---|
-| `display: grid; grid-template-columns: 1fr 2fr;` — reported, no effect | `display: flex; flex-wrap: wrap; gap: 12px;` with children `flex: 1 1 200px;` — as many columns as fit, minimum 180-200px wide |
+- Ligatures are not used.
+- A transition that is turned back halfway takes its full time.
+- Of several boxes with `overflow: hidden` inside each other, only the innermost one cuts with round corners.
+- A page has room for four full-screen layers of fading boxes. When more large boxes with `opacity` lie on or inside each other, overlapping parts show through in the rest.
 
 ## 9. Fix messages by code
 
-The `check` command prints these messages. Unity also writes them to the console. Find the code for your problem. Then apply the fix.
+`render` prints the messages of a page, and Unity writes them to the Console. A message looks like this:
+
+```
+pause.html(12,4): error CSS010: unknown property 'colr' Hint: did you mean 'color'?
+```
+
+It names the file, the line and column, the code, the problem and a hint. Fix one problem at a time, from the top. One missing bracket can cause several messages after it.
 
 | Code | Meaning | Fix |
 |---|---|---|
 | HTML001 | end tag without start tag | remove it |
 | HTML002 | element is not closed | add the end tag |
 | HTML003 | `<div/>`: only void tags can be written like that | write `<div></div>` |
-| HTML004 | tag unknown or not supported | section 8 |
+| HTML004 | tag, or attribute of a `<select>`, unknown or not supported | section 8 |
 | HTML005 | the same `id` twice | rename one; use a class for several |
 | HTML006, HTML007 | script or `onclick` | C# |
-| HTML008 | `for`, `commandfor`, `data-nav-*` or `data-cancel` names an `id` that does not exist | the message names the nearest one |
-| HTML009 | a comment or a tag never ends, so the rest is missing | add `-->`, `>` or the closing quote |
+| HTML008 | `for`, `commandfor`, `data-nav-*` or `data-cancel` names an `id` that does not exist, or an element of the wrong kind | the message names the nearest one |
+| HTML009 | a comment or a tag never ends, so the rest is missing | add `-->`, `>`, the closing quote or the end tag |
 | HTML010 | a listener for focus or hover changes the page every time it runs | change something only when it is different from before |
 | CSS001 | the CSS cannot be read here | look for a missing `;`, `:` or `}` |
 | CSS002, CSS004 | an at-rule that does not exist or is not supported | only `@media`, `@keyframes` and `@font-face` work |
@@ -752,101 +862,110 @@ The `check` command prints these messages. Unity also writes them to the console
 | CSS011 | the value does not fit the property | the message lists what does |
 | CSS012 | `var()` of a variable that is not defined | define it on `:root` or write a fallback |
 | CSS013 | `animation` names no `@keyframes` | add it or fix the name |
-| CSS014 | the value works only in part | the message says which part is not shown |
+| CSS014 | the value works only in part, such as `font-display` | the message says which part has no effect |
+| LIST001 | several items of a list have the same key | a key that is different for every item, such as an id |
+| LIST002 | the rows of a virtual list are not as far apart as `rowHeight` says, or not below each other | a fixed `height` in the CSS and the same number in C# |
+| LIST003 | a virtual list does not scroll by itself | give it a height and `overflow-y: auto` |
+| LIST004 | a virtual list is higher than 10 million px | fewer items, for example in pages |
 | LOAD001 | a page or stylesheet was not found | paths start at the page, or with `/` at the `ui` folder |
-| LOAD002 | a font or picture cannot be read | fonts: `.ttf`; pictures: PNG and JPEG |
-| LOAD003 | a stylesheet from the web | save the file next to the page |
+| LOAD002 | a font or picture is missing or cannot be read | fonts: `.ttf`; pictures: PNG and JPEG |
+| LOAD003 | a stylesheet or picture from the web | save the file next to the page |
 | LOAD004 | `media` on `<link>` or `<style>` | `@media` inside the stylesheet |
 | LOAD005 | the file is longer than 10 million characters | split it |
 | TEXT001 | too many different letters and font sizes at once, so some are missing | fewer or smaller font sizes |
 | TEXT002 | a font file is damaged, so letters or their spacing are missing | replace the file |
 
+The LIST messages need the list of your game, so they appear only in Unity. So do the messages about pictures.
+
 ## 10. Fix a screen that looks wrong
 
-Find what you see in the first column. The second column gives the reason and the fix.
-
-| You see | Reason |
+| You see | Reason and fix |
 |---|---|
-| nothing at all | path wrong (console says so), or a parent without height: set `height: 100vh` on `body` |
+| nothing at all | the path is wrong (the Console says so), or a parent has no height: set `height: 100vh` on `body` |
 | `%` height has no effect | the parent has no fixed height |
 | the element is somewhere else | `position: absolute` counts from the next parent that has a `position`: add `position: relative` to it |
 | the element is a little too wide | padding and border come on top of `width`: use `* { box-sizing: border-box; }` |
 | a gap around the page | `body { margin: 0; }` |
-| a rule has no effect | a more specific one wins (`#id` beats `.class` beats tag); equal ones: the last wins |
+| a rule has no effect | a more specific one wins (`#id` beats `.class` beats tag); of equal ones, the last wins |
 | buttons look like in Windows 95 | reset them: `button { border: 0; background: none; color: inherit; font: inherit; }` |
+| a text field or checkbox has a grey border that it did not have before 0.1.4 | `overflow: hidden` no longer cuts the border of the box itself: write `border: 0` |
 | a picture or card content sits lower in a `button` | a button centres its content vertically, as in a browser: `display: flex; flex-direction: column; justify-content: flex-start` |
-| gamepad cannot reach something | it is no control, is `disabled`, or a dialog is open |
-| clicks go through or get stuck | something transparent lies on top: `pointer-events: none` on it |
-| C# has no effect after saving a file | the page was reloaded: connect everything in `Loaded` |
+| the picture frame is missing | `border` comes after `border-image` and removes it |
+| the gamepad cannot reach something | it is no control, is `disabled`, or a dialog is open |
+| an item cannot be dropped anywhere | no `dragover` listener calls `PreventDefault()` |
+| the gamepad picks an item up but cannot move it | the places have no `tabindex` |
+| clicks get stuck | something transparent lies on top: `pointer-events: none` on it |
+| one click in a list acts several times | the fill code adds a listener: use `list.OnClick` |
+| C# has no effect after saving a file | the page was loaded again: connect everything in `Loaded` |
 | `Get` throws | the id is missing in the HTML; the message names the nearest one |
-
-**Worked example — decoding one line end to end.** `check` prints:
-
-```
-pause.html(12,4): warning CSS010: property "colr" is not supported. Did you mean "color"?
-```
-
-1. Read the code: `CSS010` = property does not exist or is not supported (section 9 table).
-2. Read the location: file `pause.html`, line 12, column 4 — open there.
-3. Take the hint: rename `colr` to `color`. The message already names the nearest supported property.
-4. Rerun `check`. It prints nothing, so the declaration is accepted.
-
-**You should see:** each message carries file, line, column, code and a hint that usually starts "did you mean". `CSS014` is the partial case: the value works only in part and the message says which part is not shown (for example the blur of `text-shadow`). Fix one problem at a time and rerun — later messages often clear once an earlier parse error is gone.
-
-**Wrong vs right — reacting to a message:**
-
-| Wrong | Right |
-|---|---|
-| Searching the web for the property and keeping it because a browser accepts it | Search `css-reference.md` (listed = supported), apply the message's suggestion, rerun `check` until it prints nothing |
 
 ## 11. Check the page before you finish
 
-Do these checks in order. Stop and fix the page if a check fails.
+Do these checks in order, and fix the page before you go on:
 
-1. Run `check`. It must print nothing.
-2. Render the page and look at it. Check every state with `--input "right submit"` and `--input "submit cancel"`. Arrows only move the focus. `submit` presses the focused control. Check at 1920x1080, 1280x800, and 2560x1080.
-3. Reach every control with arrow keys alone. The focused control must be visible. Press Escape. It must do what a player expects.
-4. Check the longest texts. Use long names and big numbers. All text must fit.
+1. **Messages.** `render` prints none.
+2. **States.** Render every state that you ship. Use `--input "down submit"` for what a player does, and `--show`, `--class`, `--open` and `--check` for what C# does.
+3. **Sizes.** Render at 1920x1080, 1280x800 and 2560x1080.
+4. **Texts.** Try long names, big numbers and the longest language. All text must fit.
+5. **Keys.** In Unity, reach every control with the arrow keys alone. The focus must always be visible, and Escape must do what a player expects.
 
-**Run the pre-flight, step by step:**
-
-1. `htmlui.ps1 check <page.html>` — must print nothing. With `--strict`, warnings become errors (CI gate).
-2. `htmlui.ps1 render <page.html> -o out.png --input "right submit"` and `--input "submit cancel"` — look at every state you ship, at 1920x1080, 1280x800 and 2560x1080. Preview runtime states with `--show id`, `--class target:name`, `--open id`, `--check id` instead of guessing.
-3. In Unity, drive the screen with arrows alone. Every control must be reachable, the focused one visible, and Escape must land where a player expects.
-4. Swap in the longest texts (long names, big numbers, longest translation with `--language`) and confirm nothing overflows its box.
-
-**You should see:** `check` silent, renders matching the intended states at all three sizes, pad-only reachability, and longest texts fitting. Stop at the first failure and fix it before continuing — an early failure (a message, a dead `%` height) invalidates every later check.
-
-**Wrong vs right — "it works in my browser":**
-
-| Wrong | Right |
-|---|---|
-| Opening the file in a browser and calling it done | `check` + `render` with the CLI flags above. The browser is the reference for layout questions, but only the CLI proves focus reachability, cancel paths and translation fit |
+A browser is a good reference for layout. It does not show the focus of a gamepad, `data-cancel` or your translations.
 
 ## 12. Use the command-line tool
 
-The tool checks pages, renders them and collects their texts:
-
 ```
+htmlui.ps1 render <page.html> -o out.png [--size 1920x1080] [--time 0.5] [--input "down submit"] [--language it.txt]
 htmlui.ps1 check  <page.html> [--strict]
-htmlui.ps1 render <page.html> -o out.png [--size 1920x1080] [--time 0.5] [--input "right submit"] [--language it.txt]
-                  (check and render) [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
 htmlui.ps1 texts  <folder> -o <language>.txt [--code <C# folder>]
+htmlui.ps1 reference -o Documentation~/css-reference.md
+
+render and check also take: [--root folder] [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
 ```
 
-`--time` shows the page after that many seconds. Use it for animations.
+### Draw a page: render
 
-`--input` plays steps before the render. The steps are: `left right up down submit cancel`, `click:X,Y`, `hover:X,Y`, `press:X,Y`, `release`, `wheel:PX`, `type:some_text`, `key:Backspace`, and `wait:SECONDS`. In `type:some_text`, an underscore is a space.
+`render` draws the page to a PNG file and prints all messages. It ends with exit code 0 also when there are messages.
 
-`--show`, `--class`, `--open` and `--check` preview a state that C# or a click would set: they remove `hidden`, add a class (to an id, or else to every element with that tag: `body:lesson`), open a dialog, and check a checkbox or radio button.
+`--input` plays these steps, separated by spaces, before the picture is taken:
 
-`--strict` treats warnings as errors. `--root` names the folder that paths starting with `/` refer to.
+| Step | Does |
+|---|---|
+| `left right up down submit cancel` | the keys or the gamepad. The arrows only move the focus; `submit` presses the control |
+| `grab` | picks up the focused draggable, or puts it down |
+| `hover:X,Y`, `click:X,Y` | the pointer, in px of the picture |
+| `press:X,Y`, `release` | a click in two steps |
+| `drag:X,Y,TOX,TOY` | drags from one point to another and holds there; `release` drops |
+| `wheel:PX` | scrolls down what is under the pointer |
+| `type:some_text`, `key:Backspace` | write in the focused text field; an underscore is a space |
+| `wait:SECONDS` | lets animations run |
 
-### The other commands
+`--time` lets the page run for that many seconds after the last step. Listeners of your game do not exist here, so nothing accepts a drop, and lists stay empty.
 
-- `texts <folder> -o <language>.txt [--code <C# folder>]`: collects every readable text in the pages (and, with `--code`, in C# string literals) into one text file, one text per line — the file section 4's translation recipe loads back. Texts already listed in the output file are kept, so re-running after editing pages appends only the new ones.
-- `reference`: rewrites `css-reference.md` from the property definitions (syntax, examples and the code that reports unsupported values). Run it after changing a property definition; the generated file carries a "do not edit" header — change the definition instead and regenerate.
+These options show a state that C# or a click would set. They can be repeated:
 
-The test suite (`Tools~\test.ps1`) also loads every example page in `Documentation~/examples` (menu, settings, HUD), so a broken example fails the tests before it misleads a reader. Render them with `htmlui.ps1 render` to see the pictures from the README.
+| Option | Does |
+|---|---|
+| `--show id` | removes `hidden` |
+| `--class target:name` | adds a class to the element with that `id`, or else to every element with that tag, as in `body:lesson` |
+| `--open id` | opens a dialog |
+| `--check id` | checks a checkbox or radio button |
 
-Next steps: build your first page from section 2. Read `architecture.md` for the engine. Read `css-reference.md` for every CSS property.
+`--root` names the folder that paths starting with `/` refer to, and that no path can leave. Without it, this is the nearest folder called `ui` around the page, so that `ui/shop/shop.html` can use `../shared/base.css`. A page that is in no `ui` folder has its own folder as the root.
+
+### Test a page in a build: check
+
+`check` prints messages and sets the exit code: 0 without errors, 1 with errors, 64 for a wrong command line. With `--strict`, warnings give exit code 2.
+
+`check` shows the page at 1920x1080 and reads the HTML, the CSS, the links and the fonts. It sees only the state that is shown, and a rule that matches no element is not tested: use the state options for dialogs, hidden parts and classes that C# adds. For a build:
+
+```powershell
+htmlui.ps1 check pause.html --strict
+```
+
+### Collect texts and write the reference
+
+`texts` writes or updates a translation file; see [Translate a page](#translate-a-page-into-several-languages).
+
+`reference` writes `css-reference.md` from the property definitions. You need it only when you change HtmlUi itself.
+
+The tests of HtmlUi load every page in [`examples`](examples) and every page of this guide, and fail when one of them gives a message.

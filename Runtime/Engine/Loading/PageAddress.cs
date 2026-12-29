@@ -8,5 +8,9 @@ internal static class PageAddress
 {
     /// <summary>Addresses with a scheme, such as runtime: or https:, stay as they are, and so do ones the loader refuses: reading them fails with a message.</summary>
     public static string Resolve(IResourceLoader loader, string basePath, string reference)
-        => Uri.TryCreate(reference, UriKind.Absolute, out _) && reference.Contains(':') ? reference : loader.Resolve(basePath, reference) ?? reference;
+    {
+        // An empty reference names nothing; resolving it to the base document would read the page as its own image or font.
+        if (reference.Length == 0) return reference;
+        return Uri.TryCreate(reference, UriKind.Absolute, out _) && reference.Contains(':') ? reference : loader.Resolve(basePath, reference) ?? reference;
+    }
 }

@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: row heights follow wrapped text and items over several rows</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+#g{display:grid;width:300px;grid-template-columns:1fr 2fr;gap:6px}#a{grid-row:span 2}#c{margin:5px;padding:4px;border:2px solid}
+</style></head><body>
+<div id="g"><div id="a" data-lines>one two one two one two one two</div><div id="b" data-lines>short</div><div id="c" data-lines>a text that needs more than a single line here</div><div id="d">x</div><div id="e">y</div></div>
+</body></html>

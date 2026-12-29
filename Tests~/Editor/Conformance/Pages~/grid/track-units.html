@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: px, %, fr, auto and minmax columns share the width</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;gap:7px 11px;width:803px;margin-bottom:13px}
+#g1{grid-template-columns:100px 20% 1fr 2fr}#g2{grid-template-columns:auto 1fr auto}#g3{grid-template-columns:minmax(150px,1fr) minmax(50px,90px) minmax(0,3fr)}
+#g4{grid-template-columns:.2fr .3fr 60px}#g5{grid-template-columns:auto auto 100px}#g6{grid-template-columns:calc(10% + 20px) minmax(auto,60px) 1fr}
+#g7{grid-template-columns:1fr 1fr 1fr}#h4{width:400px}
+</style></head><body>
+<div id="g1" class="g"><p id="a1" style="margin:0">one</p><div id="a2">two</div><div id="a3">three</div><div id="a4">four</div><div id="a5">five</div></div>
+<div id="g2" class="g"><div id="b1">Left side</div><div id="b2">middle</div><div id="b3">Right</div></div>
+<div id="g3" class="g"><div id="c1">x</div><div id="c2">y</div><div id="c3">z</div></div>
+<div id="g4" class="g"><div id="d1">x</div><div id="d2">y</div><div id="d3">z</div></div>
+<div id="g5" class="g"><div id="e1">a longer text</div><div id="e2">y</div><div id="e3">z</div></div>
+<div id="g6" class="g"><div id="f1">x</div><div id="f2">Incomprehensibilities</div><div id="f3">z</div></div>
+<div id="g7" class="g"><div id="h1">x</div><div id="h2">y</div><div id="h3"><div id="h4">z</div></div></div>
+</body></html>

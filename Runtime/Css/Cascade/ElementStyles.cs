@@ -21,6 +21,15 @@ public sealed class ElementStyles
     /// <summary>Style of ::after, or null when there is none.</summary>
     public ComputedStyle? After { get; internal set; }
 
+    /// <summary>Style of the list of a select, which its options inherit from; null for every other element.</summary>
+    public ComputedStyle? Picker { get; internal set; }
+
+    /// <summary>Style of the arrow of a select, or null when there is none.</summary>
+    public ComputedStyle? PickerIcon { get; internal set; }
+
+    /// <summary>True while the list of a select is shown.</summary>
+    public bool IsPickerRendered { get; internal set; }
+
     /// <summary>False inside display: none, where nothing plays.</summary>
     public bool IsRendered { get; internal set; }
 
@@ -32,6 +41,12 @@ public sealed class ElementStyles
 
     /// <summary>Same for ::after.</summary>
     internal StyleSlot AfterSlot { get; } = new();
+
+    /// <summary>Same for ::picker(select).</summary>
+    internal StyleSlot PickerSlot { get; } = new();
+
+    /// <summary>Same for ::picker-icon.</summary>
+    internal StyleSlot PickerIconSlot { get; } = new();
 
     /// <summary>The styles of an element, or null when none were computed yet.</summary>
     public static ElementStyles? Find(Element element) => Data[element];

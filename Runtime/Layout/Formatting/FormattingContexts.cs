@@ -11,6 +11,9 @@ internal static class FormattingContexts
     /// <summary>Shared stateless flex context.</summary>
     private static readonly FlexFormatting Flex = new();
 
+    /// <summary>Shared stateless grid context.</summary>
+    private static readonly GridFormatting Grid = new();
+
     /// <summary>Shared stateless inline context.</summary>
     private static readonly InlineFormatting Inline = new();
 
@@ -21,6 +24,8 @@ internal static class FormattingContexts
     {
         [Display.Flex] = Flex,
         [Display.InlineFlex] = Flex,
+        [Display.Grid] = Grid,
+        [Display.InlineGrid] = Grid,
     }.ToFrozenDictionary();
 
     /// <summary>Context for a box: by display first, then inline content, else block.</summary>

@@ -81,8 +81,8 @@ public sealed class DeclarationCompilerTests
     }
 
     /// <summary>Known-but-unsupported properties report their replacement.</summary>
-    [TestCase("grid", "use display: flex")]
-    [TestCase("grid-template-columns", "use display: flex")]
+    [TestCase("grid", "use grid-template-columns and grid-template-rows")]
+    [TestCase("grid-area", "use grid-column and grid-row")]
     [TestCase("float", "use display: flex")]
     [TestCase("clear", "use display: flex")]
     [TestCase("filter", "use box-shadow, opacity or an image")]
@@ -235,15 +235,23 @@ public sealed class DeclarationCompilerTests
         StringAssert.Contains(hint, bag.Items[0].Hint);
     }
 
-    /// <summary>A blurred text-shadow is kept but reported CSS014; sharp ones are clean.</summary>
-    [TestCase("1px 1px 4px red", 1)]
-    [TestCase("1px 1px 0 red, 2px 2px red", 0)]
-    public void ABlurredTextShadowIsKeptAndReported(string value, int problems)
+    /// <summary>Text shadows are drawn in full, blur included, so nothing is reported.</summary>
+    [TestCase("1px 1px 4px red")]
+    [TestCase("1px 1px 0 red, 2px 2px red")]
+    public void TextShadowsAreKeptWithoutAMessage(string value)
     {
         var (bag, block) = Compile(Decl("text-shadow", value));
         Assert.AreEqual(1, block.Properties.Length);
-        Assert.AreEqual(problems, bag.Items.Count);
-        if (problems > 0) Assert.AreEqual("CSS014", bag.Items[0].Code);
+        Assert.AreEqual(0, bag.Items.Count);
+    }
+
+    /// <summary>A var() value is kept without a compile-time limit report; the limit is checked after substitution.</summary>
+    [Test]
+    public void VariableTextShadowIsKeptQuietAtCompileTime()
+    {
+        var (bag, block) = Compile(Decl("text-shadow", "var(--s)"));
+        Assert.AreEqual(1, block.Properties.Length);
+        Assert.AreEqual(0, bag.Items.Count);
     }
 
     /// <summary>Keywords that do nothing in their property are refused (CSS011).</summary>

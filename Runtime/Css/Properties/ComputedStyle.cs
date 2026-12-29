@@ -10,7 +10,7 @@ namespace HtmlUi.Css;
 /// </summary>
 public sealed class ComputedStyle
 {
-    /// <summary>Box generation: none, block, inline, inline-block, flex or inline-flex.</summary>
+    /// <summary>Box generation: none, block, inline, inline-block, flex, inline-flex, grid or inline-grid.</summary>
     public Display Display { get; internal set; } = Display.Inline;
 
     /// <summary>static (normal flow), relative, absolute or fixed.</summary>
@@ -79,6 +79,9 @@ public sealed class ComputedStyle
     /// <summary>Corner radii (lengths or percents of the box).</summary>
     public Corners<Length> BorderRadius { get; internal set; } = new Corners<Length>(Length.Zero);
 
+    /// <summary>The picture drawn in place of the border, cut into nine slices.</summary>
+    public BorderImage BorderImage { get; internal set; } = BorderImage.Initial;
+
     /// <summary>Main direction of a flex container.</summary>
     public FlexDirection FlexDirection { get; internal set; } = FlexDirection.Row;
 
@@ -114,6 +117,39 @@ public sealed class ComputedStyle
 
     /// <summary>Space between columns of a flex container.</summary>
     public Length ColumnGap { get; internal set; } = Length.Zero;
+
+    /// <summary>Written columns of a grid.</summary>
+    public GridTemplate GridTemplateColumns { get; internal set; } = GridTemplate.None;
+
+    /// <summary>Written rows of a grid.</summary>
+    public GridTemplate GridTemplateRows { get; internal set; } = GridTemplate.None;
+
+    /// <summary>Sizes of the columns a grid adds, used in turn.</summary>
+    public ImmutableArray<GridTrackSize> GridAutoColumns { get; internal set; } = [GridTrackSize.Auto];
+
+    /// <summary>Sizes of the rows a grid adds, used in turn.</summary>
+    public ImmutableArray<GridTrackSize> GridAutoRows { get; internal set; } = [GridTrackSize.Auto];
+
+    /// <summary>How grid children without a place are given one.</summary>
+    public GridAutoFlow GridAutoFlow { get; internal set; } = GridAutoFlow.Row;
+
+    /// <summary>Left edge of a grid child.</summary>
+    public GridLine GridColumnStart { get; internal set; }
+
+    /// <summary>Right edge of a grid child.</summary>
+    public GridLine GridColumnEnd { get; internal set; }
+
+    /// <summary>Top edge of a grid child.</summary>
+    public GridLine GridRowStart { get; internal set; }
+
+    /// <summary>Bottom edge of a grid child.</summary>
+    public GridLine GridRowEnd { get; internal set; }
+
+    /// <summary>Horizontal place of grid children in their cells.</summary>
+    public Align JustifyItems { get; internal set; } = Align.Normal;
+
+    /// <summary>This grid child's horizontal place, overriding the container's (<c>auto</c> = the container's).</summary>
+    public Align JustifySelf { get; internal set; } = Align.Auto;
 
     /// <summary>Text colour; also the default border/outline colour.</summary>
     public Color4 Color { get; internal set; } = Color4.Black;
@@ -181,7 +217,7 @@ public sealed class ComputedStyle
     /// <summary>Shadows around the border box.</summary>
     public ImmutableArray<Shadow> BoxShadows { get; internal set; } = [];
 
-    /// <summary>Shadows behind the text (sharp; blur is accepted but not drawn).</summary>
+    /// <summary>Shadows behind the text; the first one is on top.</summary>
     public ImmutableArray<Shadow> TextShadows { get; internal set; } = [];
 
     /// <summary>How a replaced image fills its box.</summary>
@@ -315,6 +351,24 @@ public sealed class ComputedStyle
         var style = new ComputedStyle { Display = Display.Block };
         foreach (var longhand in PropertyTable.Longhands)
             if (longhand.Inherited) longhand.Copy(this, style);
+        return style;
+    }
+
+    /// <summary>
+    /// The style of the text in a closed select: one line that gives way to the arrow and ends in an ellipsis. It clips
+    /// a little outside its line, so that a small line-height does not cut letters.
+    /// </summary>
+    public ComputedStyle ForSelectLabel()
+    {
+        var style = ForAnonymousBlock();
+        Length room = Length.FromPx(FontSize * 0.25f), back = Length.FromPx(FontSize * -0.25f);
+        style.Padding = new(room, Length.Zero, room, Length.Zero);
+        style.Margin = new(back, Length.Zero, back, Length.Zero);
+        style.WhiteSpace = WhiteSpace.NoWrap;
+        style.TextOverflow = TextOverflow.Ellipsis;
+        style.OverflowX = style.OverflowY = Overflow.Hidden;
+        style.FlexGrow = 1f;
+        style.MinWidth = Length.Zero;
         return style;
     }
 

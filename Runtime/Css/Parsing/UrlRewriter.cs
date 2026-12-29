@@ -34,7 +34,11 @@ internal static class UrlRewriter
         while (UrlFunction.Find(value, copied) is { } url)
         {
             result ??= new StringBuilder();
-            result.Append(value, copied, url.Start - copied).Append(UrlFunction.Write(resolve(url.Address)));
+            result.Append(value, copied, url.Start - copied);
+            // An empty address stays empty: resolving it would turn url() into the page itself,
+            // and the page would later be read as an image. The image parser refuses it instead.
+            if (url.Address.Length == 0) result.Append(value, url.Start, url.End - url.Start);
+            else result.Append(UrlFunction.Write(resolve(url.Address)));
             copied = url.End;
         }
         return result == null ? value : result.Append(value, copied, value.Length - copied).ToString();

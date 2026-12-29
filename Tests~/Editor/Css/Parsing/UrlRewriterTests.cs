@@ -83,6 +83,16 @@ public class UrlRewriterTests
         Assert.AreEqual("\"url(a.png)\"", Value(sheet, 0, 0));
     }
 
+    /// <summary>Empty address stays empty, so it cannot resolve to the page itself.</summary>
+    [Test]
+    public void EmptyAddressIsLeftAlone()
+    {
+        var sheet = Parse("div { background: url(); }");
+        Assert.AreEqual("url()", Value(sheet, 0, 0));
+        var sheet2 = Parse("div { background: url(  ); }");
+        Assert.AreEqual("url(  )", Value(sheet2, 0, 0));
+    }
+
     /// <summary>My URL is not a URL function.</summary>
     [Test]
     public void MyUrlIsNotAUrlFunction()

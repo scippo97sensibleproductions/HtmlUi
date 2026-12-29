@@ -1,7 +1,7 @@
 /** Site-wide constants. Kept out of lib/utils (which is only class-name
  *  merging) so configuration has exactly one home. */
 export const GITHUB = 'https://github.com/scippo97sensibleproductions/HtmlUi';
-export const VERSION = '0.1.3';
+export const VERSION = '0.1.4';
 
 /** Prefilled GitHub issue for per-page feedback (see PageFeedback). */
 export function pageFeedbackUrl(routeId: string, label: string): string {

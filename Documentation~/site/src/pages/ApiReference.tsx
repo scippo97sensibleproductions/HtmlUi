@@ -1,266 +1,369 @@
 import * as React from 'react';
-import { Braces } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { CodeBlock, DataTable, InlineCode, PageHeader, P, Procedure, SectionHeader, WrongRight } from '@/components/docs';
-import { Segmented } from '@/components/playground';
+import { Braces, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Callout, CodeBlock, DataTable, DocLink, InlineCode, PageHeader, P, SectionHeader, WrongRight } from '@/components/docs';
+import { ApiMembers, type ApiMember } from '@/components/docs/ApiMembers';
 
-type Surface = 'HtmlUiView' | 'UiPage' | 'Element' | 'Events & services';
+interface ApiType {
+  name: string;
+  namespace: 'HtmlUi.Unity' | 'HtmlUi.Engine' | 'HtmlUi.Dom' | 'HtmlUi.Css';
+  intro: string;
+  members: readonly ApiMember[];
+  example?: string;
+}
 
-const SURFACES: Record<Surface, { intro: string; rows: [string, string, string][]; example: string }> = {
-  HtmlUiView: {
-    intro: 'The one Unity component. Set Page, subscribe to Loaded, drive visibility and language from C#.',
-    rows: [
-      ['Page : string', 'path under StreamingAssets/ui (or your loader)', 'view.Page = "shop.html"'],
-      ['Current : UiPage', 'the loaded page; null before first load', 'UiPage page = view.Current'],
-      ['SortingOrder : int', 'higher draws in front; all visible views get input', 'view.SortingOrder = 10'],
-      ['Visible : bool', 'off screen but still loaded (menus over gameplay)', 'view.Visible = false'],
-      ['InputEnabled : bool', 'visible but inert — set on views behind the front one', 'view.InputEnabled = false'],
-      ['Translation : TranslationTable', 'reloads page + raises Loaded; null = page texts', 'view.Translation = table'],
-      ['InputSource', 'your IHtmlUiInputSource instead of raw devices', 'view.InputSource = mine'],
-      ['Services : HtmlUiServices', 'Loader / Fonts / Keyboard / Clipboard (restarts next frame)', 'new HtmlUiServices { Keyboard = k }'],
-      ['RegisterTexture(name, tex, everyFrame)', 'exposes a Texture/RenderTexture/video as runtime:name', 'view.RegisterTexture("minimap", rt, true)'],
-      ['Loaded : event', 'after first load AND every hot reload — reconnect here', 'view.Loaded += OnLoaded'],
+const NEW = '0.1.4';
+
+const TYPES: readonly ApiType[] = [
+  {
+    name: 'HtmlUiView', namespace: 'HtmlUi.Unity',
+    intro: 'The component in the scene. It loads one page, draws it and gives it input.',
+    members: [
+      { code: 'string Page { get; set; }', meaning: 'Path of the page below the ui folder, "index.html" at first. A new value loads the other page.' },
+      { code: 'event Action<HtmlUiView> Loaded', meaning: 'After the first load and after every reload. The page is new each time, so connect everything here.' },
+      { code: 'UiPage Current { get; }', meaning: 'The page that is shown, or null before the first load.' },
+      { code: 'bool IsLoaded { get; }', meaning: 'For code that starts too late for the first Loaded.' },
+      { code: 'bool Visible { get; set; }', meaning: 'false takes the page off the screen and keeps it loaded.' },
+      { code: 'bool InputEnabled { get; set; }', meaning: 'false: the page is visible but does not react. Every visible view gets input, so set this on the views behind the front one.' },
+      { code: 'int SortingOrder { get; set; }', meaning: 'The view with the higher number is in front.' },
+      { code: 'void Reload()', meaning: 'Loads the page again, for example after new files came in.' },
+      { code: 'TranslationTable Translation { get; set; }', meaning: 'Shows the page in another language and loads it again. null brings the original texts back.' },
+      { code: 'void RegisterTexture(string name, Texture texture)', meaning: 'Pages can show the texture as runtime:name. Stays registered across reloads.' },
+      { code: 'void RegisterTexture(string name, Texture texture, bool everyFrame)', meaning: 'With everyFrame: true the page is drawn again each frame, for video and cameras.' },
+      { code: 'void MarkTextureChanged(string name)', meaning: 'Draws the page again after you changed a texture that is not registered with everyFrame.' },
+      { code: 'void UnregisterTexture(string name)', meaning: 'Ends the registration.' },
+      { code: 'IHtmlUiInputSource InputSource { get; set; }', meaning: 'Your own input instead of the devices. null goes back to them.' },
+      { code: 'HtmlUiServices Services { get; set; }', meaning: 'Where files, fonts, keyboard and clipboard come from. The page starts again in the next frame.' },
     ],
     example: `[RequireComponent(typeof(HtmlUiView))]
 public sealed class PauseScreen : MonoBehaviour
 {
     private HtmlUiView view;
+
     private void Awake()
     {
         view = GetComponent<HtmlUiView>();
         view.Loaded += OnLoaded;
     }
+
     private void OnLoaded(HtmlUiView loaded)
     {
         UiPage page = loaded.Current;
         page.Get("resume").OnClick(() => view.Visible = false);
+        page.Get("quit").OnClick(Application.Quit);
     }
 }`,
   },
-  UiPage: {
-    intro: 'One loaded page: reach elements, manage focus, ask about input state. Positions in are device px; inside, everything is CSS px.',
-    rows: [
-      ['Get(id) : Element', 'throws with nearest-id suggestion when missing', 'page.Get("health-bar")'],
-      ['Document', 'GetElementById (null when missing), QuerySelectorAll', 'page.Document.QuerySelectorAll(".x")'],
-      ['AddFromTemplate(tpl, parent)', 'clones a <template> row into a parent; returns it', 'page.AddFromTemplate("row", list)'],
-      ['Focus(el) / FocusedElement', 'programmatic focus; FocusChanged event', 'page.Focus(resumeBtn)'],
-      ['FocusChanged / HoverChanged / Activated', 'hooks for sounds and UI reactions', 'page.FocusChanged += el => Click();'],
-      ['EditedField', 'non-null while a text field is edited — guard game keys', 'if (page.EditedField == null) …'],
-      ['ReducedMotion : bool', '@media (prefers-reduced-motion) environment', 'page.ReducedMotion = true'],
-      ['Cursor / IsDragging', 'cursor keyword under pointer; drag in progress?', 'if (page.Cursor == "pointer") …'],
-      ['Diagnostics', 'every message the page produced, with codes', 'foreach (var d in page.Diagnostics.Items)'],
+  {
+    name: 'UiPage', namespace: 'HtmlUi.Engine',
+    intro: 'One loaded page: its elements, its focus and its state.',
+    members: [
+      { code: 'Element Get(string id)', meaning: 'The element with this id. When it is missing, throws a KeyNotFoundException that names the nearest id.' },
+      { code: 'Document Document { get; }', meaning: 'The element tree, for GetElementById and QuerySelectorAll.' },
+      { code: 'Element AddFromTemplate(string templateId, Element parent)', meaning: 'Adds one copy of a <template> to the end of parent. The template holds exactly one element.' },
+      { code: 'PageList<TItem, TKey> AddList<TItem, TKey>(string templateId, Element container, Func<TItem, TKey> key, Action<Element, TItem> fill)', meaning: 'Keeps the rows of container in step with your data. See PageList.', since: NEW },
+      { code: 'PageList<TItem, TKey> AddVirtualList<TItem, TKey>(string templateId, Element container, float rowHeight, Func<TItem, TKey> key, Action<Element, TItem> fill)', meaning: 'The same for thousands of rows of equal height. Builds only the rows near the visible part. rowHeight is the distance from row to row in CSS px.', since: NEW },
+      { code: 'Element FocusedElement { get; }', meaning: 'The element with the focus, or null.' },
+      { code: 'bool Focus(Element element, bool visible = true)', meaning: 'Moves the focus. False when the element cannot have it. visible decides whether :focus-visible applies.' },
+      { code: 'void Blur()', meaning: 'Takes the focus away.' },
+      { code: 'event Action<Element> FocusChanged', meaning: 'The focus moved; the argument can be null. Good for a sound.' },
+      { code: 'event Action<Element> HoverChanged', meaning: 'The pointer came to another control, or null when it left.' },
+      { code: 'event Action<Element> Activated', meaning: 'Any control was clicked and no listener prevented it.' },
+      { code: 'Element EditedField { get; }', meaning: 'The text field that is being edited, or null. Game keys should wait while there is one.' },
+      { code: 'string SelectedText { get; }', meaning: 'The selected text in the edited field, or "".' },
+      { code: 'Element ModalRoot { get; }', meaning: 'The open dialog, or null.' },
+      { code: 'Element DraggedElement { get; }', meaning: 'The draggable on its way, by pointer or by keys, or null.', since: NEW },
+      { code: 'bool Grab()', meaning: 'What G and gamepad X do: picks up the focused draggable, or puts it down.', since: NEW },
+      { code: 'bool CancelDrag()', meaning: 'Ends a drag without a drop. False when there is none.', since: NEW },
+      { code: 'bool IsDragging { get; }', meaning: 'Something follows the pointer: a slider, a scrollbar, a text selection or a draggable.' },
+      { code: 'string Cursor { get; }', meaning: 'The CSS cursor under the pointer, for example "pointer". Showing it is up to your game.' },
+      { code: 'bool ReducedMotion { get; set; }', meaning: 'Makes @media (prefers-reduced-motion: reduce) apply. Belongs to the page, so set it in Loaded.' },
+      { code: 'Element HitTest(float x, float y)', meaning: 'The element at a point in px of the screen, from the top left, or null.' },
+      { code: 'DiagnosticBag Diagnostics { get; }', meaning: 'All messages about this page.' },
     ],
-    example: `Element row = page.AddFromTemplate("player", list);
-row.QuerySelector(".name").TextContent = player.Name; // HtmlUi.Css
-row.ClassList.Set("ready", player.IsReady);`,
+    example: `page.Focus(page.Get("play"));
+page.FocusChanged += _ => PlayFocusSound();
+
+if (page.EditedField == null && jumpAction.WasPressedThisFrame()) Jump();`,
   },
-  Element: {
-    intro: 'One part of a page. State lives in attributes; CSS and C# both read it there. Setting the current value again is free.',
-    rows: [
-      ['TextContent : string (set)', 'plain text — the only safe sink for player text', 'e.TextContent = name'],
-      ['InnerHtml : string (set)', 'parses markup — never with player-supplied text', 'list.InnerHtml = "" (clear)'],
-      ['ClassList', 'Add / Remove / Set(name, present) / Contains', 'e.ClassList.Set("low", hp < .25f)'],
-      ['SetAttribute / GetAttribute / RemoveAttribute', 'value, checked, open, disabled…', 'e.SetAttribute("open", "")'],
-      ['ToggleAttribute(name, present)', 'conditional attribute presence', 'e.ToggleAttribute("disabled", busy)'],
-      ['Hidden : bool', 'display none equivalent', 'e.Hidden = true'],
-      ['QuerySelector(".x")', 'first match inside this element (or null)', 'row.QuerySelector("button")'],
-      ['SetStyle("--var", "0.4")', 'one inline style; best for CSS variables (HtmlUi.Css)', 'e.SetStyle("--progress", "0.4")'],
-      ['HasAttribute("checked")', 'read control state on change events', 'SetShake(e.Target.HasAttribute("checked"))'],
+  {
+    name: 'PageList<TItem, TKey>', namespace: 'HtmlUi.Engine',
+    intro: 'What AddList and AddVirtualList return. Create it once for each load of the page and keep it.',
+    members: [
+      { code: 'void Update(IEnumerable<TItem> items)', meaning: 'Adds, removes and moves rows by key, and fills them. Focus, edited text and scroll position stay. Not allowed inside the fill method of the same list.', since: NEW },
+      { code: 'void OnClick(string selector, Action<TItem> action)', meaning: 'A click on a matching part of any row, with the item of the row. Call it once, not in the fill method.', since: NEW },
+      { code: 'bool TryGetItem(Element inside, out TItem item)', meaning: 'The item of the row that this element is in. Use it in listeners on the container.', since: NEW },
+      { code: 'Element RowOf(TKey key)', meaning: 'The row of an item. null without such an item, or when a virtual list has not built the row.', since: NEW },
+      { code: 'bool ScrollTo(TKey key)', meaning: 'Scrolls until the item is visible. False without such an item.', since: NEW },
+      { code: 'bool Focus(TKey key)', meaning: 'Scrolls to the item and gives the focus to the first control in its row. False when there is none.', since: NEW },
+      { code: 'int Count { get; }', meaning: 'All items, also those without a built row.', since: NEW },
+      { code: 'Func<TItem, TItem, bool> IsUnchanged { get; set; }', meaning: 'Skips the fill method when it returns true. Only for items that never change themselves, such as records.', since: NEW },
     ],
-    example: `var volume = page.Get("volume");
-volume.AddEventListener("input", _ => SetVolume(RangeValue.Of(volume).Fraction));
-volume.AddEventListener("change", _ => Save());`,
+    example: `list = page.AddList("player", page.Get("players"), (Player p) => p.Id, FillRow);
+list.OnClick(".kick", player => Kick(player));
+list.Update(players);
+
+// any other event: listen on the container
+page.Get("players").AddEventListener("change", e =>
+{
+    if (list.TryGetItem(e.Target, out Player player)) player.Note = e.Target.GetAttribute("value");
+});`,
   },
-  'Events & services': {
-    intro: 'Behaviour arrives as events named like the web\'s. Replace services when the platform has no files (Android/web) or needs custom devices.',
-    rows: [
-      ['click', 'pointer, Enter, gamepad A', 'e.OnClick(() => …)'],
-      ['input', 'value changing live (drag, typing)', 'AddEventListener("input", …)'],
-      ['change', 'value finished (release, blur, Enter)', 'AddEventListener("change", …)'],
-      ['focus / blur', 'does not bubble', 'element ⇒ sound hook'],
-      ['cancel / close', 'Escape/B; dialog closed', 'dialog.AddEventListener("cancel", …)'],
-      ['scroll / pointerdown|up|enter|leave', 'raw pointer + scrolling', 'drag handling, hover sounds'],
-      ['PreventDefault()', 'stop the page\'s next action', 'inside any handler'],
-      ['IResourceLoader', 'pages in memory for file-less platforms', 'new HtmlUiServices { Loader = mine }'],
-      ['ILocalFonts / keyboard / clipboard', 'system fonts, device keyboard, clipboard seams', 'HtmlUiServices fields'],
+  {
+    name: 'Element', namespace: 'HtmlUi.Dom',
+    intro: 'One element of a page. Its state is in its attributes and classes, where the CSS sees it too. Setting a value that is already there costs nothing.',
+    members: [
+      { code: 'string TextContent { get; set; }', meaning: 'The text inside. The right place for everything that players or servers write.' },
+      { code: 'string InnerHtml { get; set; }', meaning: 'The markup inside. Never give it text from players.' },
+      { code: 'string Id { get; set; }  ·  string TagName { get; }', meaning: 'The id and the tag name in lower case.' },
+      { code: 'ClassList ClassList { get; }', meaning: 'Add(name), Remove(name), Toggle(name), Set(name, present), Contains(name), Names.' },
+      { code: 'string GetAttribute(string name)', meaning: 'The text of an attribute, or null.' },
+      { code: 'bool HasAttribute(string name)', meaning: 'For checked, disabled, open and others that have no value.' },
+      { code: 'void SetAttribute(string name, string value)', meaning: 'SetAttribute("open", "") opens a dialog. Sends no input or change event.' },
+      { code: 'void RemoveAttribute(string name)', meaning: 'Takes the attribute away.' },
+      { code: 'bool ToggleAttribute(string name, bool present)', meaning: 'Sets or removes it: ToggleAttribute("disabled", !canBuy).' },
+      { code: 'bool Hidden { get; set; }', meaning: 'The hidden attribute: the element takes no space and no input.' },
+      { code: 'void OnClick(Action action)', meaning: 'Short form of AddEventListener for click.' },
+      { code: 'void AddEventListener(string type, Action<UiEvent> handler)', meaning: 'Calls the handler for each event of this type here or in a child.' },
+      { code: 'void RemoveEventListener(string type, Action<UiEvent> handler)', meaning: 'Needs the same delegate as AddEventListener.' },
+      { code: 'bool DispatchEvent(UiEvent uiEvent)', meaning: 'Sends an event of your own. False when a listener prevented it.' },
+      { code: 'Element Closest(Func<Element, bool> predicate)', meaning: 'This element or the nearest parent that fits, or null.' },
+      { code: 'ParentElement, ChildElements, FirstElementChild, NextElementSibling, PreviousElementSibling, Subtree()', meaning: 'Ways through the tree.' },
+      { code: 'void AppendChild(Node node)', meaning: 'Adds the node at the end. A node that is somewhere else moves here.' },
+      { code: 'void InsertBefore(Node node, Node reference)', meaning: 'Adds the node before reference.' },
+      { code: 'void Remove()  ·  void RemoveChild(Node node)', meaning: 'Takes a node out of the page.' },
+      { code: 'Node CloneNode(bool deep)', meaning: 'A copy, with everything inside when deep is true.' },
     ],
-    example: `page.FocusChanged += el => PlayFocusSound();
-page.Activated += el => PlayConfirmSound();
-e.AddEventListener("click", ev => ev.PreventDefault());`,
+    example: `page.Get("health").ClassList.Set("low", health < 0.25f);
+page.Get("buy").ToggleAttribute("disabled", !canBuy);
+page.Get("title").TextContent = player.Name;`,
   },
-};
+  {
+    name: 'QuerySelector and SetStyle', namespace: 'HtmlUi.Css',
+    intro: 'Extension methods. They need using HtmlUi.Css.',
+    members: [
+      { code: 'Element element.QuerySelector(string selector)', meaning: 'The first match inside this element, or null. Also on Document.' },
+      { code: 'IReadOnlyList<Element> document.QuerySelectorAll(string selector)', meaning: 'All matches. Also on Element.' },
+      { code: 'void element.SetStyle(string property, string value)', meaning: 'Sets one inline style; null removes it. Best for a variable that the CSS uses.' },
+    ],
+    example: `// CSS: .ring { rotate: calc(var(--progress) * 360deg); }
+page.Get("ring").SetStyle("--progress", progress.ToString(CultureInfo.InvariantCulture));`,
+  },
+  {
+    name: 'Document', namespace: 'HtmlUi.Dom',
+    intro: 'The element tree of a page: page.Document.',
+    members: [
+      { code: 'Element GetElementById(string id)', meaning: 'null when it is missing. page.Get throws instead.' },
+      { code: 'Element CreateElement(string tag)', meaning: 'A new element. It appears after AppendChild.' },
+      { code: 'TextNode CreateTextNode(string data)', meaning: 'A new piece of text.' },
+      { code: 'Element Body { get; }  ·  Head  ·  Root', meaning: 'The body, head and html elements.' },
+      { code: 'IEnumerable<Element> Elements { get; }', meaning: 'All elements in the order of the page.' },
+    ],
+  },
+  {
+    name: 'UiEvent', namespace: 'HtmlUi.Dom',
+    intro: 'What a listener gets. All event names are on the Input & focus page.',
+    members: [
+      { code: 'string Type { get; }', meaning: 'The name, such as "click".' },
+      { code: 'Element Target { get; }', meaning: 'The element where it happened.' },
+      { code: 'Element CurrentTarget { get; }', meaning: 'The element whose listener runs now.' },
+      { code: 'float X, Y', meaning: 'Place of pointer and drag events, in CSS px from the top left corner of the page.' },
+      { code: 'int Button', meaning: '0 left, 1 right, 2 middle; -1 without a button.' },
+      { code: 'Element Dragged', meaning: 'The element that is dragged, in all six drag events.', since: NEW },
+      { code: 'bool Dropped', meaning: 'In dragend: false when the drag was cancelled or refused.', since: NEW },
+      { code: 'void PreventDefault()', meaning: 'Stops what the page would do next. In dragover it accepts the drop.' },
+      { code: 'void StopPropagation()', meaning: 'Keeps the event from the parents.' },
+      { code: 'new UiEvent(string type, bool bubbles = true)', meaning: 'An event of your own, for DispatchEvent.' },
+    ],
+  },
+  {
+    name: 'RangeValue, SelectControl, RadioGroup', namespace: 'HtmlUi.Dom',
+    intro: 'The state of controls. RadioGroup is in HtmlUi.Engine.',
+    members: [
+      { code: 'RangeValue RangeValue.Of(Element element)', meaning: 'The state of a slider or a <progress>.' },
+      { code: 'double Fraction { get; }  ·  double Value', meaning: 'The position from 0 to 1, and the number between Min and Max.' },
+      { code: 'string SelectControl.ValueOf(Element select)', meaning: 'The value of the chosen option, or null when there is none.', since: NEW },
+      { code: 'Element SelectControl.ChosenOf(Element select)', meaning: 'The chosen option, or null.', since: NEW },
+      { code: 'IReadOnlyList<Element> SelectControl.OptionsOf(Element select)', meaning: 'All options.', since: NEW },
+      { code: 'string SelectControl.ValueOfOption(Element option)  ·  TextOf(option)  ·  SelectOf(option)', meaning: 'The value of an option, its text, and the select it belongs to.', since: NEW },
+      { code: 'void RadioGroup.Choose(Element radio)', meaning: 'Checks a radio button and clears the others of its group. Sends no events. Unity package installs before 0.1.4 did not see this class, because its .meta file was missing.' },
+    ],
+    example: `float volume = (float)RangeValue.Of(slider).Fraction;
+string size = SelectControl.ValueOf(page.Get("resolution"));
+RadioGroup.Choose(page.Get("tab-audio"));`,
+  },
+  {
+    name: 'HtmlUiServices', namespace: 'HtmlUi.Unity',
+    intro: 'Replaces what HtmlUi takes from the platform. Set only what you need; the rest keeps its default.',
+    members: [
+      { code: 'IResourceLoader Loader { get; init; }', meaning: 'Pages, stylesheets, pictures and fonts. Default: the folder StreamingAssets/ui.' },
+      { code: 'ILocalFonts Fonts { get; init; }', meaning: 'Fonts of the computer, for pages that name a font without a file.' },
+      { code: 'IHtmlUiKeyboard Keyboard { get; init; }', meaning: 'Text input: Start(), Stop() and KeyboardFrame Read(). Replace it for an on-screen keyboard.' },
+      { code: 'IHtmlUiClipboard Clipboard { get; init; }', meaning: 'string Text { get; set; }.' },
+    ],
+  },
+  {
+    name: 'MemoryResourceLoader', namespace: 'HtmlUi.Engine',
+    intro: 'Pages from memory. On Android and the web, StreamingAssets are not files, so the default loader finds nothing there. It also serves downloaded bundles and archives.',
+    members: [
+      { code: 'new MemoryResourceLoader()', meaning: 'Empty. Fill it before the view starts.', since: NEW },
+      { code: 'new MemoryResourceLoader(IReadOnlyDictionary<string, byte[]> files)', meaning: 'With all files at once.', since: NEW },
+      { code: 'MemoryResourceLoader Add(string path, string text)', meaning: 'Adds or replaces a file. Returns the loader, so calls can be chained.', since: NEW },
+      { code: 'MemoryResourceLoader Add(string path, byte[] bytes)', meaning: 'The same for pictures and fonts. Works from any thread. Throws an ArgumentException for a path that leaves the ui folder.', since: NEW },
+    ],
+    example: `// The HtmlUiView is disabled in the scene until the files are there.
+private IEnumerator Start()
+{
+    var loader = new MemoryResourceLoader();
+    foreach (string path in new[] { "shop.html", "shop.css", "fonts/race.ttf" })
+    {
+        using var request = UnityWebRequest.Get(Application.streamingAssetsPath + "/ui/" + path);
+        yield return request.SendWebRequest();
+        if (request.result == UnityWebRequest.Result.Success) loader.Add(path, request.downloadHandler.data);
+        else Debug.LogError(path + ": " + request.error);
+    }
+    view.Services = new HtmlUiServices { Loader = loader };
+    view.enabled = true;
+}`,
+  },
+  {
+    name: 'IResourceLoader and FolderLoader', namespace: 'HtmlUi.Engine',
+    intro: 'For files in any other place. A loader must answer at once, so have the files in memory first.',
+    members: [
+      { code: 'bool TryReadText(string path, out string text)', meaning: 'Reads a page or a stylesheet.' },
+      { code: 'bool TryReadBytes(string path, out byte[] bytes)', meaning: 'Reads a picture or a font.' },
+      { code: 'string Resolve(string basePath, string relative)', meaning: 'The path of a link, seen from the file it is in. null when it leaves the folder.' },
+      { code: 'new FolderLoader(string root, Action<string> warn = null)', meaning: 'Reads from a folder that you choose, for example for mods.' },
+    ],
+  },
+  {
+    name: 'IHtmlUiInputSource', namespace: 'HtmlUi.Unity',
+    intro: 'Your own input, for example from Input System actions that players can remap.',
+    members: [
+      { code: 'Vector2 PointerPosition { get; }  ·  bool PointerPresent { get; }', meaning: 'In px of the screen, from the bottom left as in Unity.' },
+      { code: 'bool PointerPressed(int button)  ·  bool PointerReleased(int button)', meaning: 'In this frame.' },
+      { code: 'Vector2 Scroll { get; }', meaning: 'Scrolling in this frame, in wheel units.' },
+      { code: 'Vector2 Navigate { get; }', meaning: 'Direction of the stick or the arrow keys.' },
+      { code: 'bool SubmitPressed { get; }  ·  bool CancelPressed { get; }', meaning: 'Confirm and back.' },
+      { code: 'bool GrabPressed { get; }', meaning: 'Picks up and puts down. Default false: then only the pointer can drag.', since: NEW },
+      { code: 'bool NextPressed { get; }  ·  bool PreviousPressed { get; }', meaning: 'Tab and Shift+Tab. Default false: then Tab does nothing.' },
+    ],
+  },
+  {
+    name: 'TranslationTable', namespace: 'HtmlUi.Engine',
+    intro: 'One language, read from a text file.',
+    members: [
+      { code: 'TranslationTable TranslationTable.Parse(string file)', meaning: 'Reads the content of a translation file.' },
+      { code: 'string Translate(string text)', meaning: 'The translation, or the same text when there is none. For texts that you set from C#.' },
+      { code: 'IReadOnlyList<string> BadLines { get; }', meaning: 'Lines that could not be read.' },
+      { code: 'IReadOnlyDictionary<string, string> Texts { get; }', meaning: 'All pairs.' },
+    ],
+  },
+  {
+    name: 'DiagnosticBag and Diagnostic', namespace: 'HtmlUi.Dom',
+    intro: 'The messages of a page, also in the Console. All codes are on the Diagnostics page.',
+    members: [
+      { code: 'IReadOnlyList<Diagnostic> Items { get; }', meaning: 'At most 1000. Dropped counts the others.' },
+      { code: 'bool HasErrors { get; }', meaning: 'True when at least one message is an error.' },
+      { code: 'Diagnostic: Severity, Code, Message, Hint, Source, Line, Column', meaning: 'Severity is Info, Warning or Error. ToString() gives the line that the Console shows.' },
+    ],
+  },
+];
+
+const HOST_ROWS = [
+  ['static UiPage Load(string path, IResourceLoader loader, IImageMetrics images, ILocalFonts fonts = null)', 'Loads a page without a view'],
+  ['SetViewport(int width, int height), Prepare(double seconds), bool Update(double seconds)', 'Size and time. Update returns true when something must be drawn again'],
+  ['PointerMove(x, y), PointerDown(button), PointerUp(button), PointerLeave(), Wheel(dx, dy)', 'The pointer, in px of the screen from the top left'],
+  ['Navigate(NavDirection), MoveFocus(bool backwards), Submit(), Cancel(), Grab()', 'The keys. Each returns false when the page has no use for it'],
+  ['TypeText(string), PressEditKey(EditKey, bool select, bool word)', 'Typing in the edited field'],
+  ['DisplayList, Atlas, Baked, RootBox, Scale', 'What a renderer needs'],
+];
 
 export default function ApiReference() {
-  const [surface, setSurface] = React.useState<Surface>('HtmlUiView');
-  const s = SURFACES[surface];
+  const [query, setQuery] = React.useState('');
+  const sections = React.useRef(new Map<string, HTMLElement>());
+  const needle = query.trim().toLowerCase();
+  const shown = TYPES.flatMap((type) => {
+    if (!needle || type.name.toLowerCase().includes(needle)) return [type];
+    const members = type.members.filter((m) => `${m.code} ${m.meaning}`.toLowerCase().includes(needle));
+    return members.length > 0 ? [{ ...type, members, example: undefined }] : [];
+  });
+
   return (
     <div>
       <PageHeader
         eyebrow="Reference · C# API"
         title="C# API reference"
-        lead="Find the exact C# member for a task. This reference groups members by type. Each row gives a signature, a one-line meaning and a call you can copy. The contracts come from architecture.md section 5."
+        lead="Every type that a game uses, with its members. Search for a name or for what you want to do. Members with a green tag are new in 0.1.4."
         accent="#6B2C91"
       />
-      <div className="mb-2 flex flex-wrap gap-2">
-        <Badge variant="purple">HtmlUi.Unity</Badge><Badge variant="blue">HtmlUi.Engine</Badge>
-        <Badge variant="teal">HtmlUi.Dom</Badge><Badge variant="orange">HtmlUi.Css</Badge>
-      </div>
-      <Segmented label="type" value={surface} onChange={setSurface} options={Object.keys(SURFACES) as Surface[]} />
-      <P>{s.intro}</P>
-      <DataTable head={['Member', 'Meaning', 'Call it like']} rows={s.rows} />
-      <CodeBlock code={s.example} language="csharp" />
-      <SectionHeader accent="#0078D7" icon={<Braces size={16} strokeWidth={1.5} />}>RangeValue for sliders and progress bars</SectionHeader>
-      <CodeBlock language="csharp" code={`using HtmlUi.Dom;
-
-double f = RangeValue.Of(slider).Fraction;  // 0..1 — live previews
-double v = RangeValue.Of(slider).Value;     // min..max
-int amount = (int)RangeValue.Of(slider).Value;  // <input type=range min=1 max=99 step=1>`} />
+      <CodeBlock language="csharp" code={`using HtmlUi.Css;      // QuerySelector, QuerySelectorAll, SetStyle
+using HtmlUi.Dom;      // Element, UiEvent, RangeValue, SelectControl
+using HtmlUi.Engine;   // UiPage, Get, AddFromTemplate, AddList, AddVirtualList, RadioGroup,
+                       // TranslationTable, MemoryResourceLoader
+using HtmlUi.Unity;    // HtmlUiView, HtmlUiServices, IHtmlUiInputSource`} />
       <P>
-        Sliders and <InlineCode>&lt;progress&gt;</InlineCode> also expose that position to CSS as <InlineCode>var(--value)</InlineCode>. Read the
-        position in C# with <InlineCode>RangeValue</InlineCode>. Paint it in CSS with <InlineCode>::before</InlineCode> and{' '}
-        <InlineCode>::after</InlineCode>. Neither calculation measures pixels.
+        Without <InlineCode>using HtmlUi.Engine</InlineCode>, the compiler does not find <InlineCode>page.Get</InlineCode>: it is an
+        extension method, like <InlineCode>QuerySelector</InlineCode>.
       </P>
-      <SectionHeader accent="#0078D7" icon={<Braces size={16} strokeWidth={1.5} />}>Connect a screen, step by step</SectionHeader>
-      <Procedure
-        title="wire a screen so it survives hot reload"
-        steps={[
-          <>Declare the usings you need: <InlineCode>HtmlUi.Css</InlineCode> (QuerySelector, SetStyle), <InlineCode>HtmlUi.Dom</InlineCode> (Element, OnClick, RangeValue), <InlineCode>HtmlUi.Engine</InlineCode> (UiPage, Get, AddFromTemplate), <InlineCode>HtmlUi.Unity</InlineCode> (HtmlUiView).</>,
-          <>Keep a reference to your <InlineCode>HtmlUiView</InlineCode>. Subscribe to <InlineCode>Loaded</InlineCode> once in <InlineCode>Awake</InlineCode>; connect every handler inside the handler. <InlineCode>Loaded</InlineCode> fires after the first load and after every reload and <InlineCode>Translation</InlineCode> change, because each time the page is new.</>,
-          <>Reach elements by <InlineCode>id</InlineCode> with <InlineCode>page.Get("id")</InlineCode> — it throws and suggests the nearest id when missing. Use <InlineCode>GetElementById</InlineCode> (null when missing) only when absence is expected.</>,
-          <>Change looks by class or attribute (<InlineCode>ClassList.Set</InlineCode>, <InlineCode>SetAttribute("open", "")</InlineCode>, <InlineCode>ToggleAttribute</InlineCode>), never by building a style string. Reserve <InlineCode>SetStyle</InlineCode> for one CSS variable the stylesheet reads. Setting the current value again is free.</>,
-          <>Hook reactions with <InlineCode>OnClick</InlineCode> or <InlineCode>AddEventListener</InlineCode>. Call <InlineCode>PreventDefault()</InlineCode> inside any handler to stop the page&apos;s next action, <InlineCode>StopPropagation()</InlineCode> to keep it from parents.</>,
-        ]}
-        verify="clicks reach C# after every hot reload, sounds wired through FocusChanged/HoverChanged/Activated fire once, and a missing id fails loudly with a nearest-id suggestion instead of a silent no-op."
-      />
-      <CodeBlock language="csharp" code={`using HtmlUi.Css;                     // QuerySelector, QuerySelectorAll, SetStyle
-using HtmlUi.Dom;                     // Element, OnClick, RangeValue
-using HtmlUi.Engine;                  // UiPage, Get, AddFromTemplate
-using HtmlUi.Unity;                   // HtmlUiView
 
-view.Page = "shop.html";              // show another page
-view.SortingOrder = 10;               // higher is in front (several views may show at once)
-view.Visible = false;                 // off screen but still loaded: menus over gameplay
-view.Translation = table;             // another language (reloads + raises Loaded)
-view.InputEnabled = false;            // visible, but inert — set on views behind the front one
-view.InputSource = mySource;          // your own IHtmlUiInputSource instead of raw devices
-view.Services = new HtmlUiServices { Keyboard = myKeyboard };  // also Loader, Fonts, Clipboard
-view.Loaded += loaded => { };         // after EVERY load and reload — reconnect here
-UiPage page = view.Current;           // null before the first load
+      <div className="my-5 border border-metro-border bg-metro-card p-4">
+        <label htmlFor="api-search" className="mb-1 block text-[11px] font-bold uppercase tracking-[0.5px] text-metro-text-secondary">Search members</label>
+        <div className="relative max-w-md">
+          <Input id="api-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="focus, drag, texture, option…" />
+          <Search size={16} strokeWidth={1.5} aria-hidden className="pointer-events-none absolute right-3 top-2.5 text-metro-text-secondary" />
+        </div>
+        <nav aria-label="Types" className="mt-3 flex flex-wrap gap-1.5">
+          {shown.map((type) => (
+            <Button key={type.name} size="sm" variant="secondary" className="h-auto min-h-8 whitespace-normal py-1 text-left normal-case tracking-normal"
+              onClick={() => sections.current.get(type.name)?.scrollIntoView({ block: 'start' })}>
+              {type.name}
+            </Button>
+          ))}
+        </nav>
+        {shown.length === 0 && <p role="status" className="mt-2 font-mono text-[12px] text-metro-text-secondary">Nothing matches “{query}”.</p>}
+      </div>
 
-Element e = page.Get("id");           // throws, suggests the nearest id when missing
-page.Document.GetElementById("id");   // null when it is missing
-page.Document.QuerySelectorAll(".x"); // any CSS selector
-e.QuerySelector(".x");                // first match inside e, or null
-e.GetAttribute("value");              // text of an attribute, or null
-Element row = page.AddFromTemplate("row", list);  // copy of a <template>, at the end of list
-page.Get("sure").SetAttribute("open", "");        // opens a dialog; RemoveAttribute closes it
-e.TextContent = "text";
-e.ClassList.Add("x"); e.ClassList.Remove("x"); e.ClassList.Set("x", condition);
-e.SetAttribute("disabled", ""); e.RemoveAttribute("disabled"); e.ToggleAttribute("disabled", c);
-e.Hidden = true;
-e.SetStyle("--progress", "0.4");      // one inline style; best for a CSS variable
-e.OnClick(() => { }); e.AddEventListener("change", ev => { });
-page.Focus(e);
-page.FocusChanged += el => { };       // focus sound
-page.HoverChanged += el => { };       // mouse over a control, or null
-page.Activated += el => { };          // any control was clicked
-page.ReducedMotion = true;            // @media (prefers-reduced-motion: reduce) applies
-page.Cursor;                          // cursor word under the mouse — the game shows it
-page.IsDragging;                      // a slider/scrollbar follows the mouse`} />
+      {shown.map((type) => (
+        <section key={type.name} aria-label={type.name} className="scroll-mt-20" ref={(el) => { if (el) sections.current.set(type.name, el); else sections.current.delete(type.name); }}>
+          <SectionHeader accent="#6B2C91" icon={<Braces size={16} strokeWidth={1.5} />}>{type.name}</SectionHeader>
+          <P><span className="font-mono text-[12.5px] text-metro-text-secondary">{type.namespace}</span> · {type.intro}</P>
+          <ApiMembers members={type.members} />
+          {type.example && <CodeBlock language="csharp" code={type.example} />}
+        </section>
+      ))}
+
+      <SectionHeader accent="#0078D7">For tools and tests: drive a page yourself</SectionHeader>
+      <P>
+        <InlineCode>HtmlUiView</InlineCode> calls these members of <InlineCode>UiPage</InlineCode> for you. Use them only when you show a
+        page without a view, for example in a test.
+      </P>
+      <DataTable head={['Members', 'For']} rows={HOST_ROWS} />
+
+      <Callout tone="blue" title="Events and C#">
+        <p>
+          Changes from C# send no <InlineCode>input</InlineCode>, <InlineCode>change</InlineCode> or <InlineCode>close</InlineCode> events.
+          Only the player causes those. The table of all events is on <DocLink to="input-focus">Input &amp; focus</DocLink>.
+        </p>
+      </Callout>
       <WrongRight
         pairs={[
           {
-            title: 'Wiring after a reload',
-            wrong: <>Handlers connected once in <InlineCode>Awake</InlineCode>/<InlineCode>Start</InlineCode> — after the first save the page is new and the old handlers point at a dead page (guide §10: “C# has no effect after saving”).</>,
-            right: <>Everything connected inside <InlineCode>OnLoaded(HtmlUiView loaded)</InlineCode>. If saving killed your wiring, this is why.</>,
+            title: 'Where to connect',
+            wrong: <>Finding elements in <InlineCode>Start</InlineCode> and keeping them. After a reload they belong to a page that is gone.</>,
+            right: <>Everything in <InlineCode>Loaded</InlineCode>, with the elements of <InlineCode>view.Current</InlineCode>.</>,
           },
           {
-            title: 'Finding an element',
-            wrong: <><InlineCode>page.Document.QuerySelectorAll("button")[0]</InlineCode> — order-dependent; breaks when markup changes.</>,
-            right: <><InlineCode>page.Get("resume")</InlineCode> by <InlineCode>id</InlineCode>; by class (<InlineCode>QuerySelector(".name")</InlineCode>) inside template rows, where ids cannot repeat.</>,
+            title: 'Changing the look',
+            wrong: <><InlineCode>e.SetStyle("background", "red")</InlineCode>. Now the look is in two places.</>,
+            right: <><InlineCode>e.ClassList.Set("low", isLow)</InlineCode>, and a rule for <InlineCode>.low</InlineCode> in the CSS.</>,
           },
           {
-            title: 'Changing looks from C#',
-            wrong: <>Building style strings per state (<InlineCode>e.SetStyle("background", …)</InlineCode>) — the stylesheet stops being the single home for appearance.</>,
-            right: <>Switch a class or attribute; <InlineCode>SetStyle</InlineCode> only for a variable the CSS reads (e.g. <InlineCode>--progress</InlineCode>).</>,
+            title: 'Closing a menu',
+            wrong: <><InlineCode>view.enabled = false</InlineCode>. It unloads the page and loads it again next time.</>,
+            right: <><InlineCode>view.Visible = false</InlineCode> keeps it ready.</>,
           },
-          {
-            title: 'Player text sink',
-            wrong: <><InlineCode>e.InnerHtml = playerName;</InlineCode> — parses markup; player text can inject structure.</>,
-            right: <><InlineCode>e.TextContent = playerName;</InlineCode> — plain text only. (<InlineCode>InnerHtml = ""</InlineCode> to clear a list is fine.)</>,
-          },
-          {
-            title: 'Hide vs unload, front vs behind',
-            wrong: <><InlineCode>view.enabled = false</InlineCode> to “close” a menu (unloads, reloads on re-enable), or leaving <InlineCode>InputEnabled</InlineCode> on behind views (they still react).</>,
-            right: <><InlineCode>view.Visible = false</InlineCode> to hide; <InlineCode>InputEnabled = false</InlineCode> on views behind the front one. Higher <InlineCode>SortingOrder</InlineCode> draws in front.</>,
-          },
-        ]}
-      />
-
-      <SectionHeader accent="#6B2C91" icon={<Braces size={16} strokeWidth={1.5} />}>Complete controller — every surface above, in one screen</SectionHeader>
-      <P>A settings controller that uses the view, the page, elements and events together. Copy it; rename the ids to match your page.</P>
-      <CodeBlock language="csharp" code={`using HtmlUi.Dom;
-using HtmlUi.Engine;
-using HtmlUi.Unity;
-using UnityEngine;
-
-[RequireComponent(typeof(HtmlUiView))]
-public sealed class SettingsScreen : MonoBehaviour
-{
-    private HtmlUiView view;
-
-    private void Awake()
-    {
-        view = GetComponent<HtmlUiView>();
-        view.SortingOrder = 10;
-        view.Loaded += OnLoaded;
-    }
-
-    private void OnLoaded(HtmlUiView loaded)
-    {
-        UiPage page = loaded.Current;
-
-        // View: visibility + language (Translation = null restores page texts).
-        page.Get("close").OnClick(() => view.Visible = false);
-
-        // Slider: input previews, change commits; RangeValue reads the position.
-        Element volume = page.Get("volume");
-        volume.AddEventListener("input",
-            _ => SetVolume(RangeValue.Of(volume).Fraction));
-        volume.AddEventListener("change", _ => Save());
-
-        // Checkbox / text: state lives in attributes.
-        page.Get("shake").AddEventListener("change",
-            e => SetShake(e.Target.HasAttribute("checked")));
-        page.Get("name").AddEventListener("change",
-            e => SetName(e.Target.GetAttribute("value")));
-
-        // Dialog filled from code first, then opened by attribute.
-        page.Get("buy").OnClick(() =>
-        {
-            page.Get("item-name").TextContent = SelectedItem.Name; // player text: TextContent
-            page.Get("sure").SetAttribute("open", "");
-        });
-        page.Get("confirm").OnClick(() => Buy(SelectedItem));
-
-        // Sounds: events fire after all state has changed.
-        page.FocusChanged += el => PlayFocusSound();
-        page.Activated += el => PlayConfirmSound();
-
-        // Guard game keys while a field is being edited.
-        // (checked in your Update loop:  if (page.EditedField == null) ...)
-    }
-    // SetVolume / Save / SetShake / SetName / Buy / PlayFocusSound are your game code.
-}`} />
-
-      <SectionHeader accent="#107C10">Namespaces at a glance</SectionHeader>
-      <DataTable
-        head={['using', 'You get']}
-        rows={[
-          ['HtmlUi.Unity', 'HtmlUiView, HtmlUiServices, input sources, hot reload'],
-          ['HtmlUi.Engine', 'UiPage, PageElements.Get/AddFromTemplate, loading'],
-          ['HtmlUi.Dom', 'Element, ClassList, UiEvent, RangeValue, RadioGroup'],
-          ['HtmlUi.Css', 'QuerySelector(All), SetStyle'],
         ]}
       />
     </div>

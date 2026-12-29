@@ -6,7 +6,7 @@ public sealed class UiEvent
 {
     private bool stopPropagation;
 
-    /// <summary>Creates an event. Pointer events carry <see cref="X"/>/<see cref="Y"/> in device px; key events carry <see cref="Key"/>.</summary>
+    /// <summary>Creates an event. Pointer and drag events carry <see cref="X"/>/<see cref="Y"/> in CSS px; key events carry <see cref="Key"/>.</summary>
     public UiEvent(string type, bool bubbles = true)
     {
         Type = type;
@@ -25,17 +25,23 @@ public sealed class UiEvent
     /// <summary>The element whose listener is running right now; null between dispatches.</summary>
     public Element? CurrentTarget { get; internal set; }
 
-    /// <summary>Pointer x in device px; 0 for non-pointer events.</summary>
+    /// <summary>Pointer x in CSS px from the left of the page; 0 for non-pointer events.</summary>
     public float X { get; set; }
 
-    /// <summary>Pointer y in device px; 0 for non-pointer events.</summary>
+    /// <summary>Pointer y in CSS px from the top of the page; 0 for non-pointer events.</summary>
     public float Y { get; set; }
 
-    /// <summary>Pointer button: 0 primary, 1 secondary, 2 middle.</summary>
+    /// <summary>Pointer button: 0 primary, 1 secondary, 2 middle; -1 when the event is about no button.</summary>
     public int Button { get; set; }
 
     /// <summary>Key name for keyboard events, or null.</summary>
     public string? Key { get; set; }
+
+    /// <summary>The element that is being dragged, in all drag events; null in others.</summary>
+    public Element? Dragged { get; set; }
+
+    /// <summary>In dragend: true when a target took the drop, false when the drag was cancelled or refused.</summary>
+    public bool Dropped { get; set; }
 
     /// <summary>True after a listener called <see cref="PreventDefault"/>.</summary>
     public bool DefaultPrevented { get; private set; }
@@ -44,7 +50,14 @@ public sealed class UiEvent
     internal bool PropagationStopped => stopPropagation;
 
     /// <summary>Marks the default action (for example click) as handled.</summary>
-    public void PreventDefault() { DefaultPrevented = true; }
+    public void PreventDefault()
+    {
+        DefaultPrevented = true;
+        PreventedBy ??= CurrentTarget;
+    }
+
+    /// <summary>The element whose listener called <see cref="PreventDefault"/> first; in dragover it is the one that accepts.</summary>
+    internal Element? PreventedBy { get; private set; }
 
     /// <summary>Stops the event from reaching further ancestors.</summary>
     public void StopPropagation() { stopPropagation = true; }

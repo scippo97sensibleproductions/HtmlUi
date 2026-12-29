@@ -1,23 +1,26 @@
 import * as React from 'react';
 import {
   ArrowRight, Blocks, Check, Code2, Eye, EyeOff, FileCode2, Film,
-  Languages, MonitorPlay, Play, Power, Search, TerminalSquare,
-  TriangleAlert, Type, Wrench, X,
+  Frame, Languages, MonitorPlay, Play, Power, Search, TerminalSquare,
+  Type, Wrench,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
-import {Callout, CodeBlock, DataTable, InlineCode, PageHeader, P, Procedure, QuitDialog, SectionHeader, WrongRight, DocLink } from '@/components/docs';
-import { Playground, Segmented, SliderField, ToggleField, Tranchenote } from '@/components/playground';
+import { CodeBlock, DataTable, InlineCode, PageHeader, P, QuitDialog, SectionHeader, DocLink } from '@/components/docs';
+import { InputDragDemo } from '@/components/docs/InputDragDemo';
+import { InputKeyedListDemo } from '@/components/docs/InputListDemos';
+import { InputSelectDemo } from '@/components/docs/InputSelectDemo';
+import { Segmented, SliderField, ToggleField, Tranchenote } from '@/components/playground';
 import { MarkdownDoc, Toc, tocFromMarkdown } from '@/components/markdown';
 import guideRaw from '@/content/guide.md?raw';
 import { cn } from '@/lib/utils';
 
-/* The Complete Guide, rebuilt as visual chapters. Each chapter pairs a live
-   demo/diagram with the exact code from guide.md. The verbatim document sits
-   in a collapsed appendix at the bottom — accuracy without the wall of text. */
+/* guide.md as short chapters: a live demo and the code that matters. Depth
+   belongs to the topic pages, which each chapter links. The whole document is
+   in the appendix at the bottom. */
 
 function Chapter({ n, title, accent, goal, children }: {
   n: string; title: string; accent: string; goal: string; children: React.ReactNode;
@@ -57,10 +60,10 @@ function FlowRow({ steps }: { steps: { icon: React.ReactNode; title: string; det
 function WorkLoop() {
   const steps = [
     { icon: <FileCode2 size={16} strokeWidth={1.5} />, title: 'Write', detail: 'ui/<name>.html (+ .css)', color: '#0078D7', cmd: 'code StreamingAssets/ui/pause.html' },
-    { icon: <TerminalSquare size={16} strokeWidth={1.5} />, title: 'Check', detail: 'htmlui.ps1 check <file>', color: '#D83B01', cmd: '> htmlui.ps1 check pause.html\n(no output — every message fixed)' },
-    { icon: <MonitorPlay size={16} strokeWidth={1.5} />, title: 'Look', detail: 'render to PNG, or open in a browser', color: '#6B2C91', cmd: '> htmlui.ps1 render pause.html -o out.png' },
-    { icon: <Wrench size={16} strokeWidth={1.5} />, title: 'Wire', detail: 'C# controller connects the controls', color: '#107C10', cmd: '// PauseScreen.cs — OnLoaded hooks Resume/Quit' },
-    { icon: <Play size={16} strokeWidth={1.5} />, title: 'Play', detail: 'saving a file reloads it live', color: '#00A5A5', cmd: '▶ Play — edit pause.html, watch it reload' },
+    { icon: <TerminalSquare size={16} strokeWidth={1.5} />, title: 'Check', detail: 'htmlui.ps1 check <file>', color: '#D83B01', cmd: '> htmlui.ps1 check pause.html\n(no output: the page is fine)' },
+    { icon: <MonitorPlay size={16} strokeWidth={1.5} />, title: 'Look', detail: 'render to PNG, or open in a browser', color: '#6B2C91', cmd: '> htmlui.ps1 render pause.html -o out.png\nout.png 1920x1080, 90 ms' },
+    { icon: <Wrench size={16} strokeWidth={1.5} />, title: 'Wire', detail: 'C# controller connects the controls', color: '#107C10', cmd: '// PauseScreen.cs: OnLoaded connects Resume and Quit' },
+    { icon: <Play size={16} strokeWidth={1.5} />, title: 'Play', detail: 'saving a file reloads it live', color: '#00A5A5', cmd: '▶ Play, edit pause.html, watch it reload' },
   ];
   const [active, setActive] = React.useState(1);
   return (
@@ -90,7 +93,7 @@ function PauseMenuLive() {
   const [focused, setFocused] = React.useState<string | null>(null);
   const [visible, setVisible] = React.useState(true);
   const [enabled, setEnabled] = React.useState(true);
-  const [log, setLog] = React.useState('Hover or Tab to a button — focus follows the mouse. The :focus rule shifts it. Escape clicks Resume through data-cancel.');
+  const [log, setLog] = React.useState('Hover or Tab to a button. The focus follows the mouse. The :focus rule shifts it. Escape clicks Resume through data-cancel.');
   const items = ['Resume', 'Restart', 'Quit'];
   return (
     <div>
@@ -169,7 +172,7 @@ function CompleteScreen() {
       <div className="my-4 flex flex-wrap gap-px bg-metro-border-subtle">
         {PAUSE_STEPS.map((s, i) => (
           <button key={s.title} type="button" onClick={() => setStep(i)} aria-pressed={step === i}
-            className={cn('flex-1 px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors duration-150', step === i ? 'bg-[#0078D7] text-white' : 'bg-[#333333] text-metro-text-secondary hover:text-white')}>
+            className={cn('flex-1 px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors duration-150', step === i ? 'bg-[#0078D7] text-white' : 'bg-metro-card-hover text-metro-text-secondary hover:text-metro-text')}>
             {s.title}
           </button>
         ))}
@@ -185,45 +188,19 @@ function CompleteScreen() {
 }
 
 /* ─────────────────────────────── 3 · Rules ─────────────────────────────── */
-const RULES: [string, string, string][] = [
-  ['Viewport line first', '<meta name="viewport" content="width=1920, height=1080">', '#0078D7'],
-  ['Design once at 1920×1080 px', 'the engine scales to the real screen', '#0078D7'],
-  ['flex + gap lays out', 'no float, no grid, no sticky, no tables', '#00A5A5'],
-  ['absolute anchors HUD corners', 'right/bottom/left/top. Do not calculate positions in C#.', '#00A5A5'],
-  ['button/input/a react', 'a div click handler cannot take focus', '#6B2C91'],
-  [':focus styled like :hover', 'without it the gamepad user is blind', '#6B2C91'],
-  ['id for C#, class for CSS', 'never style by id, search by tag', '#D83B01'],
-  ['classes/attributes change looks', 'never build styles from C# strings', '#D83B01'],
-  ['animate transform/opacity/colour', 'never width/left/margin (layout/frame)', '#107C10'],
-  [':root variables once', 'colours & sizes defined a single time', '#107C10'],
-  ['behaviour in C#', '<script>/onclick are reported & ignored', '#E81123'],
+const RULES: string[][] = [
+  ['Start with <!doctype html>, a <title> and the viewport line', 'Guess sizes'],
+  ['Design for 1920×1080 in px; the engine scales it', 'Write other sizes for each resolution'],
+  ['Lay out with flex or grid, and gap', 'float, tables, position: sticky'],
+  ['Pin HUD parts with position: absolute', 'Calculate positions in C#'],
+  ['Use button, input, select and a for what reacts', 'A click handler on a div; it cannot get the focus'],
+  ['Style :focus as clearly as :hover', 'Forget the gamepad'],
+  ['id for C#, class for CSS', 'Style by id, search by tag'],
+  ['Switch a class or attribute to change the look', 'Build styles from strings in C#'],
+  ['Animate transform, opacity and colours', 'Animate width, left or margin'],
+  ['Colours and sizes once, as variables on :root', 'The same colour in many rules'],
+  ['Behaviour in C#', '<script> and onclick; they are reported and ignored'],
 ];
-
-function RulesGrid() {
-  const [only, setOnly] = React.useState(false);
-  return (
-    <div>
-      <div className="mb-3 flex flex-wrap gap-2">
-        <Badge variant="green">Do: the ten habits</Badge>
-        <Badge variant="red">Do not: the failure each habit prevents</Badge>
-        <ToggleField label="show violations only" checked={only} onChange={setOnly} />
-      </div>
-      <div className="grid gap-px border border-metro-border bg-metro-border sm:grid-cols-2">
-        {RULES.map(([rule, detail]) => (
-          <div key={rule} className="flex gap-3 bg-metro-card p-3">
-            <span className={cn('flex size-6 shrink-0 items-center justify-center text-white', only ? 'bg-[#E81123]' : 'bg-[#107C10]')}>
-              {only ? <X size={14} strokeWidth={2} /> : <Check size={14} strokeWidth={2} />}
-            </span>
-            <span>
-              <span className="block text-[13px] font-bold text-metro-text">{rule}</span>
-              <span className="block font-mono text-[11px] text-metro-text-secondary">{detail}</span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /* ────────────────────────────── 4 · Recipes ────────────────────────────── */
 function HudRecipe() {
@@ -237,7 +214,7 @@ function HudRecipe() {
         <div className={cn('absolute bottom-4 left-4 w-60 p-4 text-white transition-colors duration-300', low ? 'bg-[rgba(120,0,0,0.75)]' : 'bg-black/50')}>
           <span className="text-[11px] font-bold uppercase tracking-wider">Health</span>
           <div className="mt-2 h-4 w-full bg-white/20"><div className={cn('h-full transition-all duration-150', low ? 'bg-[#FF4040]' : 'bg-[#46D369]')} style={{ width: `${health[0]}%` }} /></div>
-          <span className="mt-1 block font-mono text-[11px] text-white/70">{health[0]} — {low ? '.low class on → warn animation' : 'no class'}</span>
+          <span className="mt-1 block font-mono text-[11px] text-white/70">{health[0]}: {low ? '.low class on → warn animation' : 'no class'}</span>
         </div>
         <div className="absolute bottom-4 right-4 bg-black/50 px-4 py-3 font-mono text-xl text-white">{speed[0]} <span className="text-[11px] text-white/60">km/h</span></div>
         <span className="absolute right-3 top-3"><Tranchenote color="#107C10">TextContent</Tranchenote></span>
@@ -250,6 +227,31 @@ function HudRecipe() {
 page.Get("health-bar").SetAttribute("value", health.ToString(CultureInfo.InvariantCulture)); // 0..1
 page.Get("health").ClassList.Set("low", health < 0.25f);`} />
       <P>The body carries <InlineCode>pointer-events: none</InlineCode>, so clicks fall through to the game. Setting the same text, class or attribute twice costs nothing because the engine ignores unchanged values. Changing text triggers layout. Round numbers before you display them.</P>
+    </div>
+  );
+}
+
+const SLOTS = ['Rope', 'Shield', 'Lamp', 'Key', 'Map', '', '', ''];
+
+function InventoryRecipe() {
+  return (
+    <div>
+      <div className="border border-metro-border bg-[#111122] p-4">
+        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))' }}>
+          {SLOTS.map((name, i) => (
+            <button key={i} type="button" aria-label={name || 'Empty slot'}
+              className="aspect-square border-[3px] border-[#444466] bg-[#222233] text-[13px] font-bold text-white transition-colors duration-150 hover:border-[#FFD23F] focus:border-[#FFD23F] focus:outline-none"
+              style={name === 'Shield' ? { gridColumn: 'span 2', gridRow: 'span 2' } : undefined}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <CodeBlock language="css" code={`.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.slot  { aspect-ratio: 1; border: 3px solid #446; }
+.slot:hover, .slot:focus { border-color: #ffd23f; }
+.large { grid-column: span 2; grid-row: span 2; }`} />
+      <P><DocLink to="layout">Layout</DocLink> explains tracks, <InlineCode>fr</InlineCode> and <InlineCode>minmax()</InlineCode>, and when flex is the better choice.</P>
     </div>
   );
 }
@@ -274,7 +276,7 @@ function DialogRecipe() {
   </div>
 </dialog>
 <style> dialog[open] .box { animation: pop .15s ease-out; } </style>`} />
-      <P>From C#, <InlineCode>SetAttribute("open", "")</InlineCode> opens it when code must fill it first (e.g. the item name in a buy confirmation).</P>
+      <P>If C# has to fill in the dialog first, for example with the name of an item, open it with <InlineCode>SetAttribute("open", "")</InlineCode>.</P>
     </div>
   );
 }
@@ -285,7 +287,7 @@ function TabsRecipe() {
     <div>
       <div className="inline-flex gap-px bg-[#1A1A1A]" role="tablist" aria-label="Tabs recipe demo">
         {(['video', 'audio'] as const).map((t) => (
-          <label key={t} className={cn('relative cursor-pointer px-10 py-4 text-[14px] font-bold uppercase tracking-wider transition-colors duration-150', tab === t ? 'bg-[#FFB900] text-black' : 'bg-[#333333] text-metro-text-secondary hover:text-white')}>
+          <label key={t} className={cn('relative cursor-pointer px-10 py-4 text-[14px] font-bold uppercase tracking-wider transition-colors duration-150', tab === t ? 'bg-[#FFB900] text-black' : 'bg-metro-card-hover text-metro-text-secondary hover:text-metro-text')}>
             <input type="radio" name="guide-tabs" checked={tab === t} onChange={() => setTab(t)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
             {t}<span className="ml-2 font-mono text-[9px] opacity-60">radio</span>
           </label>
@@ -299,7 +301,7 @@ function TabsRecipe() {
 .tab input::before { content: none; }
 .tab:has(:checked) { background: #ffb000; color: #000; }
 body:not(:has(#tab-video:checked)) #video { display: none; }`} />
-      <P>Arrows move focus, Enter chooses, <InlineCode>change</InlineCode> reaches C#. Scrolling panels: <InlineCode>flex: 1; min-height: 0; overflow-y: auto</InlineCode>.</P>
+      <P>Arrows move the focus, Enter chooses, and C# hears <InlineCode>change</InlineCode>. The radio stays in the layout, only without a look: with <InlineCode>display: none</InlineCode> the gamepad could not reach it.</P>
     </div>
   );
 }
@@ -331,34 +333,47 @@ page.Get("shake").AddEventListener("change", e => SetShake(e.Target.HasAttribute
   );
 }
 
-function ListRecipe() {
-  const [players, setPlayers] = React.useState<{ id: string; name: string; ready: boolean }[]>([
-    { id: 'robin', name: 'Robin', ready: true }, { id: 'ada', name: 'Ada', ready: false },
-  ]);
+function SelectRecipe() {
   return (
-    <Playground title="Template rows: AddFromTemplate, simulated"
-      code={`<template id="player">
-  <div class="player"><span class="name">Name</span><span class="state">Waiting</span></div>
-</template>
-// C#:  list.InnerHtml = "";
-//      row = page.AddFromTemplate("player", list);
-//      row.QuerySelector(".name").TextContent = player.Name;   // never InnerHtml for player text`}
-      controls={<>
-        <Button size="sm" onClick={() => setPlayers((p) => [...p, { id: `guest-${Date.now()}`, name: `Guest${p.length - 1}`, ready: false }])}>AddFromTemplate</Button>
-        <Button size="sm" variant="secondary" onClick={() => setPlayers([])}>clear list</Button>
-      </>}
-    >
-      <div className="mx-auto max-w-sm border border-metro-border">
-        {players.length === 0 && <p className="bg-[#112] px-4 py-5 text-center font-mono text-[12px] text-metro-text-secondary">(The list is empty. AddFromTemplate fills it.)</p>}
-        {players.map((p) => (
-          <button key={p.id} type="button" onClick={() => setPlayers((ps) => ps.map((x) => x.id === p.id ? { ...x, ready: !x.ready } : x))}
-            className="flex w-full items-center justify-between bg-metro-surface px-4 py-3 text-left text-[14px] text-metro-text transition-colors duration-150 hover:bg-metro-card-hover focus:outline-none">
-            <span>{p.name}</span><span className={p.ready ? 'text-[#46D369]' : 'text-metro-text-secondary'}>{p.ready ? 'Ready' : 'Waiting'}</span>
-          </button>
-        ))}
-      </div>
-      <p className="mt-3 flex items-center gap-2 font-mono text-[11px] text-[#FF6B6B]"><TriangleAlert size={14} strokeWidth={1.5} /> player text → TextContent only. InnerHtml parses markup.</p>
-    </Playground>
+    <div>
+      <InputSelectDemo />
+      <CodeBlock language="css" code={`select { width: 400px; padding: 10px 16px; font: inherit; color: #fff; background: #334; border: 2px solid #778; }
+select:focus, select:open { border-color: #ffb000; outline: 0; }
+select::picker-icon    { color: #ffb000; }                                     /* the arrow */
+select::picker(select) { margin: 8px 0; max-height: 400px; background: #223; }  /* the open list */
+option:focus           { color: #000; background: #ffb000; }                   /* the highlight */`} />
+      <CodeBlock language="csharp" code={`var language = page.Get("language");
+language.AddEventListener("change", _ => SetLanguage(SelectControl.ValueOf(language)));`} />
+      <P>The open list lies above the whole page, so no scrolling panel cuts it, and your CSS styles all of it. A gamepad works the same way. One choice per select; <InlineCode>multiple</InlineCode> and <InlineCode>&lt;optgroup&gt;</InlineCode> are not supported. More in <DocLink to="forms">Forms &amp; controls</DocLink>.</P>
+    </div>
+  );
+}
+
+function ListRecipe() {
+  return (
+    <div>
+      <InputKeyedListDemo />
+      <CodeBlock language="csharp" code={`// in Loaded; "player" is the id of a <template> with one row
+list = page.AddList("player", page.Get("players"), (Player p) => p.Id,
+    (row, p) => row.QuerySelector(".name").TextContent = p.Name);
+list.OnClick(".kick", p => Kick(p));   // a button in the row
+list.Update(players);                  // again whenever the players change`} />
+      <P>The fill code runs for every row on each <InlineCode>Update</InlineCode>, so set everything in it that can change, and connect buttons once with <InlineCode>list.OnClick</InlineCode>. Put names from players into <InlineCode>TextContent</InlineCode>, never into <InlineCode>InnerHtml</InlineCode>.</P>
+      <P>For hundreds or thousands of items, <InlineCode>AddVirtualList</InlineCode> takes the row height as well and builds only the rows near the visible part. The container needs a height and <InlineCode>overflow-y: auto</InlineCode>, and all rows the same height. <DocLink to="patterns">Patterns</DocLink> has the details.</P>
+      <CodeBlock language="csharp" code={`list = page.AddVirtualList("player", page.Get("players"), 60, (Player p) => p.Id, FillRow);   // one row every 60px`} />
+    </div>
+  );
+}
+
+function FrameRecipe() {
+  return (
+    <div>
+      <CodeBlock language="css" code={`.frame {
+  border: 32px solid #96622a;                          /* thickness, and the look without the picture */
+  border-image: url(frame.png) 32 fill round;          /* after border; 32 = pixels of the picture */
+}`} />
+      <P>The corners keep their shape at any size of the panel. Try the repeat modes and the outset on <DocLink to="styling">Styling</DocLink>.</P>
+    </div>
   );
 }
 
@@ -373,12 +388,12 @@ function MediaRecipe() {
     <div>
       <FlowRow steps={[
         { icon: <Film size={16} strokeWidth={1.5} />, title: 'Source', detail: src === 'file' ? 'PNG/JPEG next to the page' : src === 'runtime' ? 'Texture / RenderTexture' : 'VideoPlayer texture', color: '#6B2C91' },
-        { icon: <Code2 size={16} strokeWidth={1.5} />, title: 'Name it', detail: src === 'file' ? 'path only — nothing to register' : 'RegisterTexture("minimap", …)', color: '#0078D7' },
+        { icon: <Code2 size={16} strokeWidth={1.5} />, title: 'Name it', detail: src === 'file' ? 'the path is enough, nothing to register' : 'RegisterTexture("minimap", …)', color: '#0078D7' },
         { icon: <MonitorPlay size={16} strokeWidth={1.5} />, title: 'In the page', detail: src === 'file' ? 'url(car.png)' : src === 'runtime' ? 'runtime:minimap' : 'runtime:intro', color: '#107C10' },
       ]} />
       <Segmented label="texture source" value={src} onChange={setSrc} options={['file', 'runtime', 'video'] as const} />
       <CodeBlock code={code} language={src === 'file' ? 'html' : 'csharp'} />
-      <P>The engine reports remote images as LOAD003, the same code it uses for remote stylesheets. Ship the file with the game instead. Pictures must be PNG or JPEG, and the engine caps their pixel count and checks the PNG IHDR header.</P>
+      <P>Pictures are PNG or JPEG files that ship with the game. An address on the web is reported as LOAD003.</P>
     </div>
   );
 }
@@ -428,37 +443,20 @@ PLAY = GIOCA
 
 /* ──────────────────────────── 5 · Animation ───────────────────────────── */
 function AnimationRecipe() {
-  const [mode, setMode] = React.useState<'transition' | 'keyframes'>('transition');
-  const [on, setOn] = React.useState(false);
   return (
     <div>
-      <Playground title="State change vs self-running motion"
-        code={mode === 'transition'
-          ? `button { transition: transform .15s ease-out; }\nbutton:focus { transform: translateX(16px); }`
-          : `.health.low { animation: warn .5s infinite alternate; }\n@keyframes warn { to { background: rgba(120,0,0,.7); } }`}
-        controls={<>
-          <Segmented label="mechanism" value={mode} onChange={setMode} options={['transition', 'keyframes'] as const} />
-          {mode === 'transition' && <ToggleField label="run state" checked={on} onChange={setOn} />}
-        </>}
-      >
-        <div className="flex h-24 items-center justify-center border border-dashed border-[#444]">
-          <div className={cn('flex h-14 w-40 items-center justify-center font-mono text-[12px] font-bold text-white', mode === 'keyframes' && 'guide-warn')}
-            style={{ background: '#0078D7', transform: mode === 'transition' && on ? 'translateX(20px) scale(1.08)' : undefined, transition: mode === 'transition' ? 'transform .15s ease-out' : undefined }}>
-            {mode === 'transition' ? 'hover / focus me' : 'low health'}
-          </div>
-        </div>
-        <style>{`@keyframes guideWarn { to { background: rgba(120,0,0,.7); } } .guide-warn { animation: guideWarn .5s infinite alternate; }`}</style>
-      </Playground>
       <DataTable head={['Pattern', 'Write']} rows={[
-        ['change of state', 'transition on the element, new value at :focus/class'],
-        ['runs by itself', '@keyframes + infinite/alternate as needed'],
-        ['plays once on appear', 'animation on the showing class/[open]; remove + re-add next frame to replay'],
-        ['one after another', 'same animation, animation-delay per :nth-child()'],
-        ['stepped', 'steps(4) timing function'],
+        ['A change of state', 'transition on the element, the new value in :focus or a class'],
+        ['Runs by itself', '@keyframes with infinite, and alternate for back and forth'],
+        ['Plays once', 'An animation on the class or on [open] that shows the element'],
+        ['One after another', 'The same animation, another animation-delay per :nth-child()'],
       ]} />
-      <Callout tone="blue" title="Cheap vs expensive">
-        <p>Animati­ng transform, opacity, colours, background-position is cheap. Anything changing size re-runs layout every frame; resizing a gradient box re-bakes it.</p>
-      </Callout>
+      <CodeBlock language="css" code={`button { transition: transform .15s ease-out; }
+button:focus { transform: translateX(16px); }
+
+.health.low { animation: warn .5s infinite alternate; }
+@keyframes warn { to { background: rgba(120, 0, 0, .7); } }`} />
+      <P><DocLink to="animation">Animation</DocLink> has a playground for every property and shows what each one costs.</P>
     </div>
   );
 }
@@ -502,9 +500,26 @@ function InputRecipe() {
         ['data-cancel="id"', 'Escape/B clicks that button'],
         ['commandfor/command', 'open/close dialogs with no code'],
         ['<form>…', 'Enter in a field clicks its button'],
-        ['disabled / hidden / tabindex="-1"', 'no clicks+focus / gone / click-or-C# only'],
+        ['disabled', 'no clicks, no focus, no drag'],
+        ['hidden', 'not there at all'],
+        ['tabindex="0" / "-1"', 'can have the focus / only by a click, from C# or as a place in a drag'],
       ]} />
-      <P>Events: <InlineCode>click · input · change · focus/blur (no bubble) · cancel · close · scroll · pointer*</InlineCode>. Guard game keys while <InlineCode>page.EditedField != null</InlineCode>.</P>
+      <P>Ignore your own game keys while <InlineCode>page.EditedField</InlineCode> is not null: the player is typing. Events and focus rules are on <DocLink to="input-focus">Input &amp; focus</DocLink>.</P>
+    </div>
+  );
+}
+
+/* ─────────────────────────── Drag and drop ────────────────────────────── */
+function DragRecipe() {
+  return (
+    <div>
+      <InputDragDemo />
+      <CodeBlock language="csharp" code={`slot.AddEventListener("dragover", e => { if (Fits(slot, e.Dragged)) e.PreventDefault(); });   // accept
+slot.AddEventListener("drop", e => slot.AppendChild(e.Dragged));                              // move it`} />
+      <CodeBlock language="css" code={`.item:dragging   { opacity: .3; }                    /* what stays behind */
+.slot:drag-over  { border-color: #3fd0c9; }          /* what would take it now */
+.item:drag-image { box-shadow: 0 12px 24px #000; }   /* what follows the pointer */`} />
+      <P>Write <InlineCode>draggable="true"</InlineCode> on the items. In HtmlUi, G or gamepad X picks up and Enter or gamepad A puts down, with the same events as the mouse. The three states exist only in HtmlUi, so give each its own rule. The full rules are on <DocLink to="input-focus">Input &amp; focus</DocLink>.</P>
     </div>
   );
 }
@@ -521,7 +536,10 @@ view.Loaded += loaded => { };     // after EVERY load/reload`,
     Page: `UiPage page = view.Current;       // null before first load
 Element e = page.Get("id");       // throws, suggests nearest id
 page.Document.GetElementById("id");   // null instead
-Element row = page.AddFromTemplate("row", list);`,
+Element row = page.AddFromTemplate("row", parent);   // one row
+var list = page.AddList("row", parent, (Item i) => i.Id, FillRow);
+list.Update(items);               // rows follow the data
+list.ScrollTo(key);  list.Focus(key);`,
     Element: `e.TextContent = "text";
 e.ClassList.Set("ready", condition);
 e.SetAttribute("value", "0.7");  e.RemoveAttribute("disabled");
@@ -533,50 +551,32 @@ page.HoverChanged  += el => { };  // mouse over control / null
 page.Activated     += el => { };  // any click
 page.Focus(e);  page.ReducedMotion = true;
 page.Cursor;      // "pointer" etc. — the game shows it
-page.IsDragging;  // slider/scroll pulling`,
+page.IsDragging;      // a slider, scrollbar or draggable follows the mouse
+page.DraggedElement;  // the draggable on its way, or null`,
   } as const;
   const [tab, setTab] = React.useState<keyof typeof tabs>('View');
   return (
     <div>
       <Segmented label="surface" value={tab} onChange={setTab} options={Object.keys(tabs) as (keyof typeof tabs)[]} />
       <CodeBlock code={tabs[tab]} language="csharp" />
-      <P>Several views may be visible at once. The view with the higher <InlineCode>SortingOrder</InlineCode> draws in front. Every visible view receives input, so disable input on the views behind the front one. On Android and the web, StreamingAssets are not files. Supply your own <InlineCode>IResourceLoader</InlineCode> with the pages already in memory, and set it through <InlineCode>HtmlUiServices</InlineCode>.</P>
+      <P>Several views may be visible at once. The view with the higher <InlineCode>SortingOrder</InlineCode> draws in front. Every visible view receives input, so disable input on the views behind the front one. On Android and the web, StreamingAssets are not files. Download the pages, put them into a <InlineCode>MemoryResourceLoader</InlineCode> and set it in <InlineCode>view.Services</InlineCode>. All members are in the <DocLink to="api-reference">C# API reference</DocLink>.</P>
     </div>
   );
 }
 
 /* ─────────────────────────── 8 · Supported CSS ────────────────────────── */
 function CssVisual() {
-  const swaps: [string, string][] = [
-    ['display: grid', 'flex-wrap + gap'],
-    ['float / sticky', 'flex; fixed box outside the scroller'],
-    ['backdrop-filter', 'rgba() background / prepared picture'],
-    ['<video> tag', 'runtime: texture from the player'],
-    ['<table>', 'flex rows'],
-    ['::placeholder', ':placeholder-shown'],
-    ['3D transforms', 'scale() / skew()'],
-    ['film-grain filter', 'baked picture'],
-  ];
   return (
     <div>
       <div className="my-4 space-y-3">
         <div><p className="mb-1 text-[10px] font-bold uppercase tracking-[0.5px] text-metro-text-secondary">Tags that exist</p>
-          <div className="flex flex-wrap gap-1">{['div', 'span', 'p', 'h1–h6', 'a', 'button', 'img', 'input', 'label', 'progress', 'ul/ol/li', 'section…nav', 'dialog', 'template'].map((t) => <code key={t} className="bg-metro-card px-2 py-1 font-mono text-[11.5px] text-metro-text">&lt;{t}&gt;</code>)}</div></div>
+          <div className="flex flex-wrap gap-1">{['div', 'span', 'p', 'h1–h6', 'a', 'button', 'img', 'input', 'select', 'option', 'label', 'progress', 'form', 'ul', 'ol', 'li', 'header', 'main', 'section', 'nav', 'footer', 'article', 'aside', 'strong', 'b', 'em', 'i', 'u', 's', 'small', 'br', 'hr', 'dialog', 'template'].map((t) => <code key={t} className="bg-metro-card px-2 py-1 font-mono text-[11.5px] text-metro-text">&lt;{t}&gt;</code>)}</div></div>
         <div><p className="mb-1 text-[10px] font-bold uppercase tracking-[0.5px] text-metro-text-secondary">Selectors</p>
-          <div className="flex flex-wrap gap-1">{[':hover', ':focus', ':focus-visible', ':focus-within', ':checked', ':disabled', ':placeholder-shown', ':has()', ':not()', ':is()', ':nth-child()', '::before', '::after'].map((t) => <code key={t} className="bg-metro-card px-2 py-1 font-mono text-[11.5px] text-metro-text">{t}</code>)}</div></div>
+          <div className="flex flex-wrap gap-1">{[':hover', ':focus', ':focus-visible', ':focus-within', ':checked', ':disabled', ':open', ':dragging', ':drag-over', ':drag-image', ':placeholder-shown', ':has()', ':not()', ':is()', ':nth-child()', '::before', '::after', '::picker(select)', '::picker-icon'].map((t) => <code key={t} className="bg-metro-card px-2 py-1 font-mono text-[11.5px] text-metro-text">{t}</code>)}</div></div>
         <div><p className="mb-1 text-[10px] font-bold uppercase tracking-[0.5px] text-metro-text-secondary">Units</p>
-          <div className="flex flex-wrap gap-1">{['px', '%', 'em', 'rem', 'vw', 'vh', 'vmin', 'vmax', 'calc()', 'var()'].map((t) => <code key={t} className="bg-metro-card px-2 py-1 font-mono text-[11.5px] text-metro-text">{t}</code>)}</div></div>
+          <div className="flex flex-wrap gap-1">{['px', '%', 'em', 'rem', 'vw', 'vh', 'vmin', 'vmax', 'fr', 'calc()', 'var()'].map((t) => <code key={t} className="bg-metro-card px-2 py-1 font-mono text-[11.5px] text-metro-text">{t}</code>)}</div></div>
       </div>
-      <div className="grid gap-px border border-metro-border bg-metro-border sm:grid-cols-2">
-        {swaps.map(([no, instead]) => (
-          <div key={no} className="flex items-center gap-3 bg-metro-card px-3 py-2.5">
-            <span className="font-mono text-[12px] text-[#FF6B6B] line-through decoration-[#FF6B6B]">{no}</span>
-            <ArrowRight size={14} strokeWidth={1.5} className="shrink-0 text-metro-text-disabled" />
-            <span className="font-mono text-[12px] text-[#46D369]">{instead}</span>
-          </div>
-        ))}
-      </div>
-      <P className="mt-3">Browser differences: <InlineCode>opacity</InlineCode> is per-child (no group picture), no ligatures, reversed transitions take full time, only the innermost nested <InlineCode>overflow:hidden</InlineCode> rounds corners. Full searchable list: <DocLink to="css-reference">CSS reference</DocLink>.</P>
+      <P className="mt-3">The <DocLink to="css-reference">CSS reference</DocLink> has every property and selector, what is missing and what to use instead.</P>
     </div>
   );
 }
@@ -586,6 +586,7 @@ const MINI_CODES: [string, string][] = [
   ['HTML005', 'same id twice → class for many'], ['HTML010', 'listener never rests → change only on diff'],
   ['CSS010', 'unknown property → take the suggestion'], ['CSS012', 'var() undefined → define on :root'],
   ['CSS014', 'partially applied → read which part is missing'], ['LOAD003', 'remote stylesheet → ship it next to the page'],
+  ['LIST001', 'two items with the same key → use an id'], ['LIST003', 'virtual list does not scroll → height and overflow-y: auto'],
   ['TEXT002', 'damaged font → replace the .ttf'],
 ];
 function DiagRecipe() {
@@ -594,18 +595,18 @@ function DiagRecipe() {
   return (
     <div>
       <div className="relative my-3 max-w-sm">
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter codes. Try CSS." />
+        <Input aria-label="Filter codes" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter codes. Try CSS." />
         <Search size={16} strokeWidth={1.5} className="pointer-events-none absolute bottom-2.5 right-3 text-metro-text-disabled" />
       </div>
       <pre className="border border-metro-border bg-metro-surface p-4 font-mono text-[12px] leading-relaxed text-metro-text-body">
-        {`pause.html(12,4): warning CSS010: property "colr" is not supported. Did you mean "color"?`}
+        {`pause.html(12,4): error CSS010: unknown property 'colr' Hint: did you mean 'color'?`}
       </pre>
       <div className="mt-3 grid gap-px border border-metro-border bg-metro-border sm:grid-cols-2">
         {rows.map(([c, m]) => (
-          <div key={c} className="flex gap-3 bg-metro-card px-3 py-2"><Badge variant={c.startsWith('HTML') ? 'orange' : c.startsWith('CSS') ? 'blue' : c.startsWith('LOAD') ? 'yellow' : 'red'}>{c}</Badge><span className="text-[12.5px] text-metro-text-body">{m}</span></div>
+          <div key={c} className="flex gap-3 bg-metro-card px-3 py-2"><Badge variant={c.startsWith('HTML') ? 'orange' : c.startsWith('CSS') ? 'blue' : c.startsWith('LOAD') ? 'yellow' : c.startsWith('LIST') ? 'teal' : 'red'}>{c}</Badge><span className="text-[12.5px] text-metro-text-body">{m}</span></div>
         ))}
       </div>
-      <P>All 26 codes with fixes: <DocLink to="diagnostics">Diagnostics &amp; CLI</DocLink>.</P>
+      <P>All codes with their fixes: <DocLink to="diagnostics">Diagnostics &amp; CLI</DocLink>.</P>
     </div>
   );
 }
@@ -613,15 +614,15 @@ function DiagRecipe() {
 /* ───────────────────────── 10 · Looks wrong ───────────────────────────── */
 const SYMPTOMS = [
   { id: 'height', label: '% height dead', broken: 'height: 100% — parent has no height', fixed: 'body { height: 100vh }', render: (fixed: boolean) => (
-    <div className={cn('mx-auto w-40 border border-dashed border-[#444]', fixed ? 'h-36 flex flex-col' : 'h-10')}>
+    <div className={cn('mx-auto w-40 border border-dashed border-metro-input-border', fixed ? 'h-36 flex flex-col' : 'h-10')}>
       <div className={cn('bg-[#0078D7]', fixed ? 'flex-1' : 'h-36')} />
     </div>) },
   { id: 'wide', label: 'a bit too wide', broken: 'width + padding + border stack up', fixed: '* { box-sizing: border-box }', render: (fixed: boolean) => (
-    <div className="mx-auto w-52 border-4 border-[#FFB900] bg-[#333] p-3" style={{ width: fixed ? 208 : 264 }}>
+    <div className="mx-auto w-52 border-4 border-[#FFB900] bg-metro-card-hover p-3" style={{ width: fixed ? 208 : 264 }}>
       <div className="bg-[#107C10] py-2 text-center font-mono text-[11px] text-white">{fixed ? '208 incl. padding' : '208 + padding + border'}</div>
     </div>) },
   { id: 'position', label: 'wrong place', broken: 'absolute anchors to the wrong ancestor', fixed: 'position: relative on the intended parent', render: (fixed: boolean) => (
-    <div className="relative mx-auto h-28 w-56 border border-dashed border-[#444]">
+    <div className="relative mx-auto h-28 w-56 border border-dashed border-metro-input-border">
       <div className={cn('absolute bg-[#D83B01] px-3 py-2 font-mono text-[11px] font-bold text-white', fixed ? 'bottom-2 right-2' : 'left-2 top-2')}>corner</div>
       <span className="absolute bottom-1 left-2 font-mono text-[10px] text-metro-text-disabled">{fixed ? 'parent is the containing block' : 'viewport is the containing block'}</span>
     </div>) },
@@ -631,28 +632,25 @@ const SYMPTOMS = [
 
 function LooksWrong() {
   const [sel, setSel] = React.useState<(typeof SYMPTOMS)[number]['id']>('height');
-  const [fixed, setFixed] = React.useState(false);
   const s = SYMPTOMS.find((x) => x.id === sel)!;
   return (
     <div>
       <div className="my-3 flex flex-wrap gap-1">
         {SYMPTOMS.map((x) => (
-          <button key={x.id} type="button" onClick={() => { setSel(x.id); setFixed(false); }} aria-pressed={sel === x.id}
-            className={cn('px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-colors duration-150', sel === x.id ? 'bg-[#E81123] text-white' : 'bg-[#333333] text-metro-text-secondary hover:text-white')}>{x.label}</button>
+          <button key={x.id} type="button" onClick={() => setSel(x.id)} aria-pressed={sel === x.id}
+            className={cn('px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-colors duration-150', sel === x.id ? 'bg-[#E81123] text-white' : 'bg-metro-card-hover text-metro-text-secondary hover:text-metro-text')}>{x.label}</button>
         ))}
       </div>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <div className="border border-metro-border bg-metro-card p-4">
-          <p className="mb-3 font-mono text-[11px] text-[#FF6B6B]">BROKEN — {s.broken}</p>
+          <p className="mb-3 font-mono text-[11px] text-metro-error-text">Broken: {s.broken}</p>
           {s.render(false)}
         </div>
-        <div className={cn('border p-4 transition-colors duration-150', fixed ? 'border-[#107C10] bg-metro-card' : 'border-dashed border-[#444] bg-metro-card')}>
-          <p className="mb-3 font-mono text-[11px] text-[#46D369]">FIXED — {s.fixed}</p>
+        <div className="border border-[#107C10] bg-metro-card p-4">
+          <p className="mb-3 font-mono text-[11px] text-metro-success-text">Fixed: {s.fixed}</p>
           {s.render(true)}
-          <div className="mt-3"><ToggleField label="apply fix" checked={fixed} onChange={setFixed} /></div>
         </div>
       </div>
-      {fixed && <pre className="mt-3 border border-[#107C10] bg-metro-surface p-3 font-mono text-[12px] text-[#46D369]">✓ {s.fixed}</pre>}
     </div>
   );
 }
@@ -680,14 +678,14 @@ function Preflight() {
               <span className={cn('text-[13px]', done[i] ? 'text-metro-text-secondary line-through' : 'text-metro-text')}>{c}</span>
             </label>
           ))}
-          <div className="mt-3 h-3 w-full bg-[#333333]"><div className="h-full bg-[#107C10] transition-all duration-300" style={{ width: `${pct}%` }} /></div>
+          <div className="mt-3 h-3 w-full bg-metro-border"><div className="h-full bg-[#107C10] transition-all duration-300" style={{ width: `${pct}%` }} /></div>
           <p className="mt-1 font-mono text-[11px] text-metro-text-secondary">{pct}% complete. Stop and fix the first unchecked item.</p>
         </div>
         <div className="space-y-3">
           {widths.map(([label, w]) => (
             <div key={label}>
               <p className="mb-1 font-mono text-[11px] text-metro-text-secondary">{label}</p>
-              <div className="border border-[#444] p-1.5" style={{ width: `${Math.min(100, (w / 2560) * 100)}%` }}>
+              <div className="border border-metro-input-border p-1.5" style={{ width: `${Math.min(100, (w / 2560) * 100)}%` }}>
                 <div className="flex h-10 items-center gap-1 bg-[#222]">
                   <span className="bg-[#0078D7] px-2 py-1 text-[9px] font-bold text-white">PLAY</span>
                   <span className="bg-[#333] px-2 py-1 text-[9px] font-bold text-white">SETTINGS</span>
@@ -706,8 +704,8 @@ function Preflight() {
 function CliRecipe() {
   const [cmd, setCmd] = React.useState<'check' | 'render' | 'texts'>('render');
   const out = {
-    check: `$ htmlui.ps1 check pause.html --strict\n(no output — page is correct)`,
-    render: `$ htmlui.ps1 render menu.html -o out.png --input "right submit"\nwrote out.png (1920×1080)`,
+    check: `$ htmlui.ps1 check pause.html --strict\n(no output: the page is fine)`,
+    render: `$ htmlui.ps1 render menu.html -o out.png --input "down submit"\nout.png 1920x1080, 90 ms`,
     texts: `$ htmlui.ps1 texts StreamingAssets/ui -o it.txt --code Assets/Scripts\ncollected 42 texts → it.txt (existing translations kept)`,
   }[cmd];
   return (
@@ -715,16 +713,16 @@ function CliRecipe() {
       <div className="flex flex-wrap gap-1">
         {(['check', 'render', 'texts'] as const).map((c) => (
           <button key={c} type="button" onClick={() => setCmd(c)} aria-pressed={cmd === c}
-            className={cn('px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition-colors duration-150', cmd === c ? 'bg-[#0078D7] text-white' : 'bg-[#333333] text-metro-text-secondary hover:text-white')}>{c}</button>
+            className={cn('px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition-colors duration-150', cmd === c ? 'bg-[#0078D7] text-white' : 'bg-metro-card-hover text-metro-text-secondary hover:text-metro-text')}>{c}</button>
         ))}
       </div>
       <div className="mt-3 grid items-start gap-4 sm:grid-cols-2">
         <pre className="overflow-x-auto border border-metro-border bg-metro-surface p-4 font-mono text-[12px] leading-relaxed text-metro-text-body">{out}</pre>
         {cmd === 'render'
           ? <img src="images/menu.png" alt="menu.html rendered by the CLI" className="w-full border border-metro-border" />
-          : <div className="flex h-40 items-center justify-center border border-dashed border-[#444] bg-metro-card font-mono text-[11px] text-metro-text-secondary">{cmd === 'check' ? '✓ nothing to show — that is success' : 'it.txt — one text per line, ready to translate'}</div>}
+          : <div className="flex h-40 items-center justify-center border border-dashed border-metro-input-border bg-metro-card font-mono text-[11px] text-metro-text-secondary">{cmd === 'check' ? '✓ nothing to show — that is success' : 'it.txt — one text per line, ready to translate'}</div>}
       </div>
-      <P>Preview hidden states without C#: <InlineCode>--show id</InlineCode> unhides, <InlineCode>--class body:low</InlineCode> adds a class, <InlineCode>--open id</InlineCode> opens a dialog, <InlineCode>--check id</InlineCode> checks a box; <InlineCode>--time</InlineCode> for animations, <InlineCode>--language</InlineCode> for fit.</P>
+      <P>Preview hidden states without C#: <InlineCode>--show id</InlineCode> unhides, <InlineCode>--class body:low</InlineCode> adds a class, <InlineCode>--open id</InlineCode> opens a dialog, <InlineCode>--check id</InlineCode> checks a box. <InlineCode>--time</InlineCode> shows an animation at a moment, <InlineCode>--language</InlineCode> a translation, and <InlineCode>--input</InlineCode> plays steps such as <InlineCode>right submit</InlineCode>, <InlineCode>grab</InlineCode> or <InlineCode>drag:100,100,400,100</InlineCode>. <DocLink to="diagnostics">Diagnostics &amp; CLI</DocLink> lists all options.</P>
     </div>
   );
 }
@@ -733,142 +731,115 @@ function CliRecipe() {
 const TOC = tocFromMarkdown(guideRaw);
 
 export default function GuidedGuide() {
-  const toc = TOC;
   const [showRaw, setShowRaw] = React.useState(false);
   return (
     <div>
       <PageHeader
-        eyebrow="Visual guide · guide.md §1–12 as a walkthrough"
-        title="The complete guide, visually"
-        lead="This page rebuilds guide.md as a walkthrough. Each chapter below demonstrates one mechanism, lets you change its controls, and shows the exact code beside the result. The verbatim guide.md text is in the appendix at the bottom of this page."
+        eyebrow="Visual guide"
+        title="The guide, visually"
+        lead="Twenty short chapters, from the first page to the last check. Each one shows a mechanism live, with the code that matters. The complete guide.md, with whole pages to copy, is at the bottom."
         accent="#6B2C91"
       />
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Badge variant="purple">17 visual steps</Badge><Badge variant="blue">live demos</Badge><Badge variant="green">before / after</Badge><Badge variant="orange">verbatim source below</Badge>
-        <span className="font-mono text-[11px] text-metro-text-secondary">parts: loop · screen · rules · recipes · motion · input · C# · CSS · fixes · preflight · CLI</span>
-      </div>
 
-      <Chapter n="01" title="Follow the work loop" accent="#0078D7" goal="Write, check, look, wire, play. Follow the stages in this order, and click a stage to see its command. A page is done when check prints nothing and the render shows the screen you intended.">
+      <Chapter n="01" title="Follow the work loop" accent="#0078D7" goal="Write, check, look, wire, play. Click a step to see its command.">
         <WorkLoop />
       </Chapter>
 
-      <Chapter n="02" title="Build a complete screen" accent="#0078D7" goal="Build the pause menu from page to wiring, then drive it. Compare Visible (hidden but still loaded) with enabled (unloaded).">
+      <Chapter n="02" title="Build a complete screen" accent="#0078D7" goal="A pause menu from the HTML to the C#, and the difference between hiding a page and unloading it.">
         <CompleteScreen />
       </Chapter>
 
-      <Chapter n="03" title="Apply the rules" accent="#6B2C91" goal="Follow ten habits to keep a page working in a browser, in the CLI renderer and in Unity. Turn on the toggle to see the violation each habit prevents.">
-        <RulesGrid />
+      <Chapter n="03" title="Apply the rules" accent="#6B2C91" goal="These habits keep a page working on every screen and with every input device.">
+        <DataTable head={['Do', 'Do not']} rows={RULES} />
       </Chapter>
 
-      <Chapter n="04" title="Copy the HUD recipe" accent="#107C10" goal="Pin HUD cards to the corners with absolute positioning. Update values by id from C#. Drag health below 25 and watch C# add the .low class.">
+      <Chapter n="04" title="Build a HUD" accent="#107C10" goal="Pin cards to the corners and update them by id. Drag the health below 25 and watch C# add the .low class.">
         <HudRecipe />
       </Chapter>
 
-      <Chapter n="05" title="Copy the dialog recipe (no C# required)" accent="#E81123" goal="Open and close this dialog with commandfor and command. No C# is required. Escape clicks the data-cancel button, and autofocus moves focus inside when the dialog opens.">
+      <Chapter n="05" title="Build an inventory grid" accent="#107C10" goal="Columns of the same width, as many as fit, and one item that covers two by two cells.">
+        <InventoryRecipe />
+      </Chapter>
+
+      <Chapter n="06" title="Open a dialog without C#" accent="#E81123" goal="Two attributes open and close it. Escape clicks the button that data-cancel names.">
         <DialogRecipe />
       </Chapter>
 
-      <Chapter n="06" title="Copy the tabs recipe (no C# required)" accent="#FFB900" goal="Put one radio input inside each tab label. The input covers the label and stays invisible. The :has(:checked) selector shows the selected panel. Click the tabs to see the radios change state.">
+      <Chapter n="07" title="Switch tabs without C#" accent="#D83B01" goal="One radio button inside each label. The selector :has(:checked) finds the chosen tab.">
         <TabsRecipe />
       </Chapter>
 
-      <Chapter n="07" title="Copy the settings controls recipe" accent="#6B2C91" goal="Paint a slider fill with ::before and its thumb with ::after. The engine sets var(--value) from 0 to 1. Use input for live preview and change for the commit.">
+      <Chapter n="08" title="Build settings controls" accent="#6B2C91" goal="::before is the filled part of a slider and ::after the thumb. input is for a preview, change for saving.">
         <ControlsRecipe />
       </Chapter>
 
-      <Chapter n="08" title="Copy the list recipe" accent="#00A5A5" goal="Fill a list from C# with an empty container and one template row. Call AddFromTemplate for each item. Write player text with TextContent only.">
+      <Chapter n="09" title="Offer a choice in a dropdown" accent="#6B2C91" goal="A select with one option per value, for mouse, keyboard and gamepad.">
+        <SelectRecipe />
+      </Chapter>
+
+      <Chapter n="10" title="Fill a list from C#" accent="#00A5A5" goal="One template and one key per item. Rows keep their focus and their text when the data changes.">
         <ListRecipe />
       </Chapter>
 
-      <Chapter n="09" title="Copy the media, font and translation recipes" accent="#6B2C91" goal="Load a picture from a file, a runtime texture or a video player. Load a font with @font-face. Translate a page from one text file. Switch each demo source to see the wiring change.">
-        <SectionHeader accent="#6B2C91" icon={<Film size={16} strokeWidth={1.5} />}>Pictures & runtime video</SectionHeader>
+      <Chapter n="11" title="Add pictures, frames, fonts and languages" accent="#6B2C91" goal="What a page can load, and how to show it in another language.">
+        <SectionHeader accent="#6B2C91" icon={<Film size={16} strokeWidth={1.5} />}>Pictures and video</SectionHeader>
         <MediaRecipe />
-        <SectionHeader accent="#107C10" icon={<Type size={16} strokeWidth={1.5} />}>Use a font</SectionHeader>
+        <SectionHeader accent="#D83B01" icon={<Frame size={16} strokeWidth={1.5} />}>A frame around a panel</SectionHeader>
+        <FrameRecipe />
+        <SectionHeader accent="#107C10" icon={<Type size={16} strokeWidth={1.5} />}>Fonts</SectionHeader>
         <FontRecipe />
-        <SectionHeader accent="#0078D7" icon={<Languages size={16} strokeWidth={1.5} />}>Translate the page</SectionHeader>
+        <SectionHeader accent="#0078D7" icon={<Languages size={16} strokeWidth={1.5} />}>Languages</SectionHeader>
         <I18nRecipe />
       </Chapter>
 
-      <Chapter n="10" title="Animate elements" accent="#FFB900" goal="Use a transition for a state change. Use keyframes for motion that runs on its own. Put an appear-once animation on the class that shows the element. Delay each child with nth-child for a staggered row. Use steps() for stepped movement.">
+      <Chapter n="12" title="Animate elements" accent="#D83B01" goal="A transition for a change of state, keyframes for motion that runs by itself.">
         <AnimationRecipe />
       </Chapter>
 
-      <Chapter n="11" title="Input and focus" accent="#107C10" goal="Mouse, keyboard and gamepad share one focus model. Drive the grid below with the arrow keys. Focus moves to the nearest control and does not wrap. Enter activates. Escape cancels.">
+      <Chapter n="13" title="Handle input and focus" accent="#107C10" goal="Mouse, keyboard and gamepad share one focus. Move it with the arrow keys; Enter activates.">
         <InputRecipe />
       </Chapter>
 
-      <Chapter n="12" title="The C# reference, by surface" accent="#6B2C91" goal="Use HtmlUiView to set up the page. Use UiPage and Element to reach controls. Use events to respond to input. Switch tabs to compare the three groups.">
+      <Chapter n="14" title="Drag and drop" accent="#107C10" goal="Items and slots, for the mouse and for the gamepad. The equipment slots take only one kind.">
+        <DragRecipe />
+      </Chapter>
+
+      <Chapter n="15" title="Look up the C# members" accent="#6B2C91" goal="The view, the page, its elements and the events.">
         <ApiRecipe />
       </Chapter>
 
-      <Chapter n="13" title="What HTML and CSS you can use" accent="#0078D7" goal="See which tags, selectors and units HtmlUi supports. For each missing feature, the table names the supported substitute.">
+      <Chapter n="16" title="Check which HTML and CSS you can use" accent="#0078D7" goal="The supported tags, the most common selectors, and all units.">
         <CssVisual />
       </Chapter>
 
-      <Chapter n="14" title="Fix messages by code" accent="#E81123" goal="Every diagnostic carries a code, a file location and a hint. Filter the codes below to find the fix for your message. The Diagnostics page lists all 26 codes.">
+      <Chapter n="17" title="Fix messages by code" accent="#E81123" goal="Every message has a code, a place in the file and a hint.">
         <DiagRecipe />
       </Chapter>
 
-      <Chapter n="15" title="Fix a screen that looks wrong" accent="#D83B01" goal="Broken on the left, fixed on the right. Choose a symptom, then turn on the fix and compare the two renders.">
+      <Chapter n="18" title="Fix a screen that looks wrong" accent="#D83B01" goal="Choose what you see. The broken version is on the left, the fixed one on the right.">
         <LooksWrong />
       </Chapter>
 
-      <Chapter n="16" title="Check before you finish" accent="#107C10" goal="Tick each pre-flight check in order. Stop at the first failure and fix it before you continue. Verify screen sizes and longest texts last.">
+      <Chapter n="19" title="Check the page before you finish" accent="#107C10" goal="Go through the list in order, and fix the first problem before you go on.">
         <Preflight />
       </Chapter>
 
-      <Chapter n="17" title="Use the command-line tool" accent="#6B2C91" goal="Use check, render and texts from the command line. Preview hidden states that C# would create at runtime. The render below is the real CLI drawing the menu example.">
+      <Chapter n="20" title="Use the command-line tool" accent="#6B2C91" goal="Check, draw and translate pages without Unity. The picture was drawn by the tool.">
         <CliRecipe />
       </Chapter>
-
-      <WrongRight
-        pairs={[
-          {
-            title: 'Work loop order',
-            wrong: <>Wiring C# first and checking last — every message then arrives after the behaviour is built around the wrong markup.</>,
-            right: <>Write → check (silent) → render → wire → Play. Hot reload means the page file stays the source of truth; handlers live in <InlineCode>Loaded</InlineCode>.</>,
-          },
-          {
-            title: 'Hide vs unload',
-            wrong: <><InlineCode>view.enabled = false</InlineCode> to close a menu — unloads the page; re-enabling reloads and re-raises <InlineCode>Loaded</InlineCode>.</>,
-            right: <><InlineCode>view.Visible = false</InlineCode> — off screen, still loaded. <InlineCode>InputEnabled = false</InlineCode> for visible-but-inert.</>,
-          },
-          {
-            title: 'Player text sink',
-            wrong: <><InlineCode>InnerHtml = playerName</InlineCode> — parses markup; player text can inject structure into your page.</>,
-            right: <><InlineCode>TextContent</InlineCode> only. (<InlineCode>InnerHtml = ""</InlineCode> to clear a list is the one safe use.)</>,
-          },
-          {
-            title: 'Preview vs commit',
-            wrong: <>Saving on <InlineCode>input</InlineCode> — settings apply while the slider still moves.</>,
-            right: <><InlineCode>input</InlineCode> previews; <InlineCode>change</InlineCode> commits on release/blur/Enter. Saves fire exactly once.</>,
-          },
-        ]}
-      />
-
-      <Procedure
-        title="walk the guide once, in order"
-        steps={[
-          <>Chapters 01–03: write the pause page, check it silent, render it, wire it in <InlineCode>Loaded</InlineCode>. Drive it with arrows alone.</>,
-          <>Chapters 04–09: copy each recipe whole (HUD, dialog, tabs, settings, list, media/font/translation), then add only its C#.</>,
-          <>Chapters 10–13: animate paint-only properties, pad-proof every control, look each C# member up by surface, confirm the CSS you used exists in the reference.</>,
-          <>Chapters 14–17: decode any message by code, fix the symptom, run the CLI pre-flight at three sizes with the longest texts.</>,
-        ]}
-        verify="every chapter ends check-silent and pad-drivable. If a demo above disagrees with the verbatim guide.md in the appendix, guide.md wins — file an issue."
-      />
 
       <section className="mt-16 border border-metro-border bg-metro-card p-5">
         <div className="flex flex-wrap items-center gap-3">
           <BookOpenIcon />
           <div className="flex-1">
-            <h2 className="text-[13px] font-extrabold uppercase tracking-wider text-metro-text">Appendix: the complete guide.md text</h2>
-            <p className="text-[12px] text-metro-text-secondary">This appendix renders the source document exactly as written in the repository. The site syncs it at build time. If a demo above disagrees with this text, this text wins. File an issue when you find a disagreement.</p>
+            <h2 className="text-[13px] font-extrabold uppercase tracking-wider text-metro-text">Appendix: the complete guide.md</h2>
+            <p className="text-[12px] text-metro-text-secondary">The document from the repository, with every recipe as a whole page to copy.</p>
           </div>
-          <ToggleField label="show verbatim source" checked={showRaw} onChange={setShowRaw} />
+          <ToggleField label="show guide.md" checked={showRaw} onChange={setShowRaw} />
         </div>
         {showRaw && (
           <div className="mt-5">
-            <Toc headings={toc} />
+            <Toc headings={TOC} />
             <MarkdownDoc raw={guideRaw} />
           </div>
         )}

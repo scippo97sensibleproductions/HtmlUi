@@ -60,6 +60,9 @@ internal sealed class FramePipeline
     /// <summary>Device px per CSS px.</summary>
     public float Scale => paintContext.Scale;
 
+    /// <summary>Height of the layout viewport in CSS px.</summary>
+    public float ViewportHeight => layoutContext.ViewportHeight;
+
     public bool ReducedMotion
     {
         get => styles.Environment.ReducedMotion;

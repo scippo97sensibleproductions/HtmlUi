@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>grid: justify-content and align-content move the tracks</title>
+<meta name="viewport" content="width=1280,height=720">
+<link rel="stylesheet" href="../base.css">
+<style>
+.g{display:grid;width:300px;height:90px;grid-template-columns:50px 50px;grid-template-rows:20px 20px;gap:4px;margin-bottom:5px}
+#g1{place-content:center}#g2{place-content:space-between end}#g3{place-content:end space-around}#g4{place-content:space-evenly}#g5{grid-template-columns:auto 50px;grid-template-rows:auto 20px;place-content:stretch}#g6{grid-template-columns:200px 200px;justify-content:center}
+</style></head><body>
+<div id="g1" class="g"><div id="a1"></div><div id="b1"></div><div id="c1" style="grid-column:span 2"></div></div>
+<div id="g2" class="g"><div id="a2"></div><div id="b2"></div><div id="c2" style="grid-column:span 2"></div></div>
+<div id="g3" class="g"><div id="a3"></div><div id="b3"></div><div id="c3" style="grid-column:span 2"></div></div>
+<div id="g4" class="g"><div id="a4"></div><div id="b4"></div><div id="c4" style="grid-column:span 2"></div></div>
+<div id="g5" class="g"><div id="a5"></div><div id="b5"></div><div id="c5" style="grid-column:span 2"></div></div>
+<div id="g6" class="g"><div id="a6"></div><div id="b6"></div><div id="c6" style="grid-column:span 2"></div></div>
+</body></html>

@@ -17,6 +17,9 @@ internal static class TextPainter
     private const float MinGlyphPixel = 1f;
     private const float MaxGlyphPixel = 4096f;
 
+    /// <summary>Letters of a line count as one shape in a fading group. Moved together by more than this part of the font size they do overlap.</summary>
+    private const float OverlappingLetters = 0.05f;
+
     /// <summary>Paints every fragment of a box.</summary>
     public static void Paint(QuadEmitter emit, in PaintStep step,
         PaintContext context)
@@ -49,6 +52,7 @@ internal static class TextPainter
         bool pureTranslation = world.IsPureTranslation;
         float baseX = BoxTransforms.Clean(frag.X);
         float baseline = BoxTransforms.Clean(frag.BaselineY);
+        if (emit.Groups.IsActive && style.LetterSpacing < fontSize * -OverlappingLetters) emit.Groups.AddOverlap();
         PaintTextShadows(emit, step, style, glyphs, world, context, pixelSize, pureTranslation, denom,
             baseX, baseline, opacity, fontSize);
         var color = BoxGeometry.WithOpacity(style.Color, opacity);
@@ -74,6 +78,11 @@ internal static class TextPainter
             if (sc.A <= 0f) continue;
             float dx = BoxTransforms.Clean(sh.OffsetX);
             float dy = BoxTransforms.Clean(sh.OffsetY);
+            if (context.Baked is { } baked && TextShadowPainter.IsBlurred(sh, denom))
+            {
+                TextShadowPainter.Paint(emit, step, baked, glyphs, sh, sc, baseX + dx, baseline + dy, fontSize, pixelSize);
+                continue;
+            }
             PaintGlyphs(emit, step, glyphs, world, context, pixelSize, pureTranslation,
                 baseX + dx, baseline + dy, sc, emit.Scale, denom, fontSize);
         }
@@ -84,12 +93,14 @@ internal static class TextPainter
         Color4 color, float scale, float denom, float fontSize)
     {
         if (context.Atlas is not { } atlas) return;
+        emit.BeginShape();
         foreach (var g in glyphs)
         {
             if (g.Face is null) continue;
             PaintGlyph(emit, step, g, world, atlas, pixelSize, pureTranslation, originX, originY,
                 color, scale, denom, fontSize);
         }
+        emit.EndShape();
     }
 
     private static void PaintGlyph(QuadEmitter emit, in PaintStep step, ShapedGlyph g, Affine2D world,

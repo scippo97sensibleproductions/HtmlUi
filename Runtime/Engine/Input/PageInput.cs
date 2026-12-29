@@ -18,9 +18,13 @@ internal sealed class PageInput
     private readonly PointerController pointer;
     private readonly ScrollController scroll;
     private readonly ScrollbarDrag scrollbar;
+    private readonly DragInput drag;
 
     /// <summary>Form-control behaviour (text fields, sliders, checkables).</summary>
     private readonly FormInput forms = new();
+
+    /// <summary>The open list of a select, if there is one.</summary>
+    private readonly SelectInput selects;
 
     /// <summary>Spatial arrow navigation.</summary>
     private readonly FocusNavigator navigator;
@@ -37,12 +41,17 @@ internal sealed class PageInput
         focus = new FocusController(document);
         scroll = new ScrollController(document);
         navigator = new FocusNavigator(document, focus, paintOrder);
-        clicks = new ClickActions(document, focus, element => Focus(element, visible: false));
+        selects = new SelectInput(focus, (option, visible) => Focus(option, visible));
+        clicks = new ClickActions(document, focus, selects, element => Focus(element, visible: false));
         pointer = new PointerController((x, y) => HitTest(x, y)?.Element, clicks.Click);
         scrollbar = new ScrollbarDrag(scroll);
+        var dragged = new DragController();
+        var keys = new KeyDrag(document, dragged, focus, navigator, paintOrder, element => Focus(element, visible: true));
+        drag = new DragInput(dragged, keys, pointer, focus, paintOrder, (x, y) => HitTest(x, y)?.Element);
         focus.Changed += element =>
         {
             forms.FocusChanged(element);
+            selects.FocusChanged(element);
             FocusChanged?.Invoke(element);
         };
     }
@@ -70,21 +79,30 @@ internal sealed class PageInput
     public TextField? Field => forms.Field;
 
     /// <summary>What is under the pointer, or null.</summary>
-    public Element? Hovered => pointer.Hovered;
+    public Element? Hovered => drag.IsByPointer ? drag.Under : pointer.Hovered;
 
-    /// <summary>True while a slider, a scrollbar or a selection follows the pointer, wherever it goes.</summary>
-    public bool IsDragging => scrollbar.Box != null || forms.Dragged != null;
+    /// <summary>The draggable that is on its way, by pointer or by keys, or null.</summary>
+    public Element? DraggedElement => drag.Source;
+
+    /// <summary>True while a slider, a scrollbar, a selection or a draggable follows the pointer, wherever it goes.</summary>
+    public bool IsDragging => scrollbar.Box != null || forms.Dragged != null || drag.IsByPointer;
 
     /// <summary>Brings focus, drags and hover in line with a page that changed.</summary>
     public void Refresh()
     {
+        selects.Refresh();
         focus.Refresh();
         forms.Refresh(focus.Modal);
+        drag.Refresh();
         pointer.Refresh();
     }
 
     /// <summary>Brings only hover in line, for content that moved under a resting pointer.</summary>
-    public void RefreshHover() => pointer.Refresh();
+    public void RefreshHover()
+    {
+        drag.Refresh();
+        pointer.Refresh();
+    }
 
     /// <summary>While something is dragged, nothing else reacts to the pointer.</summary>
     public void PointerMove(float x, float y)
@@ -100,26 +118,37 @@ internal sealed class PageInput
             if (TryGetLocal(control.GetBox(), out float localX, out _)) forms.Drag(localX);
             return;
         }
+        if (drag.PointerMove(x, y))
+        {
+            ReportHover();
+            return;
+        }
         var before = pointer.Hovered;
         pointer.Move(x, y);
         ReportHover();
-        if (pointer.Hovered is { } hovered && hovered != before && IsFocusOnHover(focus.Modal ?? document.Body))
+        if (pointer.Hovered is not { } hovered || hovered == before || drag.Source != null) return;
+        if (selects.IsOpen) selects.Hover(hovered);
+        else if (IsFocusOnHover(focus.Modal ?? document.Body))
             FocusNearest(hovered, visible: true);
     }
 
     /// <summary>A press focuses the control under it, unless a listener prevents that; one next to all controls keeps the focus, for the gamepad.</summary>
     public void PointerDown(int button)
     {
-        if (button == 0 && TryDragScrollbar(pointer.Hovered?.GetBox())) return;
+        if (drag.PointerDown()) return;
+        selects.Press(pointer.Hovered, UnderPointer);
+        if (button == 0 && TryDragScrollbar(UnderPointer)) return;
         if (!pointer.Down(button) || button != 0 || pointer.Hovered is not { } hovered) return;
         FocusNearest(hovered, visible: false);
         if (hovered.Closest(FocusRules.IsFocusTarget) is { } control && TryGetLocal(control.GetBox(), out float x, out _)) forms.Press(control, x);
+        if (forms.Dragged == null && !selects.IsOpen) drag.Press(hovered, pointerX, pointerY);
     }
 
     /// <summary>Releases a button; the primary release ends any drag first.</summary>
     public void PointerUp(int button)
     {
         if (button == 0) EndDrag();
+        if (drag.PointerUp(button)) return;
         pointer.Up(button);
     }
 
@@ -127,12 +156,17 @@ internal sealed class PageInput
     public void PointerLeave()
     {
         EndDrag();
+        drag.PointerLeave();
         pointer.Leave();
         ReportHover();
     }
 
     /// <summary>Scrolls whatever is under the pointer.</summary>
-    public void Wheel(float dx, float dy) => scroll.Wheel(pointer.Hovered?.GetBox(), dx, dy);
+    public void Wheel(float dx, float dy) => scroll.Wheel(UnderPointer, dx, dy);
+
+    /// <summary>The box under the pointer, also during a drag. The empty parts of an open list belong to the select, whose own box is elsewhere.</summary>
+    private LayoutBox? UnderPointer
+        => Hovered is not { } hovered ? null : selects.IsOpenListOf(hovered) ? HitTest(pointerX, pointerY) : hovered.GetBox();
 
     /// <summary>The topmost box at a point that may receive input.</summary>
     public LayoutBox? HitTest(float x, float y)
@@ -151,20 +185,36 @@ internal sealed class PageInput
 
     /// <summary>Moves the focus in a direction. At the edge nothing happens.</summary>
     public bool Navigate(NavDirection direction)
-        => focus.Focused is { } slider && FormInput.Navigate(slider, direction) || Focus(navigator.Next(direction), visible: true);
+    {
+        if (drag.Navigate(direction) is { } moved) return moved;
+        if (selects.IsOpen) return selects.Navigate(direction);
+        return focus.Focused is { } slider && FormInput.Navigate(slider, direction) || Focus(navigator.Next(direction), visible: true);
+    }
 
     /// <summary>What the Tab key does: focuses the next or the previous control in the order of the page.</summary>
-    public bool MoveFocus(bool backwards) => Focus(TabOrder.Next(document, focus.Modal, focus.Focused, backwards), visible: true);
+    public bool MoveFocus(bool backwards)
+    {
+        if (drag.MoveOn(backwards) is { } moved) return moved;
+        selects.Close();
+        return Focus(TabOrder.Next(document, focus.Modal, focus.Focused, backwards), visible: true);
+    }
 
     /// <summary>Clicks the focused control; a text field in a form clicks the button of the form.</summary>
     public bool Submit()
     {
+        if (drag.Submit()) return true;
         forms.Field?.Commit();
         return clicks.Submit(isEditing: forms.Field != null);
     }
 
-    /// <summary>The back key; false when the page has no use for it.</summary>
-    public bool Cancel() => clicks.Cancel();
+    /// <summary>The back key; false when the page has no use for it. It ends only a drag or closes only an open list when there is one.</summary>
+    public bool Cancel() => drag.Cancel() || selects.Close() || clicks.Cancel();
+
+    /// <summary>The grab key: picks up the focused draggable, or puts down the one that is carried. Not from inside an open list.</summary>
+    public bool Grab() => forms.Field == null && !selects.IsOpen && drag.Grab();
+
+    /// <summary>Ends a drag without a drop; false without one.</summary>
+    public bool CancelDrag() => drag.Cancel();
 
     /// <summary>Walks up from the hovered box looking for a scrollbar to grab.</summary>
     private bool TryDragScrollbar(LayoutBox? under)

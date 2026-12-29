@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Code2, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Callout, CodeBlock, DataTable, InlineCode, PageHeader, P, Procedure, SectionHeader, WrongRight } from '@/components/docs';
+import { Callout, DataTable, DocLink, InlineCode, PageHeader, P, SectionHeader } from '@/components/docs';
 import { ToggleField } from '@/components/playground';
 import { MarkdownDoc, Toc, tocFromMarkdown } from '@/components/markdown';
 import cssRaw from '@/content/css-reference.md?raw';
@@ -65,14 +65,25 @@ const ALL = parseCssReference(cssRaw);
 const GROUPS = [...new Set(ALL.map((e) => e.group))];
 const TOC = tocFromMarkdown(cssRaw);
 
-const SELECTORS = ['active', 'checked', 'disabled', 'empty', 'enabled', 'first-child', 'first-of-type', 'focus', 'focus-visible', 'focus-within', 'has', 'hover', 'is', 'last-child', 'last-of-type', 'link', 'not', 'nth-child', 'nth-last-child', 'nth-last-of-type', 'nth-of-type', 'only-child', 'only-of-type', 'placeholder-shown', 'root', 'where'];
+/** Pseudo-classes come from the generated file too: the plain list under "## Selectors". */
+const SELECTORS = [...(cssRaw.split(/^## Selectors\s*$/m)[1] ?? '').matchAll(/^- `([a-z-]+)`/gm)].map((m) => m[1]);
 
+const NEEDS_ARGUMENT = new Set(['has', 'is', 'not', 'where', 'nth-child', 'nth-last-child', 'nth-of-type', 'nth-last-of-type']);
+
+const SPECIAL_SELECTORS: string[][] = [
+  ['select:open', 'A dropdown while its list is open; also an open <dialog>', 'recent versions'],
+  ['select::picker(select)', 'The open list of a dropdown. Its margin is the gap to the select', 'only with appearance: base-select'],
+  ['select::picker-icon', 'The arrow of a dropdown', 'only with appearance: base-select'],
+  ['option:checked, option:focus', 'The present choice; the highlighted option', 'yes; :focus only with appearance: base-select'],
+  [':dragging', 'The element that stays at its place while it is dragged', 'no'],
+  [':drag-over', 'What would take a drop now', 'no'],
+  [':drag-image', 'The copy that follows the pointer', 'no'],
+];
 export default function CssReference() {
   const [q, setQ] = React.useState('');
   const [group, setGroup] = React.useState('All groups');
   const [animOnly, setAnimOnly] = React.useState(false);
   const [showFull, setShowFull] = React.useState(false);
-  const toc = TOC;
   const needle = q.trim().toLowerCase();
   const rows = ALL.filter((e) =>
     (group === 'All groups' || e.group === group) &&
@@ -85,7 +96,7 @@ export default function CssReference() {
       <PageHeader
         eyebrow="Reference · Generated"
         title="CSS reference"
-        lead={`The table below lists every property the engine supports. It parses ${ALL.length} entries live from the generated css-reference.md. Each entry gives syntax, initial value, animatable and inherited flags, and an example. A property that is not listed here is reported as unknown (CSS010) and has no effect.`}
+        lead={`All ${ALL.length} properties the engine supports, from the reference that is generated out of its source code. What is not listed here is reported as CSS010 and has no effect.`}
         accent="#107C10"
       />
 
@@ -107,18 +118,18 @@ export default function CssReference() {
           </span>
         </fieldset>
         <ToggleField label="animatable only" checked={animOnly} onChange={setAnimOnly} />
-        <span className="pb-1 font-mono text-[11px] text-metro-text-secondary">{rows.length} / {ALL.length} properties</span>
+        <span className="pb-1 font-mono text-[11px] text-metro-text-secondary" aria-live="polite">{rows.length} / {ALL.length} properties</span>
       </div>
 
       <div className="my-4 overflow-x-auto border border-metro-border">
         <table className="w-full border-collapse text-left text-[12.5px]">
           <thead>
             <tr className="bg-metro-sidebar">
-              <th className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">Property</th>
-              <th className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">Syntax</th>
-              <th className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">Initial</th>
-              <th className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">What it does</th>
-              <th className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">Flags</th>
+              <th scope="col" className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">Property</th>
+              <th scope="col" className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">Syntax</th>
+              <th scope="col" className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">Initial</th>
+              <th scope="col" className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">What it does</th>
+              <th scope="col" className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-metro-text">Flags</th>
             </tr>
           </thead>
           <tbody>
@@ -127,7 +138,7 @@ export default function CssReference() {
                 <td className="px-3 py-2">
                   <code className="font-mono text-[12px] font-bold text-metro-text">{e.name}</code>
                   <span className="mt-1 block font-mono text-[10px] uppercase text-metro-text-disabled">{e.group}</span>
-                  {e.example && <span className="mt-1 block font-mono text-[10.5px] text-[#46d369]">{e.example}</span>}
+                  {e.example && <span className="mt-1 block font-mono text-[10.5px] text-metro-success-text">{e.example}</span>}
                 </td>
                 <td className="max-w-56 px-3 py-2 font-mono text-[11px] leading-relaxed text-metro-text-body">{e.syntax}</td>
                 <td className="px-3 py-2 font-mono text-[11px] text-metro-text-secondary">{e.initial || '—'}</td>
@@ -143,101 +154,77 @@ export default function CssReference() {
         {rows.length === 0 && <p className="bg-metro-card px-4 py-6 font-mono text-[12px] text-metro-text-secondary">No property matches. Unlisted properties are reported as CSS010. The engine never applies them silently.</p>}
       </div>
 
-      <SectionHeader accent="#0078D7" icon={<Code2 size={16} strokeWidth={1.5} />}>Check a property before you use it</SectionHeader>
-      <Procedure
-        title="verify syntax, fallback and cost"
-        steps={[
-          <>Search the property name above. Confirm that it appears in the parsed reference and note its initial value.</>,
-          <>Check whether the property is marked animatable. If it is not, do not put it in a transition or keyframe and expect smooth interpolation.</>,
-          <>Copy the entry’s syntax into your rule. Keep custom properties and lengths in the units shown by the syntax.</>,
-          <>Run <InlineCode>htmlui.ps1 check</InlineCode>. CSS010 means the name is unknown. CSS011 means the value does not fit the property.</>,
+      <SectionHeader accent="#0078D7" icon={<Code2 size={16} strokeWidth={1.5} />}>Read an entry</SectionHeader>
+      <DataTable
+        head={['Question', 'Where to look', 'If the answer is no']}
+        rows={[
+          ['Does the property exist?', 'It is in the table', 'CSS010, often with the property you meant or a replacement'],
+          ['Does my value fit?', 'Syntax column', 'CSS011 with the full syntax and an example. The declaration is ignored'],
+          ['Does the value work completely?', 'Description', 'CSS014 says which part is not shown'],
+          ['Can it change smoothly?', 'Flag “animatable”', 'The value changes at once'],
+          ['Do children get it too?', 'Flag “inherited”', 'Set it on each element, or write inherit'],
         ]}
-        verify="check accepts the declaration, and the rendered control changes in the way the property description states."
       />
-      <CodeBlock language="css" code={`/* The reference separates these three questions:
-   1. Does the property exist?        -> listed here, otherwise CSS010
-   2. Does this value fit it?          -> syntax column, otherwise CSS011
-   3. Can it animate without layout?   -> animatable flag                  */`} />
+      <P>
+        “Animatable” does not mean cheap: <InlineCode>gap</InlineCode> and <InlineCode>width</InlineCode> run the layout on every frame.{' '}
+        <DocLink to="animation">Animation</DocLink> lists the cost. A property is checked when a rule matches an element, so give{' '}
+        <InlineCode>check</InlineCode> the states of the page too, with <InlineCode>--show</InlineCode>, <InlineCode>--class</InlineCode> and{' '}
+        <InlineCode>--open</InlineCode>.
+      </P>
 
       <SectionHeader accent="#0078D7" icon={<Code2 size={16} strokeWidth={1.5} />}>Selectors</SectionHeader>
-      <P>Supported pseudo-classes ({SELECTORS.length}), plus tag / .class / #id / [attribute], combinators <InlineCode>a b · a &gt; b · a + b · a ~ b</InlineCode> and pseudo-elements <InlineCode>::before ::after</InlineCode>:</P>
-      <div className="my-3 flex flex-wrap gap-1.5">
-        {SELECTORS.map((s) => <code key={s} className="bg-metro-card px-2 py-1 font-mono text-[11.5px] text-metro-text">:{s}</code>)}
-      </div>
-
-      <SectionHeader accent="#D83B01">Unsupported features and their replacements</SectionHeader>
-      <DataTable
-        head={['Missing', 'Instead']}
-        rows={[
-          ['display: grid', 'flex with flex-wrap: wrap and gap'],
-          ['float, position: sticky', 'flex; a fixed box outside the scrolling one'],
-          ['filter, backdrop-filter, mix-blend-mode', 'half-transparent background, prepared picture'],
-          ['mask-image with a picture / several masks', 'one gradient, or a picture with transparent parts'],
-          ['elliptical or % border-radius corners', 'px, or 999px for a pill'],
-          ['blurred text-shadow', 'sharp shadows, several with different offsets'],
-          ['clip-path circle/inset/url', 'polygon() / none only (0.1.1+)'],
-          ['3D transforms', 'scale(), skew()'],
-          ['<select> <textarea> <table> <svg> <video>', 'buttons in a dialog; one input per line; flex rows; a picture; runtime: texture'],
-          ['::placeholder', ':placeholder-shown'],
-          ['JavaScript', 'C#'],
-        ]}
-      />
-      <Callout tone="blue" title="Units & browser differences">
+      <P>
+        A tag, <InlineCode>.class</InlineCode>, <InlineCode>#id</InlineCode> and <InlineCode>[attribute]</InlineCode>, joined with{' '}
+        <InlineCode>a b</InlineCode>, <InlineCode>a &gt; b</InlineCode>, <InlineCode>a + b</InlineCode> and <InlineCode>a ~ b</InlineCode>.
+        Pseudo-elements: <InlineCode>::before</InlineCode>, <InlineCode>::after</InlineCode>, <InlineCode>::picker(select)</InlineCode> and{' '}
+        <InlineCode>::picker-icon</InlineCode>. These {SELECTORS.length} pseudo-classes work:
+      </P>
+      <ul className="my-3 flex list-none flex-wrap gap-1.5 p-0">
+        {SELECTORS.map((s) => <li key={s}><code className="block bg-metro-card px-2 py-1 font-mono text-[11.5px] text-metro-text">:{s}{NEEDS_ARGUMENT.has(s) && '()'}</code></li>)}
+      </ul>
+      <DataTable head={['New in 0.1.4', 'Finds', 'In a browser']} rows={SPECIAL_SELECTORS} />
+      <Callout tone="orange" title="Give the drag states their own rules">
         <p>
-          Units: <InlineCode>px % em rem vw vh vmin vmax</InlineCode>, <InlineCode>calc()</InlineCode>, <InlineCode>var()</InlineCode>.
-          <InlineCode> opacity</InlineCode> applies per-child (no group picture), ligatures are unused, a reversed transition takes its full
-          time, and of nested <InlineCode>overflow: hidden</InlineCode> boxes only the innermost rounds its corners.
+          A browser drops a whole rule when it does not know one of its selectors. Write <InlineCode>{'.slot:drag-over { … }'}</InlineCode> on its own and
+          not in a list with <InlineCode>.slot:hover</InlineCode>. HtmlUi reports an unknown selector as CSS003.
         </p>
       </Callout>
 
-      <WrongRight
-        pairs={[
-          {
-            title: 'Grid thinking',
-            wrong: <><InlineCode>display: grid; grid-template-columns: 1fr 2fr;</InlineCode> — reported (CSS010), no effect. HtmlUi has no grid layout.</>,
-            right: <><InlineCode>display: flex; flex-wrap: wrap; gap: 12px;</InlineCode> with children <InlineCode>flex: 1 1 200px;</InlineCode> — as many columns as fit, minimum 200px wide.</>,
-          },
-          {
-            title: 'Sticky / float headers',
-            wrong: <><InlineCode>position: sticky</InlineCode> or floats for a pinned header — both reported, no effect.</>,
-            right: <>A fixed box <em>outside</em> the scrolling one: the scroller gets <InlineCode>flex: 1; min-height: 0; overflow-y: auto;</InlineCode>, the header stays put.</>,
-          },
-          {
-            title: 'Blurred text shadow',
-            wrong: <><InlineCode>text-shadow: 2px 2px 8px red;</InlineCode> expecting blur — the radius is accepted but not drawn (CSS014 names the missing part).</>,
-            right: <>Sharp shadows only; layer several at different offsets for a stepped edge.</>,
-          },
-          {
-            title: 'Elliptical corners',
-            wrong: <><InlineCode>border-radius: 50% / 20%;</InlineCode> or %-corner syntax — reported, not drawn.</>,
-            right: <>Px per corner (<InlineCode>border-radius: 6px 12px;</InlineCode>), or <InlineCode>999px</InlineCode> for a pill.</>,
-          },
-          {
-            title: 'Placeholder styling',
-            wrong: <><InlineCode>::placeholder</InlineCode> — that pseudo-element does not exist here.</>,
-            right: <><InlineCode>:placeholder-shown</InlineCode> on the input itself.</>,
-          },
-        ]}
-      />
+      <SectionHeader accent="#0078D7">Units and functions</SectionHeader>
+      <P>
+        <InlineCode>px</InlineCode> <InlineCode>%</InlineCode> <InlineCode>em</InlineCode> <InlineCode>rem</InlineCode> <InlineCode>vw</InlineCode>{' '}
+        <InlineCode>vh</InlineCode> <InlineCode>vmin</InlineCode> <InlineCode>vmax</InlineCode>, <InlineCode>calc()</InlineCode> and{' '}
+        <InlineCode>var()</InlineCode> work everywhere. <InlineCode>fr</InlineCode>, <InlineCode>minmax()</InlineCode> and <InlineCode>repeat()</InlineCode>{' '}
+        belong to grid tracks. <InlineCode>min()</InlineCode>, <InlineCode>max()</InlineCode>, <InlineCode>clamp()</InlineCode> and{' '}
+        <InlineCode>ch</InlineCode> do not exist; use <InlineCode>min-width</InlineCode> and <InlineCode>max-width</InlineCode>.
+      </P>
 
-      <SectionHeader accent="#0078D7" icon={<Code2 size={16} strokeWidth={1.5} />}>Worked checks — three questions, answered live</SectionHeader>
-      <P>Search each property above, then run its check. The three questions separate every failure mode:</P>
-      <Procedure
-        title="verify a property end to end"
-        steps={[
-          <>Existence: search <InlineCode>gap</InlineCode> above — listed under “Other” with syntax <InlineCode>{'<row-gap> <column-gap>?'}</InlineCode> and initial empty. An unlisted name is CSS010; take the suggested replacement.</>,
-          <>Fit: write <InlineCode>gap: 8px 16px;</InlineCode> (row then column). A value outside the syntax is CSS011 and the message lists what fits.</>,
-          <>Cost: the animatable flag says whether it interpolates. <InlineCode>gap</InlineCode> is animatable; animating it still re-runs layout, so prefer <InlineCode>transform</InlineCode>/<InlineCode>opacity</InlineCode> for motion (see <InlineCode>Animation</InlineCode>).</>,
-          <>Units: <InlineCode>px % em rem vw vh vmin vmax</InlineCode>, plus <InlineCode>calc()</InlineCode> and <InlineCode>var()</InlineCode>. Percentages resolve against the containing block — a dead % height means the parent has no definite height (<InlineCode>Layout</InlineCode> page).</>,
+      <SectionHeader accent="#D83B01">Not supported, and what to use instead</SectionHeader>
+      <DataTable
+        head={['Missing', 'Instead']}
+        rows={[
+          ['grid-template-areas, grid-area, named lines, the grid shorthand', 'Line numbers in grid-column and grid-row'],
+          ['subgrid', 'A second display: grid inside'],
+          ['fit-content() as a track', 'minmax()'],
+          ['float, position: sticky', 'flex or grid; a box outside the scrolling one'],
+          ['border-style other than solid', 'border-image, or a gradient in the background'],
+          ['Elliptical corners: border-radius: 50% / 20%', 'One radius per corner; 999px for a pill'],
+          ['filter, backdrop-filter, mix-blend-mode', 'text-shadow and box-shadow for a glow, a half-transparent background, a prepared picture'],
+          ['mask-image with a picture or several masks', 'One gradient, or a picture with transparent parts'],
+          ['clip-path other than polygon()', 'polygon() with more points'],
+          ['3D transforms', 'scale(), skew()'],
+          ['::placeholder', ':placeholder-shown on the input'],
+          ['<textarea>, <table>, <svg>, <video>', 'One input per line; a grid; a picture; a runtime: texture'],
+          ['multiple and size on <select>, <optgroup>', 'Checkboxes; a disabled option as a heading'],
+          ['JavaScript', 'C#'],
         ]}
-        verify="check accepts the declaration, and the rendered control changes as the entry describes. If check stays silent and nothing moves, re-read the syntax column before blaming the engine."
       />
-      <CodeBlock language="css" code={`/* The three questions, with a worked declaration each:
-   1. Exists?   gap — listed ("Other"), initial empty. Unlisted → CSS010.
-   2. Fits?     gap: 8px 16px; → row-gap 8px, column-gap 16px. Wrong shape → CSS011.
-   3. Animates? animatable flag — gap is. But layout-affecting motion still
-      costs layout every frame; paint-only properties (transform, opacity,
-      colour, background-position) do not.                              */`} />
+      <P>
+        <strong className="text-metro-text">Small differences from browsers:</strong> no ligatures; a transition reversed halfway takes its full time;
+        of several clipping boxes inside each other only the innermost cuts with round corners; a <InlineCode>%</InlineCode> radius is measured
+        from the width only; <InlineCode>mask-image</InlineCode> leaves the children alone; beyond four large overlapping{' '}
+        <InlineCode>opacity</InlineCode> layers, the parts of the rest fade one by one.
+      </P>
 
       <div className="my-4 flex items-center gap-3">
         <SectionHeader accent="#6B2C91" className="mb-0 mt-0">The generated page, in full</SectionHeader>
@@ -245,7 +232,7 @@ export default function CssReference() {
       </div>
       {showFull && (
         <>
-          <Toc headings={toc} />
+          <Toc headings={TOC} />
           <MarkdownDoc raw={cssRaw} />
         </>
       )}

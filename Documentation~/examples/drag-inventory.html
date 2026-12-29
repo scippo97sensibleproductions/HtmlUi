@@ -1,0 +1,53 @@
+<!-- Inventory example: items (draggable="true") that move between a backpack and the equipment by mouse, keyboard or
+     gamepad. The states :dragging, :drag-over and :drag-image are all the feedback there is; the few lines of C# that
+     decide what fits where are in section 6 of guide.md. -->
+<!doctype html>
+<html lang="en">
+<head><title>Inventory</title><meta name="viewport" content="width=1920, height=1080"><style>
+  @font-face { font-family: "UI"; src: url(fonts/RobotoCondensed-Regular.ttf); }
+  @font-face { font-family: "UI"; src: url(fonts/RobotoCondensed-Bold.ttf); font-weight: bold; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 100vw; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; font-family: "UI"; font-size: 26px; color: #fff; background: linear-gradient(135deg, #1b1f3b, #3a1c5c); }
+  h1 { margin: 0 0 24px; font-size: 48px; }
+  .panels { display: flex; gap: 40px; align-items: stretch; }
+  .panel { padding: 36px 40px 40px; background: #00000066; border-radius: 22px; }
+  .bag { display: flex; flex-wrap: wrap; gap: 16px; width: 688px; }
+  .gear { display: flex; flex-direction: column; gap: 16px; }
+  .gear-row { display: flex; align-items: center; gap: 24px; width: 340px; }
+
+  .slot { width: 160px; height: 160px; padding: 8px; background: #ffffff14; border: 3px solid #ffffff2e; border-radius: 16px; }
+  .slot:focus { outline: none; border-color: #ffffff; }
+  .slot:drag-over { background: #3fd0c944; border-color: #3fd0c9; }
+
+  .item { width: 100%; height: 100%; padding-top: 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding-bottom: 8px; border-radius: 10px; font-size: 22px; cursor: grab; background: #39406b; }
+  .item:hover { background: #4a5288; }
+  .item:focus { outline: 4px solid #ffd23f; }
+  .item:dragging { opacity: .3; }
+  .item:drag-image { background: #5a64a3; box-shadow: 0 18px 36px #000000aa; rotate: 4deg; }
+  .icon { width: 72px; height: 72px; }
+  .blade { background: linear-gradient(135deg, #ffffff, #8fa3c8); clip-path: polygon(80% 0, 100% 0, 100% 20%, 42% 78%, 52% 90%, 42% 100%, 26% 84%, 10% 100%, 0 90%, 16% 74%, 0 58%, 10% 48%, 22% 58%); }
+  .shield { background: linear-gradient(#ffb347, #c2552d); clip-path: polygon(50% 0, 95% 14%, 90% 62%, 50% 100%, 10% 62%, 5% 14%); }
+  .potion { width: 52px; border-radius: 10px 10px 26px 26px; border: 4px solid #ffffff; background: linear-gradient(#ffffff33 35%, #ff5d8f 35%); }
+  .gem { background: linear-gradient(135deg, #b6fff3, #1c9c8d); clip-path: polygon(25% 10%, 75% 10%, 100% 40%, 50% 100%, 0 40%); }
+  .hint { margin: 0; color: #ffffffbb; }
+</style></head>
+<body>
+  <div class="panels">
+    <div class="panel"><h1>Backpack</h1><div class="bag">
+      <div class="slot" tabindex="-1"><div class="item" id="sword" data-kind="weapon" draggable="true" tabindex="0" autofocus><div class="icon blade"></div>Sword</div></div>
+      <div class="slot" tabindex="-1"><div class="item" id="shield" data-kind="armor" draggable="true" tabindex="0"><div class="icon shield"></div>Shield</div></div>
+      <div class="slot" tabindex="-1"></div>
+      <div class="slot" tabindex="-1"><div class="item" id="potion" data-kind="potion" draggable="true" tabindex="0"><div class="icon potion"></div>Potion</div></div>
+      <div class="slot" tabindex="-1"></div>
+      <div class="slot" tabindex="-1"><div class="item" id="gem" data-kind="charm" draggable="true" tabindex="0"><div class="icon gem"></div>Emerald</div></div>
+      <div class="slot" tabindex="-1"></div>
+      <div class="slot" tabindex="-1"></div>
+    </div></div>
+    <div class="panel"><h1>Equipment</h1><div class="gear">
+      <div class="gear-row"><div class="slot" id="hand" data-accepts="weapon" tabindex="-1"></div>Hand</div>
+      <div class="gear-row"><div class="slot" id="body" data-accepts="armor" tabindex="-1"></div>Body</div>
+    </div></div>
+  </div>
+  <p class="hint">Drag with the mouse, or G / gamepad X to pick up, arrows to choose, Enter to place, Escape to cancel</p>
+</body>
+</html>

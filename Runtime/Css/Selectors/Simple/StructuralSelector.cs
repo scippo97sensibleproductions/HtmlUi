@@ -9,9 +9,9 @@ internal sealed class StructuralSelector(StructuralKind kind) : SimpleSelector
 {
     internal override bool Matches(Element element, Element? scope, SiblingIndex? siblings = null) => kind switch
     {
-        StructuralKind.FirstChild => element.PreviousElementSibling == null,
-        StructuralKind.LastChild => element.NextElementSibling == null,
-        StructuralKind.OnlyChild => element.PreviousElementSibling == null && element.NextElementSibling == null,
+        StructuralKind.FirstChild => StylePlace.Of(element).PreviousElementSibling == null,
+        StructuralKind.LastChild => StylePlace.Of(element).NextElementSibling == null,
+        StructuralKind.OnlyChild => StylePlace.Of(element) is { PreviousElementSibling: null, NextElementSibling: null },
         StructuralKind.FirstOfType => IsEndOfType(element, siblings, fromEnd: false),
         StructuralKind.LastOfType => IsEndOfType(element, siblings, fromEnd: true),
         StructuralKind.OnlyOfType => IsEndOfType(element, siblings, fromEnd: false) && IsEndOfType(element, siblings, fromEnd: true),
@@ -38,5 +38,5 @@ internal sealed class StructuralSelector(StructuralKind kind) : SimpleSelector
 
     /// <summary>True when the element is the first (or last) of its tag among its siblings.</summary>
     private static bool IsEndOfType(Element element, SiblingIndex? siblings, bool fromEnd)
-        => (siblings?.Position(element, true, fromEnd) ?? SiblingIndex.Count(element, true, fromEnd)) == 1;
+        => (siblings?.Position(StylePlace.Of(element), true, fromEnd) ?? SiblingIndex.Count(StylePlace.Of(element), true, fromEnd)) == 1;
 }

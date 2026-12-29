@@ -65,6 +65,17 @@ internal readonly struct BackgroundBaker
         return true;
     }
 
+    /// <summary>Bakes a gradient as a picture of the given CSS size, for a border image.</summary>
+    public bool TryPicture(GradientImage gradient, float width, float height, out int id)
+    {
+        id = 0;
+        width = Math.Min(width * scale, MaxTileDevice);
+        height = Math.Min(height * scale, MaxTileDevice);
+        if (context.Baked is not { } baked || !IsSize(width) || !IsSize(height)) return false;
+        id = baked.GetOrBake(new BakeRequest(gradient, null, width, height, scale, false));
+        return true;
+    }
+
     /// <summary>Rounds a CSS tile size to whole device pixels so texels land on pixel centres.</summary>
     public static (float Width, float Height) RoundedTile(in BackgroundTile tile, float scale)
     {

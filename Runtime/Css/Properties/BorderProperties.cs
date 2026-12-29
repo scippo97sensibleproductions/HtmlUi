@@ -94,7 +94,7 @@ internal static class BorderProperties
             Description = "How round the four corners are.", Example = "border-radius: 6px 12px",
         },
         Side("top", 0), Side("right", 1), Side("bottom", 2), Side("left", 3),
-        new AnyOrderShorthand("border", [AllWidths, AllStyles, AllColors], [.. Widths, .. Styles, .. Colors])
+        new AnyOrderShorthand("border", [AllWidths, AllStyles, AllColors], [.. Widths, .. Styles, .. Colors, .. BorderImageProperties.Longhands])
         {
             Syntax = LineSyntax,
             Description = "Thickness, style and colour of all four borders.", Example = "border: 2px solid blue",
@@ -104,6 +104,7 @@ internal static class BorderProperties
             Syntax = LineSyntax,
             Description = "Thickness, style and colour of the frame around the outside of the box.", Example = "outline: 2px solid blue",
         },
+        .. BorderImageProperties.All,
     ];
 
     /// <summary>Builds one corner-radius longhand.</summary>

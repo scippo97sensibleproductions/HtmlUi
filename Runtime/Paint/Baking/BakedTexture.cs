@@ -1,7 +1,7 @@
 #nullable enable
 namespace HtmlUi.Paint;
 
-/// <summary>One baked gradient/mask bitmap in device px, non-premultiplied RGBA, row 0 = top.</summary>
+/// <summary>One baked gradient, mask or text shadow, non-premultiplied RGBA, row 0 = top.</summary>
 public sealed record BakedTexture
 {
     /// <summary>Cache id used by TextureRef.</summary>
@@ -12,6 +12,12 @@ public sealed record BakedTexture
 
     /// <summary>Texture height in texels.</summary>
     public int Height { get; init; }
+
+    /// <summary>Texels from the start of the text to the left edge of its shadow; 0 for gradients.</summary>
+    public int Left { get; init; }
+
+    /// <summary>Texels from the baseline down to the top edge of a text shadow; 0 for gradients.</summary>
+    public int Top { get; init; }
 
     /// <summary>Straight (non-premultiplied) RGBA bytes, row 0 at the top.</summary>
     public byte[] Rgba { get; init; } = [];
