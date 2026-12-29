@@ -156,6 +156,49 @@ public sealed class FormControlTests
         Assert.AreEqual(new[] { "input t", "change t" }, heard);
     }
 
+    [Test] public void AChangeHandlerWritingBackDoesNotLoop()
+    {
+        // The pose-panel pattern: on change, rewrite the field from the (formatted) model value.
+        var page = Open("<input id=t class=text type=number>");
+        var field = Get(page, "t");
+        field.AddEventListener("change", _ => field.SetAttribute("value", "5"));
+        page.Focus(field);
+        page.TypeText("5");
+        Assert.IsTrue(page.Submit());
+        page.Update(0);
+        Assert.AreEqual(new[] { "input t", "change t" }, heard);
+        Assert.AreEqual(0, page.Diagnostics.Items.Count(d => d.Code == "HTML010"));
+    }
+
+    [Test] public void RepeatedExternalRewritesWhileEditingAreHeldAndReported()
+    {
+        var page = Open("<input id=t class=text value=old>");
+        var field = Get(page, "t");
+        page.Focus(field);
+        field.SetAttribute("value", "new1");
+        page.Update(0);
+        Assert.AreEqual("new1", field.GetAttribute("value"));
+        field.SetAttribute("value", "new2");
+        page.Update(0);
+        field.SetAttribute("value", "new3");
+        page.Update(0);
+        Assert.AreEqual(1, page.Diagnostics.Items.Count(d => d.Code == "HTML010"));
+        page.Blur();
+        Assert.AreEqual("new3", field.GetAttribute("value"));
+    }
+
+    [Test] public void NumberCommitClampsOnce()
+    {
+        var page = Open("<input id=t class=text type=number max=10>");
+        page.Focus(Get(page, "t"));
+        page.TypeText("99");
+        page.Submit();
+        Assert.AreEqual("10", Value(page, "t"));
+        Assert.AreEqual(new[] { "input t", "input t", "change t" }, heard);
+        page.Blur();
+        Assert.AreEqual(3, heard.Count, "Nothing new to commit on blur.");
+    }
+
     [Test] public void ClickPutsTheCaretBetweenTheNearestCharacters()
     {
         var page = Open("<input id=t class=text value=abcd>");

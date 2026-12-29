@@ -17,6 +17,10 @@ internal sealed class TextField
     private string committed;
     private double shownSince = double.NaN;
     private bool isScrollPending = true;
+    private bool isCommitting;
+    private string? pendingValue;
+    private int externalWrites;
+    private bool hasUncommittedEdit;
 
     /// <summary>Starts editing; existing text is selected, as browsers do on focus.</summary>
     public TextField(Element element)
@@ -45,7 +49,11 @@ internal sealed class TextField
     private string Value => Element.GetAttribute("value") ?? "";
 
     /// <summary>Inserts typed/pasted text (filtered by the field kind).</summary>
-    public void Type(string text) => Apply(editor.Insert(text));
+    public void Type(string text)
+    {
+        bool changed = Apply(editor.Insert(text));
+        if (changed) hasUncommittedEdit = true;
+    }
 
     /// <summary>Keyboard edit command: caret moves, Home/End, SelectAll, deletes.</summary>
     public void Press(EditKey key, bool select, bool word)
@@ -57,8 +65,8 @@ internal sealed class TextField
             case EditKey.Home: editor.MoveTo(0, select); break;
             case EditKey.End: editor.MoveTo(editor.Text.Length, select); break;
             case EditKey.SelectAll: editor.SelectAll(); break;
-            case EditKey.Backspace: Apply(editor.DeleteBackward(word)); return;
-            case EditKey.Delete: Apply(editor.DeleteForward(word)); return;
+            case EditKey.Backspace: if (Apply(editor.DeleteBackward(word))) hasUncommittedEdit = true; return;
+            case EditKey.Delete: if (Apply(editor.DeleteForward(word))) hasUncommittedEdit = true; return;
         }
         Show();
     }
@@ -71,36 +79,88 @@ internal sealed class TextField
         Show();
     }
 
-    /// <summary>Finishes a number and sends a change event when the text differs from the one at the last commit.</summary>
+    /// <summary>
+    /// Finishes a number and sends a change event when the text differs from the one at the last commit.
+    /// A commit started from inside its own change handler is dropped: the outer dispatch is still running,
+    /// and letting it re-enter would loop on the formatted value the handler writes back.
+    /// </summary>
     public void Commit()
     {
-        if (editor.Text == committed) return;
-        if (FormControls.IsNumber(Element) && NumberText.Finish(Element, editor.Text) is var finished && finished != editor.Text)
+        if (isCommitting || editor.Text == committed) return;
+        isCommitting = true;
+        try
         {
-            editor.SetText(finished);
-            Element.SetAttribute("value", finished);
-            Element.DispatchEvent(new UiEvent("input"));
+            if (FormControls.IsNumber(Element) && NumberText.Finish(Element, editor.Text) is var finished && finished != editor.Text)
+            {
+                editor.SetText(finished);
+                Element.SetAttribute("value", finished);
+                Element.DispatchEvent(new UiEvent("input"));
+            }
+            if (editor.Text == committed) { hasUncommittedEdit = false; return; }
+            committed = editor.Text;
+            hasUncommittedEdit = false;
+            Element.DispatchEvent(new UiEvent("change"));
         }
-        if (editor.Text == committed) return;
-        committed = editor.Text;
-        Element.DispatchEvent(new UiEvent("change"));
+        finally
+        {
+            isCommitting = false;
+        }
     }
 
     /// <summary>Ends editing: clears the painted selection and commits.</summary>
+    /// <remarks>An external value written while editing is adopted only now, so it cannot reset the committed baseline mid-edit.</remarks>
     public void End()
     {
         Element.SetSelection(null);
         Commit();
+        if (pendingValue != null)
+        {
+            editor.SetText(pendingValue);
+            committed = editor.Text;
+            pendingValue = null;
+        }
     }
 
     /// <summary>Blinks the caret, takes over a value set from outside and keeps the caret in view. Call after each layout.</summary>
+    /// <remarks>
+    /// Takes over an external <c>value</c> write at most once per edit, and never as the committed baseline while
+    /// the player has uncommitted typed text (an <c>input</c> handler reformatting must not swallow the
+    /// <c>change</c>). A panel that rewrites every field from its change handler keeps producing a formatted
+    /// value that differs from the typed text, and adopting each one resets the baseline, so the next commit
+    /// fires change again and the page never rests. Later writes are held until <see cref="End"/> and reported
+    /// once as HTML010.
+    /// </remarks>
     public void Update(double time)
     {
         if (Value != editor.Text)
         {
-            editor.SetText(Value);
-            committed = editor.Text;
-            Show();
+            if (externalWrites == 0 && !hasUncommittedEdit)
+            {
+                editor.SetText(Value);
+                committed = editor.Text;
+                externalWrites++;
+                Show();
+            }
+            else if (externalWrites == 0)
+            {
+                // The player has typed something not yet committed, and a handler rewrote the value
+                // (input reformatting). Adopting it as the baseline would swallow the change event;
+                // keep the typed text as the editor content and remember the rewrite as pending,
+                // so Commit still fires once with the editor text.
+                pendingValue = Value;
+                externalWrites++;
+            }
+            else
+            {
+                pendingValue = Value;
+                if (externalWrites == 1)
+                {
+                    externalWrites++;
+                    Element.OwnerDocument.Diagnostics.Warn("HTML010", $"the value of field '{Describe()}' is rewritten from outside while it is being edited; only the first rewrite is taken over, later ones wait until the field is left",
+                        "do not write back into the field being edited from its change handler; re-sync the other fields outside the event",
+                        "", Element.SourceLine, Element.SourceColumn);
+                }
+            }
         }
         if (isScrollPending) ScrollToCaret();
         if (double.IsNaN(shownSince)) shownSince = time;
@@ -108,12 +168,16 @@ internal sealed class TextField
         Element.SetSelection(new TextSelection(editor.Start, editor.End, editor.Caret, isShown));
     }
 
+    /// <summary>Names the field for diagnostics: its id, else its tag and source position.</summary>
+    private string Describe() => Element.Id.Length > 0 ? Element.Id : $"<{Element.TagName}> at line {Element.SourceLine}";
+
     /// <summary>Writes a changed editor text back to the attribute and fires input.</summary>
-    private void Apply(bool changed)
+    private bool Apply(bool changed)
     {
         if (changed) Element.SetAttribute("value", editor.Text);
         Show();
         if (changed) Element.DispatchEvent(new UiEvent("input"));
+        return changed;
     }
 
     /// <summary>The caret is visible right after every action.</summary>

@@ -8,7 +8,12 @@ namespace HtmlUi.Dom;
 /// <summary>Owns the tree.</summary>
 public sealed class Document : Node
 {
+    /// <summary>Most nested event dispatches allowed before a looping listener is cut off; see <see cref="EnterDispatch"/>.</summary>
+    internal const int MaxDispatchDepth = 16;
+
     private DirtyFlags dirty;
+    private int dispatchDepth;
+    private bool dispatchCutoffReported;
 
     /// <summary>Creates an empty document. The parser fills in Root/Head/Body; a hand-built document stays empty until elements are attached.</summary>
     internal Document() : base(null)
@@ -53,6 +58,31 @@ public sealed class Document : Node
 
     /// <summary>Finds the first element with the given id in tree order.</summary>
     public Element? GetElementById(string id) => Ids.Find(id);
+
+    /// <summary>
+    /// Enters one nested dispatch and reports the looping listener once; false when the dispatch must be suppressed.
+    /// Listeners that dispatch the same event while handling it recurse until the stack overflows (which Unity
+    /// cannot catch), so the system refuses the deeper dispatches instead of freezing the game.
+    /// </summary>
+    internal bool EnterDispatch(string type, Element target)
+    {
+        if (dispatchDepth >= MaxDispatchDepth)
+        {
+            if (!dispatchCutoffReported)
+            {
+                dispatchCutoffReported = true;
+                Diagnostics.Warn("HTML010", $"a '{type}' listener dispatches '{type}' again from inside itself, so the page never comes to rest; the nested dispatch was suppressed",
+                    "change something only when it is different from before, and do not write back into a field from its own change handler",
+                    "", target.SourceLine, target.SourceColumn);
+            }
+            return false;
+        }
+        dispatchDepth++;
+        return true;
+    }
+
+    /// <summary>Leaves a dispatch entered with <see cref="EnterDispatch"/>; runs even when a listener threw.</summary>
+    internal void ExitDispatch() => dispatchDepth--;
 
     /// <summary>Creates a detached element owned by this document.</summary>
     public Element CreateElement(string tag)

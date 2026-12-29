@@ -171,7 +171,9 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
         Dictionary<TKey, int>? repeats = null;
         foreach (var item in all)
         {
-            var identity = new Identity(key(item), 0);
+            TKey itemKey = key(item);
+            if (itemKey == null) throw new InvalidOperationException("The key function of a list returned null; give every item a key that is not null, such as an id.");
+            var identity = new Identity(itemKey, 0);
             if (at.ContainsKey(identity))
             {
                 repeats ??= [];

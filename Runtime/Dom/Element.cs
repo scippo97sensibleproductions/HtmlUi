@@ -156,22 +156,38 @@ public sealed class Element : Node
     internal bool HasListener(string type) => listeners?.Has(type) == true;
 
     /// <summary>Bubbles an event up the tree; returns false when the default was prevented.</summary>
+    /// <remarks>
+    /// A listener that dispatches an event while handling it recurses synchronously; past
+    /// <see cref="Document.MaxDispatchDepth"/> nested dispatches the deeper ones are suppressed (see
+    /// <see cref="Document.EnterDispatch"/>) so a looping listener degrades instead of overflowing the stack.
+    /// </remarks>
     public bool DispatchEvent(UiEvent uiEvent)
     {
         if (uiEvent == null) return true;
-        uiEvent.Target = this;
-        uiEvent.ResetForDispatch();
-        // The way up is fixed before the first handler runs, because a handler may remove this element.
-        var path = new List<Element>();
-        for (var at = this; at != null; at = uiEvent.Bubbles ? at.ParentElement : null) path.Add(at);
-        foreach (var current in path)
+        Document owner = OwnerDocument;
+        if (!owner.EnterDispatch(uiEvent.Type ?? "", this)) return true;
+        try
         {
-            uiEvent.CurrentTarget = current;
-            current.listeners?.Invoke(uiEvent);
-            if (uiEvent.PropagationStopped) break;
+            uiEvent.Target = this;
+            uiEvent.ResetForDispatch();
+            // The way up is fixed before the first handler runs, because a handler may remove this element.
+            var path = new List<Element>();
+            for (var at = this; at != null; at = uiEvent.Bubbles ? at.ParentElement : null) path.Add(at);
+            foreach (var current in path)
+            {
+                uiEvent.CurrentTarget = current;
+                current.listeners?.Invoke(uiEvent);
+                if (uiEvent.PropagationStopped) break;
+            }
+            uiEvent.CurrentTarget = null;
+            return !uiEvent.DefaultPrevented;
         }
-        uiEvent.CurrentTarget = null;
-        return !uiEvent.DefaultPrevented;
+        finally
+        {
+            // The depth must come back down even when a listener throws, or every later dispatch is refused.
+            uiEvent.CurrentTarget = null;
+            owner.ExitDispatch();
+        }
     }
 
     /// <summary>Runs an action on every click, no matter whether it came from a pointer, a key or a gamepad.</summary>

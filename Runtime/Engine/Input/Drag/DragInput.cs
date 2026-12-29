@@ -16,6 +16,7 @@ internal sealed class DragInput(DragController drag, KeyDrag keys, PointerContro
     private (float X, float Y) pressedAt;
     private (float X, float Y) grab;
     private (float X, float Y) at;
+    private bool isHandling;
 
     /// <summary>The element that is being dragged, or null.</summary>
     public Element? Source => drag.Source;
@@ -74,11 +75,30 @@ internal sealed class DragInput(DragController drag, KeyDrag keys, PointerContro
         return true;
     }
 
-    /// <summary>The grab key picks up and puts down. False when there is nothing to pick up.</summary>
-    public bool Grab() => Submit() || keys.Grab();
+    /// <summary>
+    /// The grab key picks up and puts down. False when there is nothing to pick up.
+    /// A drag event handler that grabs, drops or cancels again while a step is running is dropped:
+    /// the keyboard-drag and pointer-drag state machines would otherwise desync (active with no
+    /// source, or a source with no drag), leaving a phantom drag that never ends.
+    /// </summary>
+    public bool Grab()
+    {
+        if (isHandling) return false;
+        isHandling = true;
+        try { return SubmitCore() || keys.Grab(); }
+        finally { isHandling = false; }
+    }
 
     /// <summary>The submit key puts a carried element down. False without a drag.</summary>
     public bool Submit()
+    {
+        if (isHandling) return false;
+        isHandling = true;
+        try { return SubmitCore(); }
+        finally { isHandling = false; }
+    }
+
+    private bool SubmitCore()
     {
         if (keys.IsActive) keys.Place();
         else return IsByPointer;
@@ -87,6 +107,14 @@ internal sealed class DragInput(DragController drag, KeyDrag keys, PointerContro
 
     /// <summary>The back key gives up the drag and does nothing else. False without a drag.</summary>
     public bool Cancel()
+    {
+        if (isHandling) return false;
+        isHandling = true;
+        try { return CancelCore(); }
+        finally { isHandling = false; }
+    }
+
+    private bool CancelCore()
     {
         if (keys.IsActive) keys.Cancel();
         else if (IsByPointer)

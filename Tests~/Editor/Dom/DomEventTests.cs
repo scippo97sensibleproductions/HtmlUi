@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using HtmlUi.Dom;
 
@@ -92,6 +94,43 @@ public class DomEventTests
         calls = 0;
         btn.DispatchEvent(new UiEvent("click"));
         Assert.AreEqual(1, calls);
+    }
+
+    /// <summary>A listener dispatching its own event from inside itself is cut off instead of overflowing the stack.</summary>
+    [Test]
+    public void Dispatch_HandlerRedispatchingItselfIsCutOff()
+    {
+        var doc = Parse("<body><button id=btn>go</button></body>");
+        var btn = doc.GetElementById("btn");
+        int calls = 0;
+        Action<UiEvent> loop = e => { calls++; btn.DispatchEvent(new UiEvent("click")); };
+        btn.AddEventListener("click", loop);
+        Assert.IsTrue(btn.DispatchEvent(new UiEvent("click")));
+        Assert.Greater(calls, 0);
+        Assert.LessOrEqual(calls, Document.MaxDispatchDepth);
+        Assert.AreEqual(1, doc.Diagnostics.Items.Count(d => d.Code == "HTML010"));
+        // Depth came back down, so the page still dispatches afterwards.
+        btn.RemoveEventListener("click", loop);
+        int other = 0;
+        btn.AddEventListener("click", _ => other++);
+        btn.DispatchEvent(new UiEvent("click"));
+        Assert.AreEqual(1, other);
+    }
+
+    /// <summary>A dispatch whose listener throws still leaves the depth usable for the next dispatch.</summary>
+    [Test]
+    public void Dispatch_HandlerThrowingStillUnwinds()
+    {
+        var doc = Parse("<body><button id=btn>go</button></body>");
+        var btn = doc.GetElementById("btn");
+        Action<UiEvent> boom = _ => throw new InvalidOperationException("boom");
+        btn.AddEventListener("click", boom);
+        Assert.Throws<InvalidOperationException>(() => btn.DispatchEvent(new UiEvent("click")));
+        btn.RemoveEventListener("click", boom);
+        int other = 0;
+        btn.AddEventListener("click", _ => other++);
+        Assert.IsTrue(btn.DispatchEvent(new UiEvent("click")));
+        Assert.AreEqual(1, other);
     }
 
     /// <summary>Dispatch no listeners does not throw.</summary>

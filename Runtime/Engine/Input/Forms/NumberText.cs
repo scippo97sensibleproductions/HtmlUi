@@ -19,10 +19,13 @@ internal static class NumberText
     }
 
     /// <summary>The number inside the min and max of the field, or nothing when it was never finished.</summary>
+    /// <remarks>Bounds are normalized the way <see cref="RangeValue"/> does: a max below the min counts as the min.</remarks>
     public static string Finish(Element field, string text)
     {
         if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) return "";
-        double inside = Math.Max(Math.Min(number, FormControls.NumberOf(field, "max") ?? number), FormControls.NumberOf(field, "min") ?? double.MinValue);
+        double min = FormControls.NumberOf(field, "min") ?? double.MinValue;
+        double max = Math.Max(FormControls.NumberOf(field, "max") ?? number, min);
+        double inside = Math.Clamp(number, min, max);
         return inside == number ? text : inside.ToString("0.######", CultureInfo.InvariantCulture);
     }
 }

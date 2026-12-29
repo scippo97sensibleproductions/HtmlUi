@@ -10,6 +10,20 @@ internal sealed class ClickActions(Document document, FocusController focus, Sel
     /// <summary>Raised when a control was clicked or submitted and no listener prevented it.</summary>
     public event Action<Element>? Activated;
 
+    /// <summary>True while a click is being processed; a handler that submits again must not recurse through here.</summary>
+    private bool isClicking;
+
+    /// <summary>Re-entry guard for <see cref="Click"/>; see <see cref="Click"/>.</summary>
+    private bool TryEnterClick()
+    {
+        if (isClicking) return false;
+        isClicking = true;
+        return true;
+    }
+
+    /// <summary>Leaves <see cref="Click"/>; runs even when a listener threw.</summary>
+    private void ExitClick() => isClicking = false;
+
     /// <summary>Clicks the focused control, or the button of its form while a text field is edited. False without a focus.</summary>
     public bool Submit(bool isEditing)
     {
@@ -34,7 +48,19 @@ internal sealed class ClickActions(Document document, FocusController focus, Sel
     }
 
     /// <summary>A disabled control gets no click event, whichever key or button asks for it.</summary>
+    /// <remarks>
+    /// Re-entering while a click is being processed (a click or <see cref="Activated"/> handler that submits,
+    /// clicks or cancels again) is dropped: without this the handlers climb the call stack through
+    /// <see cref="Submit(bool)"/> indefinitely, even though each nested dispatch is individually bounded.
+    /// </remarks>
     public void Click(Element target)
+    {
+        if (!TryEnterClick()) return;
+        try { ClickCore(target); }
+        finally { ExitClick(); }
+    }
+
+    private void ClickCore(Element target)
     {
         if (target.Closest(FocusRules.IsFocusTarget)?.HasAttribute("disabled") == true) return;
         if (!target.DispatchEvent(new UiEvent("click"))) return;

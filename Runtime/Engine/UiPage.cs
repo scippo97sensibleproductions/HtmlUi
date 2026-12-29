@@ -15,6 +15,8 @@ public sealed class UiPage
     /// <summary>Loads a page with its stylesheets and fonts through the loader. Without fonts, those of the computer are used.</summary>
     public static UiPage Load(string path, IResourceLoader loader, IImageMetrics images, ILocalFonts? fonts = null)
     {
+        ArgumentNullException.ThrowIfNull(loader);
+        ArgumentNullException.ThrowIfNull(images);
         var loaded = new PageLoader(loader).Load(path);
         var diagnostics = loaded.Document.Diagnostics;
         ReferenceChecks.Report(loaded.Document, path);
@@ -23,7 +25,7 @@ public sealed class UiPage
         var styles = new StyleEngine(diagnostics) { ResolveUrl = ResolveUrl };
         foreach (var sheet in loaded.Stylesheets) styles.AddStylesheet(sheet);
         var library = new FontLoader(loader, fonts ?? SystemFonts.Shared, diagnostics).Load(loaded.Stylesheets);
-        return new UiPage(loaded.Document, new FramePipeline(loaded.Document, styles, library, images, ResolveUrl));
+        return new UiPage(loaded.Document, new FramePipeline(loaded.Document, styles, library, new SafeImages(images), ResolveUrl));
     }
 
     /// <summary>Ends pages whose listeners change something every time.</summary>
@@ -34,6 +36,7 @@ public sealed class UiPage
 
     /// <summary>Virtual lists, whose rows depend on the scroll position.</summary>
     private readonly List<IPageRows> virtualLists = [];
+    private readonly int ownerThread = Environment.CurrentManagedThreadId;
     private double? lastUpdate;
     private bool redrawPending;
     private bool inputPending;
@@ -45,6 +48,17 @@ public sealed class UiPage
         Document = document;
         this.frame = frame;
         input = new PageInput(document, () => frame.Order);
+    }
+
+    /// <summary>
+    /// A page is main-thread state; calling it from another thread tears hover/focus/edit state into
+    /// unnamed crashes. Refuse loudly instead: the fill code and loaders may work on other threads,
+    /// but every Update and input call must happen on the thread that loaded the page.
+    /// </summary>
+    private void CheckThread()
+    {
+        if (Environment.CurrentManagedThreadId != ownerThread)
+            throw new InvalidOperationException("A UiPage must be used from the thread that loaded it (the main thread); concurrent use corrupts focus, hover and editing state.");
     }
 
     /// <summary>The page document.</summary>
@@ -102,7 +116,11 @@ public sealed class UiPage
     }
 
     /// <summary>Sets the device size; scale and layout viewport follow the meta viewport rule.</summary>
-    public void SetViewport(int deviceWidth, int deviceHeight) => frame.SetViewport(deviceWidth, deviceHeight);
+    public void SetViewport(int deviceWidth, int deviceHeight)
+    {
+        CheckThread();
+        frame.SetViewport(deviceWidth, deviceHeight);
+    }
 
     /// <summary>
     /// Computes styles and layout for the first time, so that code can measure and focus elements. Events such as the
@@ -110,6 +128,7 @@ public sealed class UiPage
     /// </summary>
     public void Prepare(double timeSeconds)
     {
+        CheckThread();
         lastUpdate = timeSeconds;
         redrawPending = inputPending = true;
         frame.Update(timeSeconds);
@@ -118,6 +137,7 @@ public sealed class UiPage
     /// <summary>Redoes whatever changed since the last call; returns true when a redraw is needed.</summary>
     public bool Update(double timeSeconds)
     {
+        CheckThread();
         lastUpdate = timeSeconds;
         bool redraw = Refresh(timeSeconds) || redrawPending;
         redrawPending = false;
@@ -200,7 +220,11 @@ public sealed class UiPage
             "change something only when it is different from before", "", 0, 0);
     }
 
-    public void PointerMove(float x, float y) => input.PointerMove(ToCss(x), ToCss(y));
+    public void PointerMove(float x, float y)
+    {
+        CheckThread();
+        input.PointerMove(ToCss(x), ToCss(y));
+    }
 
     /// <summary>Without a size there is no scale yet.</summary>
     private float ToCss(float devicePx) => Scale > 0f ? devicePx / Scale : devicePx;
@@ -209,20 +233,37 @@ public sealed class UiPage
     public bool IsDragging => input.IsDragging;
 
     /// <summary>Presses a button at the pointer: 0 is the primary, 1 the secondary, 2 the middle one.</summary>
-    public void PointerDown(int button) => input.PointerDown(button);
+    public void PointerDown(int button)
+    {
+        CheckThread();
+        input.PointerDown(button);
+    }
 
     /// <summary>Releases a button; a control pressed and released by the primary button is clicked.</summary>
-    public void PointerUp(int button) => input.PointerUp(button);
+    public void PointerUp(int button)
+    {
+        CheckThread();
+        input.PointerUp(button);
+    }
 
     /// <summary>The pointer left the page: nothing is hovered or pressed any more.</summary>
-    public void PointerLeave() => input.PointerLeave();
+    public void PointerLeave()
+    {
+        CheckThread();
+        input.PointerLeave();
+    }
 
     /// <summary>Scrolls what is under the pointer.</summary>
-    public void Wheel(float dx, float dy) => input.Wheel(ToCss(dx), ToCss(dy));
+    public void Wheel(float dx, float dy)
+    {
+        CheckThread();
+        input.Wheel(ToCss(dx), ToCss(dy));
+    }
 
     /// <summary>Moves the focus; false when there is nothing in that direction.</summary>
     public bool Navigate(NavDirection direction)
     {
+        CheckThread();
         PrepareStep();
         return input.Navigate(direction);
     }
@@ -230,15 +271,24 @@ public sealed class UiPage
     /// <summary>What the Tab key does: focuses the next control in the order of the page, or the previous one.</summary>
     public bool MoveFocus(bool backwards = false)
     {
+        CheckThread();
         PrepareStep();
         return input.MoveFocus(backwards);
     }
 
     /// <summary>Clicks the focused control; false when nothing has the focus.</summary>
-    public bool Submit() => input.Submit();
+    public bool Submit()
+    {
+        CheckThread();
+        return input.Submit();
+    }
 
     /// <summary>The back key; false when the page has no use for it. During a drag it only ends the drag.</summary>
-    public bool Cancel() => input.Cancel();
+    public bool Cancel()
+    {
+        CheckThread();
+        return input.Cancel();
+    }
 
     /// <summary>The draggable that is on its way, by pointer or by keys, or null.</summary>
     public Element? DraggedElement => input.DraggedElement;
@@ -247,19 +297,35 @@ public sealed class UiPage
     /// The grab key: picks up the focused draggable, then the directions choose a place, and Submit or a second Grab drops.
     /// False when the focus is on nothing that can be dragged.
     /// </summary>
-    public bool Grab() => input.Grab();
+    public bool Grab()
+    {
+        CheckThread();
+        return input.Grab();
+    }
 
     /// <summary>Ends a drag without a drop, for example when the page is covered; false without one.</summary>
-    public bool CancelDrag() => input.CancelDrag();
+    public bool CancelDrag()
+    {
+        CheckThread();
+        return input.CancelDrag();
+    }
 
     /// <summary>The text field that is being edited, or null. While there is one, letters and arrow keys belong to it.</summary>
     public Element? EditedField => input.Field?.Element;
 
     /// <summary>Writes text into the edited field, from the keyboard or the clipboard.</summary>
-    public void TypeText(string text) => input.Field?.Type(text);
+    public void TypeText(string text)
+    {
+        CheckThread();
+        input.Field?.Type(text);
+    }
 
     /// <summary>Moves the caret or deletes in the edited field; select extends the selection, word goes word by word.</summary>
-    public void PressEditKey(EditKey key, bool select = false, bool word = false) => input.Field?.Press(key, select, word);
+    public void PressEditKey(EditKey key, bool select = false, bool word = false)
+    {
+        CheckThread();
+        input.Field?.Press(key, select, word);
+    }
 
     /// <summary>The selected text of the edited field; empty without one and for passwords.</summary>
     public string SelectedText => input.Field?.SelectedText ?? "";
@@ -272,10 +338,15 @@ public sealed class UiPage
     /// </summary>
     public bool Focus(Element element, bool visible = true)
     {
+        CheckThread();
         if (lastUpdate is { } time && Document.Dirty != DirtyFlags.None) redrawPending |= Refresh(time);
         return input.Focus(element, visible);
     }
 
     /// <summary>Takes the focus away.</summary>
-    public void Blur() => input.Blur();
+    public void Blur()
+    {
+        CheckThread();
+        input.Blur();
+    }
 }

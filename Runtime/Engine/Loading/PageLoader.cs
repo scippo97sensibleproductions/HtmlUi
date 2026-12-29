@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using HtmlUi.Css;
 using HtmlUi.Dom;
@@ -19,7 +20,11 @@ internal sealed class PageLoader(IResourceLoader loader)
     {
         string safePath = path ?? "";
         var diagnostics = new DiagnosticBag();
-        if (!loader.TryReadText(safePath, out string? html)) html = NotFound(safePath, diagnostics);
+        // A loader that throws, or claims success with null text, is a missing page — never a crash.
+        string? html = null;
+        try { if (loader.TryReadText(safePath, out string? read)) html = read; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { html = null; }
+        if (html == null) html = NotFound(safePath, diagnostics);
         else html = Limited(html, safePath, diagnostics);
         Document document = HtmlParser.Parse(html, safePath, diagnostics);
         if (document.Root == null) return new LoadedDocument(document, []);
@@ -78,7 +83,10 @@ internal sealed class PageLoader(IResourceLoader loader)
     /// <summary>Reads and parses one stylesheet file; a missing file is LOAD001 at the link.</summary>
     private Stylesheet? ReadStylesheet(string address, int line, int column, string pagePath, DiagnosticBag diagnostics)
     {
-        if (!loader.TryReadText(address, out string? css))
+        string? css = null;
+        try { if (loader.TryReadText(address, out string? read)) css = read; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { css = null; }
+        if (css == null)
         {
             diagnostics.Error("LOAD001", $"stylesheet '{address}' not found", LinkHint, pagePath, line, column);
             return null;

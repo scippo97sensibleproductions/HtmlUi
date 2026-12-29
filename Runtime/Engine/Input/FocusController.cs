@@ -15,6 +15,8 @@ internal sealed class FocusController
     private bool focusedVisible;
     private bool refreshedOnce;
     private Element? modal;
+    private int focusDepth;
+    private bool focusLoopReported;
 
     /// <summary>Creates the controller for one document; the document is the only input the controller ever reads.</summary>
     public FocusController(Document document) => this.document = document;
@@ -28,13 +30,44 @@ internal sealed class FocusController
     /// <summary>Raised after the element states and the blur/focus events, with the new element or null.</summary>
     public event Action<Element?>? Changed;
 
+    /// <summary>Most nested focus moves allowed before a looping handler is cut off; see <see cref="Focus"/>.</summary>
+    private const int MaxFocusDepth = 8;
+
     /// <summary>
     /// Moves focus to an element that can take it inside the current modal scope; returns false with no effect otherwise.
     /// Focus state is updated before any event fires, and a handler that moves focus itself ends the outdated move.
+    /// Nested moves from inside a focus/blur handler or the Changed notification are bounded: past
+    /// <see cref="MaxFocusDepth"/> the move is refused and HTML010 is reported once, so two listeners that keep
+    /// handing focus back and forth settle instead of overflowing the stack.
     /// </summary>
     public bool Focus(Element element, bool visible)
     {
-        if (element == null || !FocusRules.CanFocus(element) || !ModalScope.Allows(modal, element)) return false;
+        if (element == null || !ReferenceEquals(element.OwnerDocument, document) || !FocusRules.CanFocus(element) || !ModalScope.Allows(modal, element)) return false;
+        if (focusDepth >= MaxFocusDepth)
+        {
+            ReportFocusLoop(element);
+            return false;
+        }
+        focusDepth++;
+        try { return FocusCore(element, visible); }
+        finally { focusDepth--; }
+    }
+
+    /// <summary>HTML010 once when focus/blur/Changed handlers keep moving the focus.</summary>
+    private void ReportFocusLoop(Element element)
+    {
+        if (focusLoopReported) return;
+        focusLoopReported = true;
+        document.Diagnostics.Warn("HTML010", $"focus handlers keep moving the focus (last move to '{Describe(element)}'), so the move was refused and focus settled",
+            "do not move the focus from inside a focus, blur or FocusChanged handler unconditionally; only move it when it is not already there",
+            "", element.SourceLine, element.SourceColumn);
+    }
+
+    /// <summary>Names an element for diagnostics: its id, else its tag and source position.</summary>
+    private static string Describe(Element element) => element.Id.Length > 0 ? element.Id : $"<{element.TagName}> at line {element.SourceLine}";
+
+    private bool FocusCore(Element element, bool visible)
+    {
         if (ReferenceEquals(element, focused))
         {
             bool wasVisible = (element.State & ElementState.FocusVisible) != 0;
@@ -74,7 +107,11 @@ internal sealed class FocusController
         return true;
     }
 
-    /// <summary>Clears the current focus, firing blur on the old element and Changed with null; a no-op when nothing is focused.</summary>
+    /// <summary>
+    /// Clears the current focus, firing blur on the old element and Changed with null; a no-op when nothing is focused.
+    /// A blur handler that moves the focus keeps it (the Changed notification is then skipped), and a handler that
+    /// blurs again from inside the notification is bounded by the same depth as <see cref="Focus"/>.
+    /// </summary>
     public void Blur()
     {
         Element? old = focused;
@@ -84,7 +121,10 @@ internal sealed class FocusController
         focusedVisible = false;
         old.DispatchEvent(new UiEvent("blur", bubbles: false));
         if (focused != null) return;
-        Changed?.Invoke(null);
+        if (focusDepth >= MaxFocusDepth) { ReportFocusLoop(old); return; }
+        focusDepth++;
+        try { Changed?.Invoke(null); }
+        finally { focusDepth--; }
     }
 
     /// <summary>
@@ -99,7 +139,7 @@ internal sealed class FocusController
         bool changed = ReconcileModal(visible);
         if (!changed)
         {
-            if (focused != null && (!focused.IsAttachedToDocument || !FocusRules.CanFocus(focused) || !ModalScope.Allows(modal, focused)))
+            if (focused != null && (!ReferenceEquals(focused.OwnerDocument, document) || !focused.IsAttachedToDocument || !FocusRules.CanFocus(focused) || !ModalScope.Allows(modal, focused)))
             {
                 Blur();
                 changed = true;

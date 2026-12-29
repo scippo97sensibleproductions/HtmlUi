@@ -6,6 +6,20 @@ This file lists what each version of HtmlUi contains.
 
 - Install: every release now attaches `com.htmlui-<version>.tgz`. **Add package from tarball** in the Package Manager installs it with no Git URL and no `init.defaultObjectFormat` change. The tarball is unsigned, so Unity prints one notice that the package has no signature. Build one locally with `sh Tools~/pack.sh dist`.
 
+## 0.1.5
+
+Hardening release: a listener that re-enters the page from inside itself (the classic "refresh every field from the change handler" panel) can no longer freeze the game or overflow the stack. Driven by 170 adversarial tests that misuse the API the way generated code actually does.
+
+- Input: event dispatch is bounded — a listener that dispatches its own event from inside itself is cut off after 16 nested dispatches, reported once as HTML010, and the page stays alive. Depth unwinds even when a listener throws.
+- Input: a text field's commit cannot re-enter itself, and an external `value` rewrite while editing no longer resets the committed baseline (which swallowed the `change` event) or loops. The first rewrite is taken over; later ones wait until the field is left and are reported as HTML010 naming the field. `input` handlers may still reformat the value without losing the pending `change`.
+- Input: `Activated` handlers that submit, click or cancel again are dropped while a click is being processed, instead of recursing through the submit path until the stack overflows. Focus/blur/FocusChanged handlers that keep moving the focus back and forth are bounded the same way (HTML010 once, focus settles). Drag event handlers that grab/drop/cancel re-entrantly no longer desync the drag state into a phantom drag.
+- Input: a slider drag whose control was removed mid-drag no longer fires `change` on a detached element. Number fields clamp into normalized bounds (a max below the min counts as the min), matching `RangeValue`.
+- DOM: `Node.Children` returns a snapshot; casting it no longer hands out the live child list to corrupt parent/index/id bookkeeping.
+- Focus: elements from another page cannot take focus, and a focused element moved to another document loses focus on the old page instead of ghosting.
+- Loading: a loader or local-fonts provider that throws, or claims success with null content, degrades to the missing-page/missing-face diagnostics instead of crashing the load. A foreign `IImageMetrics` that throws or returns non-finite/negative sizes is treated as "unknown size".
+- Threading: a `UiPage` must be used from the thread that loaded it. Foreign-thread `Update`/input calls are refused with a named `InvalidOperationException` instead of tearing hover/focus/editing state into unnamed crashes. `MemoryResourceLoader` stays safe to fill from a download thread.
+- Lists: a key function returning null now throws a named error saying so, instead of silently merging rows.
+
 ## 0.1.4
 
 - Added: `display: grid` and `inline-grid` with `grid-template-columns/rows` (`fr`, `minmax()`, `repeat()`, `auto-fill`, `auto-fit`), `grid-auto-rows/columns/flow`, `grid-column`, `grid-row`, `justify-items`, `justify-self`, `place-items` and `place-self`.

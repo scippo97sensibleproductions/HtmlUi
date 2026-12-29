@@ -52,13 +52,13 @@ internal sealed class FormInput
         if (dragged != null && (!dragged.IsAttachedToDocument || !ModalScope.Allows(modal, dragged))) dragged = null;
     }
 
-    /// <summary>Finishes a drag; change fires only when the value actually moved.</summary>
+    /// <summary>Finishes a drag; change fires only when the value actually moved and the control is still there to hear it.</summary>
     public void Release()
     {
         if (dragged == null) return;
         var control = dragged;
         dragged = null;
-        if (hasMoved) control.DispatchEvent(new UiEvent("change"));
+        if (hasMoved && control.IsAttachedToDocument) control.DispatchEvent(new UiEvent("change"));
     }
 
     /// <summary>Left and right move a slider that has the focus; false when the focus should move instead.</summary>

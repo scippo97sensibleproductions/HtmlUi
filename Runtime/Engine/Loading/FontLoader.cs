@@ -90,12 +90,16 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
     }
 
     // One parsed face per file per Load, so shared files are read and parsed a single time.
+    // A provider that throws or lies (true with null bytes) is a missing face, never a crash:
+    // the attempted source is listed in LOAD002 either way.
     private FontFace? LoadUrl(string url)
     {
         if (parsedByKey.TryGetValue(url, out FontFace? cached))
             return cached;
-        if (!loader.TryReadBytes(url, out byte[]? bytes) || bytes == null)
-            return null;
+        byte[]? bytes = null;
+        try { if (loader.TryReadBytes(url, out byte[]? read)) bytes = read; }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException) { bytes = null; }
+        if (bytes == null) return null;
         return ParseOnce(url, bytes);
     }
 
@@ -106,8 +110,10 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
         string key = "local:" + name;
         if (parsedByKey.TryGetValue(key, out FontFace? cached))
             return cached;
-        if (!localFonts.TryRead(name, out byte[]? bytes) || bytes == null)
-            return null;
+        byte[]? bytes = null;
+        try { if (localFonts.TryRead(name, out byte[]? read)) bytes = read; }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException) { bytes = null; }
+        if (bytes == null) return null;
         return ParseOnce(key, bytes);
     }
 

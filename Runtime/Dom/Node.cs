@@ -19,8 +19,8 @@ public abstract class Node
     /// <summary>Parent when it is an element; null for children of the document or detached nodes.</summary>
     public Element? ParentElement { get; internal set; }
 
-    /// <summary>All child nodes (elements and text), in tree order.</summary>
-    public IReadOnlyList<Node> Children => children;
+    /// <summary>All child nodes (elements and text), in tree order. A snapshot: mutating it changes nothing.</summary>
+    public IReadOnlyList<Node> Children => [.. children];
 
     /// <summary>The document that created this node or that it was moved to. A document is its own.</summary>
     public Document OwnerDocument { get; internal set; }

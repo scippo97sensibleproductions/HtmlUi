@@ -21,7 +21,7 @@ const CODES: readonly Code[] = [
   row('HTML007', 'Info', 'An attribute such as onclick. HtmlUi does not run it', 'OnClick or AddEventListener in C#'),
   row('HTML008', 'Warning', 'for, commandfor, data-nav-* or data-cancel names an id that is missing or of the wrong kind', 'The message names the nearest id'),
   row('HTML009', 'Error', 'A comment, a tag or a quote never ends, so the rest of the page is missing', 'Add -->, > or the closing quote'),
-  row('HTML010', 'Warning', 'A listener for focus or hover changes the page every time it runs, so the page never rests', 'Change something only when it is different from before'),
+  row('HTML010', 'Warning', 'A listener re-enters the page (dispatches, submits, moves focus or rewrites a field) every time it runs, so the page never rests; the nested step is refused', 'Change something only when it is different from before, and never write back into a field from its own change handler'),
   row('CSS001', 'Error', 'The CSS cannot be read here', 'Look for a missing ; or : or }'),
   row('CSS002', 'Error', 'This at-rule does not exist', 'Only @media, @keyframes and @font-face work'),
   row('CSS003', 'Error', 'The selector is wrong or not supported. A warning when the rule still applies', 'See the selectors in the CSS reference'),
