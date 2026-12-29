@@ -6,3 +6,4 @@ Tools~/**/*.png
 BenchmarkDotNet.Artifacts/
 Tools~/build/Benchmarks/BenchmarkDotNet.Artifacts/
 bench*.log
+dist/

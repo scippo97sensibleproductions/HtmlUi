@@ -1,0 +1,51 @@
+name: Release tarball
+
+# On a version tag (or manually, with an existing tag name), pack
+# com.htmlui-<version>.tgz and attach it to that tag's GitHub Release.
+# Installing from the tarball needs no git URL and no SHA-256 git config,
+# unlike the Package Manager's git-URL route into this SHA-256 repository.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to attach the tarball to (default: v<package.json version>)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  tarball:
+    runs-on: ubuntu-latest
+    steps:
+      # SHA-256 repo: runner git defaults to SHA-1 ("mismatched algorithms"); set the format first.
+      - name: Configure git for SHA-256
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - id: tag
+        name: Resolve and verify the release tag
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          version=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' package.json | head -n 1)
+          tag="${TAG_INPUT:-$GITHUB_REF_NAME}"
+          if [ -z "$tag" ] || [ "$tag" = "main" ]; then tag="v$version"; fi
+          if [ "${tag#v}" != "$version" ]; then
+            echo "tag $tag does not match package.json version $version" >&2
+            exit 1
+          fi
+          echo "name=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Pack the tarball
+        run: sh Tools~/pack.sh dist
+      - name: Attach to the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          files: dist/*.tgz
+          generate_release_notes: true

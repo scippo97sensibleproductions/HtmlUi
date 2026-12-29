@@ -59,7 +59,15 @@ Android and the web, pages must be [loaded from memory](Documentation~/guide.md#
 
 ## Install
 
-> **Read this first: this repository uses SHA-256.**
+### Install from the tarball (no Git settings)
+
+1. Download `com.htmlui-<version>.tgz` from the [GitHub Release](https://github.com/scippo97sensibleproductions/HtmlUi/releases) for your version, for example `com.htmlui-0.1.4.tgz`.
+2. In the Package Manager, choose **Add package from tarball** and pick the file.
+3. Wait for the import. The Package Manager lists HtmlUi; the Console shows one notice that the tarball has no signature. That is expected.
+
+This route changes nothing in your Git configuration. It is verified on Unity 7000.0.0b2.
+
+> **Only the Git URL route needs this: this repository uses SHA-256.**
 > Without one Git setting, the Package Manager fails with
 > `fatal: mismatched algorithms: client sha1; server sha256`.
 
@@ -97,7 +105,7 @@ git config --global --unset init.defaultObjectFormat
 Unity can fetch the package again only while the setting is on, for example after you delete the `Library` folder or change the version. Every
 person and build machine that resolves your project needs it too.
 
-### Install without changing Git settings
+### Install by copying the folder
 
 Clone this repository (a normal `git clone` detects SHA-256 by itself) and copy the folder to `Packages/com.htmlui` in your project.
 Leave out the `.git` folder if your project is under version control.

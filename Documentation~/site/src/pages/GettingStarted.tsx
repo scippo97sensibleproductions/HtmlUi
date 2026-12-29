@@ -57,7 +57,7 @@ export default function GettingStarted() {
         rows={[
           ['Unity 7', 'With .NET 10 and C# 14. Unity 7 is still a prerelease; HtmlUi was developed on 7000.0.0b2 on Windows. Unity 6 and older do not work.'],
           ['The Input System package', 'The only package that HtmlUi depends on.'],
-          ['Git that supports SHA-256', 'To install from the Git URL. Tested with 2.54.'],
+          ['The release tarball', 'com.htmlui-<version>.tgz from the GitHub Release: the normal way to install, with no Git settings change.'],
           ['The .NET 10 SDK', 'Only for the command-line tool, which checks and draws pages without Unity.'],
         ]}
       />
@@ -67,19 +67,27 @@ export default function GettingStarted() {
       </P>
 
       <SectionHeader accent="#D83B01" icon={<Download size={16} strokeWidth={1.5} />}>Install the package</SectionHeader>
-      <Callout tone="orange" title="First, one Git setting">
-        <p>
-          The HtmlUi repository uses SHA-256. Unity fetches packages into an empty repository of your Git default, which is SHA-1, and
-          then fails with <InlineCode>fatal: mismatched algorithms: client sha1; server sha256</InlineCode>. Step 1 prevents that.
-        </p>
-      </Callout>
+      <Procedure
+        title="install from the release tarball"
+        steps={[
+          <>Download <InlineCode>{`com.htmlui-${VERSION}.tgz`}</InlineCode> from the <a href="https://github.com/scippo97sensibleproductions/HtmlUi/releases" target="_blank" rel="noreferrer">GitHub Release</a> for your version.</>,
+          <>In Unity, open <strong className="text-metro-text">Window → Package Manager</strong>, choose <strong className="text-metro-text">+ → Add package from tarball</strong>, and pick the file.</>,
+          <>Wait for the import. Unity prints one notice that the tarball has no signature; that is expected.</>,
+        ]}
+        verify="the Package Manager lists HtmlUi, and the Console shows no error."
+      />
+      <P>
+        This route changes nothing in your Git configuration. The Git URL route needs one setting: the repository uses SHA-256, Unity
+        fetches into an empty repository that defaults to SHA-1, and the fetch then fails with{' '}
+        <InlineCode>fatal: mismatched algorithms: client sha1; server sha256</InlineCode>.
+      </P>
       <CodeBlock language="powershell" code="git config --global init.defaultObjectFormat sha256" />
       <CodeBlock language="text" code={`https://github.com/scippo97sensibleproductions/HtmlUi.git#v${VERSION}`} />
       <Procedure
-        title="install from the Git URL"
+        title="or install from the Git URL"
         steps={[
           <>Run the first line above in a terminal.</>,
-          <>In Unity, open <strong className="text-metro-text">Window → Package Manager</strong>, choose <strong className="text-metro-text">+ → Add package from git URL</strong>, and enter the second line.</>,
+          <>In Unity, choose <strong className="text-metro-text">+ → Add package from git URL</strong>, and enter the second line.</>,
           <>Wait for the import. If the SHA-256 error stays, restart Unity Hub and the Editor, and try again.</>,
         ]}
         verify="the Package Manager lists HtmlUi, and the Console shows no error."
@@ -90,7 +98,7 @@ export default function GettingStarted() {
         <InlineCode>git config --global --unset init.defaultObjectFormat</InlineCode>. Unity needs the setting again whenever it fetches
         the package, for example after you delete the <InlineCode>Library</InlineCode> folder. So does every other person and build machine.
       </P>
-      <Callout tone="blue" title="Or install without the setting">
+      <Callout tone="blue" title="Or copy the folder">
         <p>
           Clone the repository. A normal <InlineCode>git clone</InlineCode> detects SHA-256 by itself. Then copy the folder to{' '}
           <InlineCode>Packages/com.htmlui</InlineCode> in your project, without its <InlineCode>.git</InlineCode> folder if your project

@@ -2,6 +2,10 @@
 
 This file lists what each version of HtmlUi contains.
 
+## Unreleased
+
+- Install: every release now attaches `com.htmlui-<version>.tgz`. **Add package from tarball** in the Package Manager installs it with no Git URL and no `init.defaultObjectFormat` change. The tarball is unsigned, so Unity prints one notice that the package has no signature. Build one locally with `sh Tools~/pack.sh dist`.
+
 ## 0.1.4
 
 - Added: `display: grid` and `inline-grid` with `grid-template-columns/rows` (`fr`, `minmax()`, `repeat()`, `auto-fill`, `auto-fit`), `grid-auto-rows/columns/flow`, `grid-column`, `grid-row`, `justify-items`, `justify-self`, `place-items` and `place-self`.
