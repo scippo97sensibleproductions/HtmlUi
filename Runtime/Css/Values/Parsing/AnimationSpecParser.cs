@@ -30,14 +30,13 @@ internal static class AnimationSpecParser
     /// <summary>Gives one token to the part of the spec it belongs to; each part may appear only once.</summary>
     private static bool TryConsumeToken(string token, ref AnimationSpec spec, ref SeenFlags seen)
     {
-        string lower = token.ToLowerInvariant();
         if (LengthParser.TryParseTime(token, out float seconds)) return seen.TryTime(ref spec, seconds);
-        if (lower == "infinite") { if (seen.Iteration) return false; seen.Iteration = true; spec = spec with { Iterations = float.PositiveInfinity }; return true; }
+        if (token.Equals("infinite", System.StringComparison.OrdinalIgnoreCase)) { if (seen.Iteration) return false; seen.Iteration = true; spec = spec with { Iterations = float.PositiveInfinity }; return true; }
         if (EasingParser.TryParse(token, out Easing? easing)) { if (seen.Easing) return false; seen.Easing = true; spec = spec with { Easing = easing }; return true; }
-        if (lower is "normal" or "reverse" or "alternate" or "alternate-reverse") return seen.TryDirection(ref spec, lower);
-        if (lower is "forwards" or "backwards" or "both") return seen.TryFill(ref spec, lower);
-        if (lower == "none") { if (seen.Name) return false; seen.Name = true; spec = spec with { Name = "none" }; return true; }
-        if (lower is "running" or "paused") { if (seen.Play) return false; seen.Play = true; spec = spec with { Paused = lower == "paused" }; return true; }
+        if (token.Equals("normal", System.StringComparison.OrdinalIgnoreCase) || token.Equals("reverse", System.StringComparison.OrdinalIgnoreCase) || token.Equals("alternate", System.StringComparison.OrdinalIgnoreCase) || token.Equals("alternate-reverse", System.StringComparison.OrdinalIgnoreCase)) return seen.TryDirection(ref spec, token);
+        if (token.Equals("forwards", System.StringComparison.OrdinalIgnoreCase) || token.Equals("backwards", System.StringComparison.OrdinalIgnoreCase) || token.Equals("both", System.StringComparison.OrdinalIgnoreCase)) return seen.TryFill(ref spec, token);
+        if (token.Equals("none", System.StringComparison.OrdinalIgnoreCase)) { if (seen.Name) return false; seen.Name = true; spec = spec with { Name = "none" }; return true; }
+        if (token.Equals("running", System.StringComparison.OrdinalIgnoreCase) || token.Equals("paused", System.StringComparison.OrdinalIgnoreCase)) { if (seen.Play) return false; seen.Play = true; spec = spec with { Paused = token.Equals("paused", System.StringComparison.OrdinalIgnoreCase) }; return true; }
         if (LengthParser.TryParseNumber(token, out float count)) return seen.TryIterations(ref spec, count);
         if (seen.Name || !IsIdentifierLike(token)) return false;
         seen.Name = true;
@@ -100,23 +99,23 @@ internal static class AnimationSpecParser
             return true;
         }
 
-        /// <summary>Applies a direction keyword once.</summary>
-        public bool TryDirection(ref AnimationSpec spec, string lower)
+        /// <summary>Applies the direction keyword in <paramref name="token"/> once.</summary>
+        public bool TryDirection(ref AnimationSpec spec, string token)
         {
             if (direction) return false;
             direction = true;
-            spec = spec with { Reverse = lower is "reverse" or "alternate-reverse" };
-            spec = spec with { Alternate = lower is "alternate" or "alternate-reverse" };
+            spec = spec with { Reverse = token.Equals("reverse", System.StringComparison.OrdinalIgnoreCase) || token.Equals("alternate-reverse", System.StringComparison.OrdinalIgnoreCase) };
+            spec = spec with { Alternate = token.Equals("alternate", System.StringComparison.OrdinalIgnoreCase) || token.Equals("alternate-reverse", System.StringComparison.OrdinalIgnoreCase) };
             return true;
         }
 
-        /// <summary>Applies a fill-mode keyword once.</summary>
-        public bool TryFill(ref AnimationSpec spec, string lower)
+        /// <summary>Applies the fill-mode keyword in <paramref name="token"/> once.</summary>
+        public bool TryFill(ref AnimationSpec spec, string token)
         {
             if (fill) return false;
             fill = true;
-            spec = spec with { FillForwards = lower is "forwards" or "both" };
-            spec = spec with { FillBackwards = lower is "backwards" or "both" };
+            spec = spec with { FillForwards = token.Equals("forwards", System.StringComparison.OrdinalIgnoreCase) || token.Equals("both", System.StringComparison.OrdinalIgnoreCase) };
+            spec = spec with { FillBackwards = token.Equals("backwards", System.StringComparison.OrdinalIgnoreCase) || token.Equals("both", System.StringComparison.OrdinalIgnoreCase) };
             return true;
         }
 

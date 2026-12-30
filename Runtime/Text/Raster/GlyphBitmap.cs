@@ -1,4 +1,6 @@
 #nullable enable
+using System.Collections.Generic;
+
 namespace HtmlUi.Text;
 
 /// <summary>Coverage bitmap of one rasterised glyph; row 0 is the top row.</summary>
@@ -20,5 +22,5 @@ public sealed class GlyphBitmap
     public int Top { get; init; }
 
     /// <summary>Coverage bytes, one per texel, row 0 at the top.</summary>
-    public byte[] Coverage { get; init; } = [];
+    public IReadOnlyList<byte> Coverage { get; init; } = [];
 }

@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Unity;
 
 /// <summary>Timing of held caret keys.</summary>
-public sealed class KeyRepeatTests
+internal sealed class KeyRepeatTests
 {
     [Test] public void HeldKeyActsAtOnceThenRepeatsAfterADelay()
     {

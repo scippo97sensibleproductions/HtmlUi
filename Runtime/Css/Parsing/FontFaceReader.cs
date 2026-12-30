@@ -112,7 +112,7 @@ internal sealed class FontFaceReader(CssScanner s, string source, DiagnosticBag 
     private int ParseWeight(Declaration d)
     {
         if (FontWeightParser.TryParse(d.Value, out int weight)) return weight;
-        if (d.Value.Trim().Contains(' '))
+        if (d.Value.Trim().Contains(' ', System.StringComparison.Ordinal))
         {
             CssReports.SyntaxError(bag, source, $"invalid font-weight \"{d.Value.Trim()}\"", "write one @font-face per weight", d.Line, d.Column);
             return 400;
@@ -132,8 +132,8 @@ internal sealed class FontFaceReader(CssScanner s, string source, DiagnosticBag 
             if (sc.Eof) break;
             if (sc.Cur == ',') { sc.Advance(); continue; }
             int start = sc.Pos;
-            string fn = sc.ReadIdent().ToLowerInvariant();
-            if (fn == "url")
+            string fn = sc.ReadIdent();
+            if (fn.Equals("url", System.StringComparison.OrdinalIgnoreCase))
             {
                 if (UrlFunction.ReadAt(d.Value, start) is not { } url)
                 {
@@ -141,7 +141,7 @@ internal sealed class FontFaceReader(CssScanner s, string source, DiagnosticBag 
                     break;
                 }
                 while (sc.Pos < url.End) sc.Advance();
-                list.Add(new FontSource { Url = url.Address });
+                list.Add(new FontSource { Path = url.Address });
                 continue;
             }
             sc.SkipWsAndComments();
@@ -152,8 +152,8 @@ internal sealed class FontFaceReader(CssScanner s, string source, DiagnosticBag 
             }
             sc.Advance();
             sc.SkipWsAndComments();
-            string inner = fn == "local" ? sc.ReadIdentOrString() : SkipFunctionArgs(sc);
-            if (fn == "local")
+            string inner = fn.Equals("local", System.StringComparison.OrdinalIgnoreCase) ? sc.ReadIdentOrString() : SkipFunctionArgs(sc);
+            if (fn.Equals("local", System.StringComparison.OrdinalIgnoreCase))
             {
                 sc.SkipWsAndComments();
                 if (sc.Eof || sc.Cur != ')')
@@ -165,7 +165,7 @@ internal sealed class FontFaceReader(CssScanner s, string source, DiagnosticBag 
                 list.Add(new FontSource { Local = inner });
                 continue;
             }
-            if (fn is "format" or "tech") { /* args skipped above */ }
+            if (fn.Equals("format", System.StringComparison.OrdinalIgnoreCase) || fn.Equals("tech", System.StringComparison.OrdinalIgnoreCase)) { /* args skipped above */ }
             else CssReports.SyntaxError(bag, source, $"unknown font source \"{fn}(...)\"", "use url(...) or local(...)", d.Line, d.Column);
         }
         return list.ToArray();

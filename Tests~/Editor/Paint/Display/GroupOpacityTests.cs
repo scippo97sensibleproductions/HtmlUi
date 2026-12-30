@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using HtmlUi.Css;
@@ -16,7 +17,7 @@ namespace HtmlUi.Tests.Paint.Display;
 /// the group and the page without it, so opacities of 0 and 1, which are drawn without any group, give every other one.
 /// </summary>
 [TestFixture]
-public sealed class GroupOpacityTests
+internal sealed class GroupOpacityTests
 {
     private const int Width = 160, Height = 120;
 
@@ -36,8 +37,8 @@ public sealed class GroupOpacityTests
     private static byte[] Render(UiPage page, float scale = 1f)
     {
         var image = new RasterImage((int)(Width * scale), (int)(Height * scale));
-        new SoftwareRasterizer().Render(page.DisplayList, new DisplayTestHelpers.TestTextures(new PaintContext { Atlas = page.Atlas, Baked = page.Baked }), image, Color4.Black);
-        return image.Rgba;
+        SoftwareRasterizer.Render(page.DisplayList, new DisplayTestHelpers.TestTextures(new PaintContext { Atlas = page.Atlas, Baked = page.Baked }), image, Color4.Black);
+        return (byte[])image.Rgba;
     }
 
     /// <summary>Replaces every "@0.4" in the body by an opacity; which ones are shown in full is given by the bits.</summary>
@@ -56,7 +57,7 @@ public sealed class GroupOpacityTests
         return (result.ToString(), weight);
     }
 
-    private static UiPage OpenFaded(string body, float scale = 1f) => Open(body.Replace("@", "opacity:"), scale);
+    private static UiPage OpenFaded(string body, float scale = 1f) => Open(body.Replace("@", "opacity:", StringComparison.Ordinal), scale);
 
     /// <summary>The largest difference of a channel to the mix of all pages with the groups shown or hidden.</summary>
     private static float WorstDifference(string body, float scale = 1f)
@@ -102,23 +103,24 @@ public sealed class GroupOpacityTests
     /// <summary>Random pages with up to four groups inside and beside each other.</summary>
     [Test] public void RandomPagesFadeAsOnePicture([Range(1, 60)] int seed)
     {
-        var random = new Random(seed);
+        var random = new SeededRandom(seed);
         int groups = 0;
         string body = string.Concat(Enumerable.Range(0, 4).Select(_ => Box(0)));
         Assert.LessOrEqual(WorstDifference(body), 3f, body);
 
         string Box(int depth)
         {
-            var style = new StringBuilder($"left:{random.Next(-20, 110)}px;top:{random.Next(-20, 80)}px;width:{random.Next(10, 90)}px;height:{random.Next(10, 70)}px;");
+            var style = new StringBuilder();
+            style.Append(CultureInfo.InvariantCulture, $"left:{random.Next(-20, 110)}px;top:{random.Next(-20, 80)}px;width:{random.Next(10, 90)}px;height:{random.Next(10, 70)}px;");
             string color = $"rgba({random.Next(256)},{random.Next(256)},{random.Next(256)},{random.Next(1, 5) / 4f})";
             bool isGroup = groups < 4 && random.Next(2) == 0;
-            if (isGroup) { groups++; style.Append($"@0.{random.Next(1, 10)};"); }
-            if (random.Next(4) > 0) style.Append($"background:{color};");
-            if (random.Next(4) == 0) style.Append($"border:{random.Next(1, 8)}px solid {color};");
-            if (random.Next(4) == 0) style.Append($"border-radius:{random.Next(1, 30)}px;");
-            if (random.Next(5) == 0) style.Append($"box-shadow:3px 2px {random.Next(0, 9)}px #000;");
+            if (isGroup) { groups++; style.Append(CultureInfo.InvariantCulture, $"@0.{random.Next(1, 10)};"); }
+            if (random.Next(4) > 0) style.Append(CultureInfo.InvariantCulture, $"background:{color};");
+            if (random.Next(4) == 0) style.Append(CultureInfo.InvariantCulture, $"border:{random.Next(1, 8)}px solid {color};");
+            if (random.Next(4) == 0) style.Append(CultureInfo.InvariantCulture, $"border-radius:{random.Next(1, 30)}px;");
+            if (random.Next(5) == 0) style.Append(CultureInfo.InvariantCulture, $"box-shadow:3px 2px {random.Next(0, 9)}px #000;");
             if (random.Next(5) == 0) style.Append("overflow:hidden;");
-            if (random.Next(6) == 0) style.Append($"transform:rotate({random.Next(-90, 90)}deg);");
+            if (random.Next(6) == 0) style.Append(CultureInfo.InvariantCulture, $"transform:rotate({random.Next(-90, 90)}deg);");
             if (random.Next(8) == 0) style.Append("clip-path:polygon(0 0, 100% 20%, 60% 100%);");
             string inside = random.Next(3) == 0 ? "Ab" : "";
             for (int i = random.Next(3); i > 0 && depth < 3; i--) inside += Box(depth + 1);
@@ -168,7 +170,7 @@ public sealed class GroupOpacityTests
     [Test] public void TheNextFrameShowsTheNextOpacity()
     {
         const string Body = "<div id=t class='a g' style='opacity:{0}'>Text<div class=b></div></div>";
-        var page = Open(string.Format(Body, "1"));
+        var page = Open(string.Format(CultureInfo.InvariantCulture, Body, "1"));
         var full = Render(page);
         double time = 0;
         foreach (string opacity in new[] { "0.999", "0.5", "0.4", "0.001", "0", "0.4", "1" })
@@ -176,7 +178,7 @@ public sealed class GroupOpacityTests
             page.Document.GetElementById("t").SetStyle("opacity", opacity);
             Assert.IsTrue(page.Update(time += 0.1));
             Assert.IsFalse(page.Update(time += 0.1), "nothing changed");
-            Assert.AreEqual(Render(Open(string.Format(Body, opacity))), Render(page), opacity);
+            Assert.AreEqual(Render(Open(string.Format(CultureInfo.InvariantCulture, Body, opacity))), Render(page), opacity);
             if (opacity is "0.999") Assert.LessOrEqual(Render(page).Zip(full, static (a, b) => Math.Abs(a - b)).Max(), 1);
         }
         Assert.AreEqual(full, Render(page));
@@ -186,12 +188,12 @@ public sealed class GroupOpacityTests
     [Test] public void AChangeInsideALayerShowsInTheNextFrame()
     {
         const string Body = "<div class='a g' style='opacity:.5'>Text<div class=b id=t style='{0}'></div></div>";
-        var page = Open(string.Format(Body, ""));
+        var page = Open(string.Format(CultureInfo.InvariantCulture, Body, ""));
         var before = Render(page);
         page.Document.GetElementById("t").SetStyle("left", "45px");
         page.Update(0.1);
         Assert.AreNotEqual(before, Render(page));
-        Assert.AreEqual(Render(Open(string.Format(Body, "left:45px"))), Render(page));
+        Assert.AreEqual(Render(Open(string.Format(CultureInfo.InvariantCulture, Body, "left:45px"))), Render(page));
     }
 
     /// <summary>A fade runs every frame, so building it again takes no new memory.</summary>

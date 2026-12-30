@@ -6,8 +6,9 @@ namespace HtmlUi.Tests.Dom;
 
 /// <summary>Direct tests for the internal building blocks behind Element and the parser.</summary>
 [TestFixture]
-public class InternalTypesTests
+internal class InternalTypesTests
 {
+    private static readonly string[] ExpectedAttributeMapPreservesInsertionOrderAndReportsChanges = new[] { "b", "a" };
     /// <summary>Make element.</summary>
     private static Element MakeElement(Document doc, string tag, string id = "")
     {
@@ -18,7 +19,7 @@ public class InternalTypesTests
 
     /// <summary>Attribute map preserves insertion order and reports changes.</summary>
     [Test]
-    public void AttributeMap_PreservesInsertionOrderAndReportsChanges()
+    public void AttributeMapPreservesInsertionOrderAndReportsChanges()
     {
         var map = new HtmlUi.Dom.AttributeMap();
         Assert.IsTrue(map.Set("b", "2"));
@@ -28,7 +29,7 @@ public class InternalTypesTests
         Assert.AreEqual(2, map.Count);
         var keys = new List<string>();
         foreach (var kv in map) keys.Add(kv.Key);
-        Assert.AreEqual(new[] { "b", "a" }, keys.ToArray());
+        Assert.AreEqual(ExpectedAttributeMapPreservesInsertionOrderAndReportsChanges, keys.ToArray());
         Assert.IsTrue(map.Remove("b"));
         Assert.IsFalse(map.Remove("b"));
         Assert.AreEqual("9", map["a"]);
@@ -36,7 +37,7 @@ public class InternalTypesTests
 
     /// <summary>Open elements implied closes and pops.</summary>
     [Test]
-    public void OpenElements_ImpliedClosesAndPops()
+    public void OpenElementsImpliedClosesAndPops()
     {
         var doc = HtmlParser.Parse("<body></body>", "t", new DiagnosticBag());
         var open = new HtmlUi.Dom.OpenElements();
@@ -57,7 +58,7 @@ public class InternalTypesTests
 
     /// <summary>Open elements block closes paragraph.</summary>
     [Test]
-    public void OpenElements_BlockClosesParagraph()
+    public void OpenElementsBlockClosesParagraph()
     {
         var doc = HtmlParser.Parse("<body></body>", "t", new DiagnosticBag());
         var open = new HtmlUi.Dom.OpenElements();
@@ -72,7 +73,7 @@ public class InternalTypesTests
 
     /// <summary>Element id index register rename and lookup.</summary>
     [Test]
-    public void ElementIdIndex_RegisterRenameAndLookup()
+    public void ElementIdIndexRegisterRenameAndLookup()
     {
         var doc = HtmlParser.Parse("<body><div id=host></div></body>", "t", new DiagnosticBag());
         var host = doc.GetElementById("host");
@@ -88,7 +89,7 @@ public class InternalTypesTests
 
     /// <summary>Document diagnostics is the parse bag.</summary>
     [Test]
-    public void DocumentDiagnostics_IsTheParseBag()
+    public void DocumentDiagnosticsIsTheParseBag()
     {
         var bag = new DiagnosticBag();
         var doc = HtmlParser.Parse("<body><div></div></body>", "t.html", bag);
@@ -102,7 +103,7 @@ public class InternalTypesTests
 
     /// <summary>Diagnostic bag caps at1000 and counts dropped.</summary>
     [Test]
-    public void DiagnosticBag_CapsAt1000AndCountsDropped()
+    public void DiagnosticBagCapsAt1000AndCountsDropped()
     {
         var bag = new DiagnosticBag();
         for (int i = 0; i < 1500; i++) bag.Warn("X", "m" + i, "", "t", 1, 1);
@@ -114,7 +115,7 @@ public class InternalTypesTests
 
     /// <summary>Diagnostic bag has errors counts dropped errors.</summary>
     [Test]
-    public void DiagnosticBag_HasErrorsCountsDroppedErrors()
+    public void DiagnosticBagHasErrorsCountsDroppedErrors()
     {
         var bag = new DiagnosticBag();
         for (int i = 0; i < 1000; i++) bag.Warn("X", "w", "", "t", 1, 1);
@@ -125,11 +126,11 @@ public class InternalTypesTests
 
     /// <summary>Flattened end tags do not report h t m l001.</summary>
     [Test]
-    public void FlattenedEndTags_DoNotReportHTML001()
+    public void FlattenedEndTagsDoNotReportHTML001()
     {
         var sb = new System.Text.StringBuilder("<body>");
         for (int i = 0; i < 600; i++) sb.Append("<div>");
-        sb.Append("x");
+        sb.Append('x');
         for (int i = 0; i < 600; i++) sb.Append("</div>");
         sb.Append("</body>");
         var bag = new DiagnosticBag();
@@ -140,7 +141,7 @@ public class InternalTypesTests
 
     /// <summary>Area and source are recognised not supported.</summary>
     [Test]
-    public void AreaAndSource_AreRecognisedNotSupported()
+    public void AreaAndSourceAreRecognisedNotSupported()
     {
         var bag = new DiagnosticBag();
         HtmlParser.Parse("<body><area><source></body>", "t.html", bag);

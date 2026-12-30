@@ -84,16 +84,17 @@ public sealed class StyleEngine
     }
 
     /// <summary>Recomputes styles where needed and returns what the caller must redo.</summary>
-    public DirtyFlags Update(Document document, double timeSeconds)
+    public DirtyKind Update(Document document, double timeSeconds)
     {
+        ArgumentNullException.ThrowIfNull(document);
         var dirty = document.Dirty | animator.Tick(timeSeconds);
-        if (!areRulesOld && (dirty & (DirtyFlags.Style | DirtyFlags.Structure)) == 0) return dirty;
+        if (!areRulesOld && (dirty & (DirtyKind.Style | DirtyKind.Structure)) == 0) return dirty;
         if (areRulesOld) rules = IndexRules();
         areRulesOld = false;
         resolver.ViewportWidth = environment.Width;
         resolver.ViewportHeight = environment.Height;
 
-        var changes = dirty & ~DirtyFlags.Style;
+        var changes = dirty & ~DirtyKind.Style;
         var siblings = new SiblingIndex();
         animator.Clear();
         foreach (var element in document.Elements) changes |= Restyle(element, siblings, timeSeconds);
@@ -127,7 +128,7 @@ public sealed class StyleEngine
     }
 
     /// <summary>Parents come first in document order, so the parent's style is already new.</summary>
-    private DirtyFlags Restyle(Element element, SiblingIndex siblings, double time)
+    private DirtyKind Restyle(Element element, SiblingIndex siblings, double time)
     {
         var styles = ElementStyles.Of(element);
         var parent = StylePlace.Of(element).ParentElement is { } parentElement ? ElementStyles.Of(parentElement) : null;
@@ -152,7 +153,7 @@ public sealed class StyleEngine
     }
 
     /// <summary>The two boxes only a select has: its list, which exists while it is open, and its arrow.</summary>
-    private DirtyFlags RestylePicker(Element select, ElementStyles styles, SiblingIndex siblings, double time)
+    private DirtyKind RestylePicker(Element select, ElementStyles styles, SiblingIndex siblings, double time)
     {
         bool wasRendered = styles.IsPickerRendered;
         bool isOpen = styles.IsRendered && (select.State & ElementState.Open) != 0;
@@ -161,30 +162,30 @@ public sealed class StyleEngine
         styles.Picker = styles.PickerSlot.Current;
         styles.PickerIcon = styles.PickerIconSlot.Current;
         styles.IsPickerRendered = isOpen && styles.Picker is { Display: not Display.None };
-        return styles.IsPickerRendered == wasRendered ? changes : changes | DirtyFlags.Structure;
+        return styles.IsPickerRendered == wasRendered ? changes : changes | DirtyKind.Structure;
     }
 
     /// <summary>These boxes exist only when a rule gives them content.</summary>
     private static bool NeedsContent(PseudoElement pseudo) => pseudo is not (PseudoElement.None or PseudoElement.Picker);
 
     /// <summary>True for changes after which the element and what is around it need a new layout.</summary>
-    internal static bool ChangesContent(DirtyFlags changes) => (changes & (DirtyFlags.Layout | DirtyFlags.Structure)) != 0;
+    internal static bool ChangesContent(DirtyKind changes) => (changes & (DirtyKind.Layout | DirtyKind.Structure)) != 0;
 
     /// <summary>Sliders and progress bars give their position to CSS as --value, from 0 to 1.</summary>
     private static double? FractionOf(Element element)
         => FormControls.IsRange(element) || element.TagName == "progress" ? RangeValue.Of(element).Fraction : null;
 
     /// <summary>The context a child (or pseudo-element) is styled under: parent slot, its version, and rendered state.</summary>
-    private StyleContext ContextBelow(StyleSlot? parent, bool isParentRendered, DeclarationBlock? styleAttribute, double? fraction)
-        => new(rules, styleAttribute, fraction, parent, parent?.Style.Version ?? 0, isParentRendered, resolver.RootFontSize);
+    private StyleContext ContextBelow(StyleSlot? parent, bool isParentRendered, DeclarationBlock? StyleText, double? fraction)
+        => new(rules, StyleText, fraction, parent, parent?.Style.Version ?? 0, isParentRendered, resolver.RootFontSize);
 
     /// <summary>Restyles one box (main or pseudo) when its <see cref="StyleSlot"/> says the inputs changed.</summary>
-    private DirtyFlags Restyle(Element element, PseudoElement pseudo, StyleSlot slot, in StyleContext context, SiblingIndex siblings, double time)
+    private DirtyKind Restyle(Element element, PseudoElement pseudo, StyleSlot slot, in StyleContext context, SiblingIndex siblings, double time)
     {
         rules.Collect(element, pseudo, siblings, blocks);
         // Most elements have no ::before or ::after, now or before.
-        if (NeedsContent(pseudo) && blocks.Count == 0 && slot.Current == null) return DirtyFlags.None;
-        var changes = DirtyFlags.None;
+        if (NeedsContent(pseudo) && blocks.Count == 0 && slot.Current == null) return DirtyKind.None;
+        var changes = DirtyKind.None;
         if (slot.TakeOver(blocks, context))
         {
             var parent = context.Parent?.Style.Current;
@@ -202,7 +203,7 @@ public sealed class StyleEngine
     private ComputedStyle? Compute(PseudoElement pseudo, in StyleContext context, ComputedStyle? parent)
     {
         if (NeedsContent(pseudo) && blocks.Count == 0) return null;
-        values.Fill(blocks, context.StyleAttribute);
+        values.Fill(blocks, context.StyleText);
         if (context.Fraction is { } fraction) values.Variables["--value"] = fraction.ToString("0.######", CultureInfo.InvariantCulture);
         var style = resolver.Resolve(values.Winners, values.Variables, parent);
         return !NeedsContent(pseudo) || style.Content != null ? style : null;

@@ -11,7 +11,7 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Covers source order, fallback registration and diagnostics for page fonts.</summary>
 [TestFixture]
-public class FontLoaderTests
+internal class FontLoaderTests
 {
     private sealed class FakeLoader
     {
@@ -20,14 +20,14 @@ public class FontLoaderTests
         /// <summary>Bytes Reads.</summary>
         public int BytesReads { get; private set; }
         public void Add(string path, byte[] bytes) => _files[path] = bytes;
-        public bool TryReadText(string path, out string text) { text = null; return false; }
+        public static bool TryReadText(string path, out string text) { text = null; return false; }
         /// <summary>Try read bytes.</summary>
         public bool TryReadBytes(string path, out byte[] bytes)
         {
             BytesReads++;
             return _files.TryGetValue(path, out bytes);
         }
-        public string Resolve(string basePath, string relative) => relative;
+        public static string Resolve(string basePath, string relative) => relative;
     }
 
     private sealed class FakeLocalFonts
@@ -68,7 +68,7 @@ public class FontLoaderTests
             {
                 case "TryReadText":
                     string path = (string)args[0];
-                    bool textOk = _fake.TryReadText(path, out string text);
+                    bool textOk = FakeLoader.TryReadText(path, out string text);
                     args[1] = text;
                     return textOk;
                 case "TryReadBytes":
@@ -77,7 +77,7 @@ public class FontLoaderTests
                     args[1] = bytes;
                     return bytesOk;
                 case "Resolve":
-                    return _fake.Resolve((string)args[0], (string)args[1]);
+                    return FakeLoader.Resolve((string)args[0], (string)args[1]);
                 default:
                     throw new NotSupportedException(targetMethod.Name);
             }
@@ -166,12 +166,12 @@ public class FontLoaderTests
         var bag = new DiagnosticBag();
         var fonts = NewFontLoader(loader, local, bag);
         var sheet = Sheet(Rule("Mine", 400, false, "base.css",
-            new FontSource { Url = "good.ttf" },
+            new FontSource { Path = "good.ttf" },
             new FontSource { Local = "Local Good" }));
         FontLibrary library = fonts.Load([sheet]);
         Assert.AreEqual(1, loader.BytesReads);
         Assert.IsFalse(local.ReadFor("Local Good"));
-        FontStack stack = library.Match(["Mine"], 400, false);
+        FontChain stack = library.Match(["Mine"], 400, false);
         Assert.That(stack, Is.Not.Null);
         Assert.AreEqual("good.ttf", stack.Primary.Name);
         Assert.AreEqual(0, bag.Items.Count);
@@ -187,10 +187,10 @@ public class FontLoaderTests
         var bag = new DiagnosticBag();
         var fonts = NewFontLoader(loader, local, bag);
         var sheet = Sheet(Rule("Mine", 700, false, "base.css",
-            new FontSource { Url = "missing.ttf" },
+            new FontSource { Path = "missing.ttf" },
             new FontSource { Local = "Only Local" }));
         FontLibrary library = fonts.Load([sheet]);
-        FontStack stack = library.Match(["Mine"], 700, false);
+        FontChain stack = library.Match(["Mine"], 700, false);
         Assert.That(stack, Is.Not.Null);
         Assert.AreEqual("local:Only Local", stack.Primary.Name);
         Assert.AreEqual(1, loader.BytesReads);
@@ -209,10 +209,10 @@ public class FontLoaderTests
         var bag = new DiagnosticBag();
         var fonts = NewFontLoader(loader, local, bag);
         var sheet = Sheet(Rule("Mine", 400, false, "base.css",
-            new FontSource { Url = "damaged.ttf" },
+            new FontSource { Path = "damaged.ttf" },
             new FontSource { Local = "Local Good" }));
         FontLibrary library = fonts.Load([sheet]);
-        FontStack stack = library.Match(["Mine"], 400, false);
+        FontChain stack = library.Match(["Mine"], 400, false);
         Assert.That(stack, Is.Not.Null);
         Assert.AreEqual("local:Local Good", stack.Primary.Name);
         Assert.AreEqual(0, bag.Items.Count);
@@ -228,8 +228,8 @@ public class FontLoaderTests
         var bag = new DiagnosticBag();
         var fonts = NewFontLoader(loader, local, bag);
         var sheet = Sheet(
-            Rule("Alpha", 400, false, "base.css", new FontSource { Url = "shared.ttf" }),
-            Rule("Beta", 700, false, "base.css", new FontSource { Url = "shared.ttf" }));
+            Rule("Alpha", 400, false, "base.css", new FontSource { Path = "shared.ttf" }),
+            Rule("Beta", 700, false, "base.css", new FontSource { Path = "shared.ttf" }));
         FontLibrary library = fonts.Load([sheet]);
         Assert.AreEqual(1, loader.BytesReads);
         FontFace alpha = library.Match(["Alpha"], 400, false).Primary;
@@ -247,7 +247,7 @@ public class FontLoaderTests
         var bag = new DiagnosticBag();
         var fonts = NewFontLoader(loader, local, bag);
         var sheet = Sheet(Rule("Nope Family", 400, false, "styles/main.css",
-            new FontSource { Url = "a.ttf" },
+            new FontSource { Path = "a.ttf" },
             new FontSource { Local = "X" }));
         fonts.Load([sheet]);
         Assert.AreEqual(1, bag.Items.Count);
@@ -273,9 +273,9 @@ public class FontLoaderTests
         var bag = new DiagnosticBag();
         var fonts = NewFontLoader(loader, local, bag);
         FontLibrary library = fonts.Load([Sheet()]);
-        FontStack regular = library.Match(["sans-serif"], 400, false);
-        FontStack bold = library.Match(["sans-serif"], 700, false);
-        FontStack italic = library.Match(["sans-serif"], 400, true);
+        FontChain regular = library.Match(["sans-serif"], 400, false);
+        FontChain bold = library.Match(["sans-serif"], 700, false);
+        FontChain italic = library.Match(["sans-serif"], 400, true);
         Assert.That(regular, Is.Not.Null);
         Assert.AreEqual("local:Helvetica", regular.Primary.Name);
         Assert.AreEqual("local:Helvetica Bold", bold.Primary.Name);
@@ -292,7 +292,7 @@ public class FontLoaderTests
         var bag = new DiagnosticBag();
         var fonts = NewFontLoader(loader, local, bag);
         FontLibrary library = fonts.Load([Sheet(
-            Rule("Gone", 400, false, "s.css", new FontSource { Url = "gone.ttf" }))]);
+            Rule("Gone", 400, false, "s.css", new FontSource { Path = "gone.ttf" }))]);
         Assert.IsNull(library.Match(["sans-serif"], 400, false));
         Assert.AreEqual(2, bag.Items.Count);
         Assert.AreEqual(DiagnosticSeverity.Warning, bag.Items[0].Severity);
@@ -324,7 +324,7 @@ public class FontLoaderTests
         var local = new FakeLocalFonts();
         loader.Add("ok.ttf", Ttf("RobotoCondensed-Regular.ttf"));
         local.Add("Arial", Ttf("RobotoCondensed-Regular.ttf"));
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         var sheets = new List<Stylesheet>();
         for (int s = 0; s < 20; s++)
         {
@@ -335,7 +335,7 @@ public class FontLoaderTests
                 for (int k = 0; k < rng.Next(0, 4); k++)
                 {
                     if (rng.Next(2) == 0)
-                        sources.Add(new FontSource { Url = rng.Next(3) == 0 ? "ok.ttf" : "m" + rng.Next(1000) + ".ttf" });
+                        sources.Add(new FontSource { Path = rng.Next(3) == 0 ? "ok.ttf" : "m" + rng.Next(1000) + ".ttf" });
                     else
                         sources.Add(new FontSource { Local = rng.Next(3) == 0 ? "Arial" : "Nope" + rng.Next(1000) });
                 }
@@ -354,7 +354,7 @@ public class FontLoaderTests
         var fonts = NewFontLoader(loader, local, bag);
         FontLibrary library = fonts.Load(sheets);
         Assert.That(library, Is.Not.Null);
-        FontStack stack = library.Match(["sans-serif"], 400, false);
+        FontChain stack = library.Match(["sans-serif"], 400, false);
         Assert.That(stack, Is.Not.Null);
         Assert.That(stack.Primary, Is.Not.Null);
     }
@@ -375,7 +375,7 @@ public class FontLoaderTests
                 Family = "Fam" + i,
                 Weight = 400,
                 Italic = false,
-                Sources = [new FontSource { Url = "shared.ttf" }],
+                Sources = [new FontSource { Path = "shared.ttf" }],
                 BasePath = "load.css",
             };
         }
@@ -385,7 +385,7 @@ public class FontLoaderTests
         Assert.That(library, Is.Not.Null);
         Assert.AreEqual(1, loader.BytesReads);
         Assert.AreEqual(0, bag.Items.Count);
-        FontStack stack = library.Match(["Fam2999"], 400, false);
+        FontChain stack = library.Match(["Fam2999"], 400, false);
         Assert.That(stack, Is.Not.Null);
     }
 }

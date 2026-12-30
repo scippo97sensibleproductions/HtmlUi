@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
@@ -9,7 +10,7 @@ namespace HtmlUi.Css;
 internal static class UrlRewriter
 {
     /// <summary>Rewrites every url(...) in a sheet — rules, keyframes and font sources — leaving unchanged declarations shared.</summary>
-    public static Stylesheet Rewrite(Stylesheet sheet, Func<string, string> resolve) => new()
+    public static Stylesheet Rewrite(Stylesheet sheet, Func<string, string> resolve) => sheet with
     {
         Rules = [.. sheet.Rules.Select(rule => rule with { Declarations = Rewrite(rule.Declarations, resolve) })],
         Keyframes = sheet.Keyframes.ToDictionary(static named => named.Key, named => Rewrite(named.Value, resolve)),
@@ -17,14 +18,14 @@ internal static class UrlRewriter
     };
 
     /// <summary>Rewrites the values of one declaration list; declarations without a url keep their instance.</summary>
-    public static Declaration[] Rewrite(Declaration[] declarations, Func<string, string> resolve)
-        => Array.ConvertAll(declarations, declaration => Rewrite(declaration.Value, resolve) is var value && ReferenceEquals(value, declaration.Value) ? declaration : declaration with { Value = value });
+    public static IReadOnlyList<Declaration> Rewrite(IReadOnlyList<Declaration> declarations, Func<string, string> resolve)
+        => [.. declarations.Select(declaration => Rewrite(declaration.Value, resolve) is var value && ReferenceEquals(value, declaration.Value) ? declaration : declaration with { Value = value })];
 
     /// <summary>Rewrites the url(...)s inside every frame of one @keyframes rule.</summary>
     private static KeyframesRule Rewrite(KeyframesRule keyframes, Func<string, string> resolve)
-        => keyframes with { Frames = Array.ConvertAll(keyframes.Frames, frame => frame with { Declarations = Rewrite(frame.Declarations, resolve) }) };
+        => keyframes with { Frames = [.. keyframes.Frames.Select(frame => frame with { Declarations = Rewrite(frame.Declarations, resolve) })] };
 
-    private static FontSource Rewrite(FontSource source, Func<string, string> resolve) => source.Url == null ? source : source with { Url = resolve(source.Url) };
+    private static FontSource Rewrite(FontSource source, Func<string, string> resolve) => source.Path == null ? source : source with { Path = resolve(source.Path) };
 
     /// <summary>Rewrites one value text; returns the same string instance when it contains no url(...).</summary>
     private static string Rewrite(string value, Func<string, string> resolve)

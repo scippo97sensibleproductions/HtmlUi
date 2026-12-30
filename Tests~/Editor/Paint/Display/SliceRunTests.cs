@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>How tiles of a border image fill one side.</summary>
-public sealed class SliceRunTests
+internal sealed class SliceRunTests
 {
     private static SliceRun Run(BorderImageRepeat repeat, float length, float tile)
         => SliceRun.Of(repeat, 10f, 10f + length, tile, new SliceSource(4f, 12f, 1f), 0f, 1000f);

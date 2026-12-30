@@ -31,7 +31,7 @@ public sealed class LayoutEngine
         root.Y = 0f;
 
         new PositionedBoxes(boxes).Apply(root);
-        new ScrollExtents().Apply(root);
+        ScrollExtents.Apply(root);
         StoreBoxes(root);
         root.TopLayer = new TopLayer(builder, boxes).Build(document!);
         foreach (var above in root.TopLayer) StoreBoxes(above.Box);

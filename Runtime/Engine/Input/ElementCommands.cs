@@ -11,18 +11,15 @@ internal static class ElementCommands
     public static void Run(Element button)
     {
         if (button.OwnerDocument.GetElementById(button.GetAttribute("commandfor") ?? "") is not { TagName: "dialog" } dialog) return;
-        switch (button.GetAttribute("command")?.Trim().ToLowerInvariant())
+        string command = button.GetAttribute("command")?.Trim() ?? "";
+        if (command.Equals("show-modal", System.StringComparison.OrdinalIgnoreCase))
+            dialog.SetAttribute("open", "");
+        else if (command.Equals("request-close", System.StringComparison.OrdinalIgnoreCase))
         {
-            case "show-modal":
-                dialog.SetAttribute("open", "");
-                break;
-            case "request-close":
-                if (dialog.HasAttribute("open") && dialog.DispatchEvent(new UiEvent("cancel"))) Close(dialog);
-                break;
-            case "close":
-                Close(dialog);
-                break;
+            if (dialog.HasAttribute("open") && dialog.DispatchEvent(new UiEvent("cancel"))) Close(dialog);
         }
+        else if (command.Equals("close", System.StringComparison.OrdinalIgnoreCase))
+            Close(dialog);
     }
 
     /// <summary>Closes an open dialog and fires its (non-bubbling) close event.</summary>

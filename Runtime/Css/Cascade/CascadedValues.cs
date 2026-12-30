@@ -61,16 +61,16 @@ internal sealed class CascadedValues
     }
 
     /// <summary>Runs the cascade. The blocks come weakest first; the style attribute may be null.</summary>
-    public void Fill(List<MatchedBlock> blocks, DeclarationBlock? styleAttribute)
+    public void Fill(List<MatchedBlock> blocks, DeclarationBlock? StyleText)
     {
         Array.Clear(winners);
         Variables.Clear();
 
         ApplyBlocks(blocks, userAgent: true, important: false);
         ApplyBlocks(blocks, userAgent: false, important: false);
-        if (styleAttribute is not null) ApplyBlock(styleAttribute, important: false);
+        if (StyleText is not null) ApplyBlock(StyleText, important: false);
         ApplyBlocks(blocks, userAgent: false, important: true);
-        if (styleAttribute is not null) ApplyBlock(styleAttribute, important: true);
+        if (StyleText is not null) ApplyBlock(StyleText, important: true);
         ApplyBlocks(blocks, userAgent: true, important: true);
     }
 

@@ -106,12 +106,7 @@ internal sealed class GlyfTable
             for (int i = 0; i < contour.Length; i++)
             {
                 GlyphPoint p = contour[i];
-                moved[i] = new GlyphPoint
-                {
-                    X = p.X * component.Xx + p.Y * component.Yx + ox,
-                    Y = p.X * component.Xy + p.Y * component.Yy + oy,
-                    OnCurve = p.OnCurve
-                };
+                moved[i] = new GlyphPoint(p.X * component.Xx + p.Y * component.Yx + ox, p.X * component.Xy + p.Y * component.Yy + oy, p.OnCurve);
             }
             contours.Add(moved);
         }

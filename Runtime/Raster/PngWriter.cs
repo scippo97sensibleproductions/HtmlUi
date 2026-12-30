@@ -32,7 +32,7 @@ public static class PngWriter
         for (int y = 0; y < image.Height; y++)
         {
             raw[y * stride] = 0;
-            Array.Copy(image.Rgba, y * image.Width * 4, raw, y * stride + 1, image.Width * 4);
+            ((byte[])image.Rgba).AsSpan(y * image.Width * 4, image.Width * 4).CopyTo(raw.AsSpan(y * stride + 1, image.Width * 4));
         }
         byte[] compressed;
         using (var cms = new MemoryStream())

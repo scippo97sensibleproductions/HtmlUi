@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Unity;
 
 /// <summary>PaintVertex layout must match the GPU vertex stride exactly.</summary>
 [TestFixture]
-public sealed class VertexLayoutTests
+internal sealed class VertexLayoutTests
 {
     /// <summary>Paint vertex is140 bytes.</summary>
     [Test]

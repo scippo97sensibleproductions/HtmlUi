@@ -209,8 +209,14 @@ internal sealed class HtmlUiRenderer : IDisposable
             mesh.SetVertexBufferParams(vertexCapacity, attributes);
             mesh.SetIndexBufferParams(indexCapacity, IndexFormat.UInt32);
         }
-        mesh.SetVertexBufferData(list.Vertices, 0, 0, vertexCount, 0, Unchecked);
-        mesh.SetIndexBufferData(list.Indices, 0, 0, indexCount, Unchecked);
+        // The managed arrays are now IReadOnlyList<T> views; materialize plain arrays for the
+        // Set*BufferData(T[]) overloads (indices widen to uint, matching IndexFormat.UInt32).
+        var vertices = new PaintVertex[vertexCount];
+        var indices = new uint[indexCount];
+        for (int i = 0; i < vertexCount; i++) vertices[i] = list.VertexAt(i);
+        for (int i = 0; i < indexCount; i++) indices[i] = (uint)list.IndexAt(i);
+        mesh.SetVertexBufferData(vertices, 0, 0, vertexCount, 0, Unchecked);
+        mesh.SetIndexBufferData(indices, 0, 0, indexCount, Unchecked);
         SetBatches(list.Batches, vertexCount, Unchecked);
         syncedList = list;
         syncedVersion = list.Version;

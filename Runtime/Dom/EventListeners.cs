@@ -38,7 +38,8 @@ internal sealed class EventListeners
         foreach (var handler in handlers)
         {
             try { handler(uiEvent); }
-            catch (Exception ex) { owner.OwnerDocument.ReportListenerThrow(uiEvent.Type ?? "", owner, ex); }
+            // A listener may throw any exception type; contain it so the rest of the event still runs (control-flow exceptions excluded).
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { owner.OwnerDocument.ReportListenerThrow(uiEvent.Type ?? "", owner, ex); }
         }
     }
 }

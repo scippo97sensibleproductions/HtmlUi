@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -20,7 +21,7 @@ namespace HtmlUi.Tests.Engine;
 /// IResourceLoader, ILocalFonts or IImageMetrics must degrade to diagnostics, never crash,
 /// never escape the ui folder, and never return shared mutable bytes into another page.
 /// </summary>
-public sealed class AdversarialHostileContentTests
+internal sealed class AdversarialHostileContentTests
 {
     // ---------------- hostile HTML documents ----------------
 
@@ -106,12 +107,12 @@ public sealed class AdversarialHostileContentTests
         Assert.DoesNotThrow(() => w.InnerHtml = null);
     }
 
-    private static string Short(string s) => s.Length <= 60 ? s.Replace("\n", "\\n") : s[..60] + "…";
+    private static string Short(string s) => s.Length <= 60 ? s.Replace("\n", "\\n", StringComparison.Ordinal) : s[..60] + "…";
 
     [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
     public void RandomByteHtmlNeverThrows(int seed)
     {
-        var rnd = new Random(seed * 104729);
+        var rnd = new SeededRandom(seed * 104729);
         for (int i = 0; i < 200; i++)
         {
             int len = rnd.Next(0, 400);
@@ -200,7 +201,7 @@ public sealed class AdversarialHostileContentTests
     [TestCase(0)] [TestCase(1)]
     public void RandomByteCssNeverThrows(int seed)
     {
-        var rnd = new Random(seed * 31337);
+        var rnd = new SeededRandom(seed * 31337);
         for (int i = 0; i < 200; i++)
         {
             int len = rnd.Next(0, 300);
@@ -412,7 +413,7 @@ public sealed class AdversarialHostileContentTests
         }
         // The disk-escape direction is what matters: nothing above the folder exists to read.
         Assert.IsFalse(loader.TryReadText("../secret.txt", out _));
-        Assert.IsFalse(loader.TryReadText("/etc/passwd", out string etc) && etc.Contains("root:"));
+        Assert.IsFalse(loader.TryReadText("/etc/passwd", out string etc) && etc.Contains("root:", StringComparison.Ordinal));
     }
 
     [Test] public void MemoryLoaderCopiesBytesInAndOut()
@@ -444,13 +445,13 @@ public sealed class AdversarialHostileContentTests
                 {
                     for (int i = 0; i < 2000; i++)
                     {
-                        loader.Add($"f{id}.txt", i.ToString());
+                        loader.Add($"f{id}.txt", i.ToString(CultureInfo.InvariantCulture));
                         _ = loader.TryReadText($"f{id}.txt", out _);
                         _ = loader.TryReadBytes("seed.txt", out _);
                         _ = loader.Resolve("a.html", "../escape.txt");
                     }
                 }
-                catch (Exception ex) { lock (errors) errors.Add(ex); }
+                catch (Exception ex) when (ex is not AssertionException) { lock (errors) errors.Add(ex); }
             }));
         }
         Task.WaitAll(tasks.ToArray());
@@ -553,11 +554,11 @@ public sealed class AdversarialHostileContentTests
                 for (int i = 0; i < 50; i++)
                 {
                     try { page.Update(i * 0.01); }
-                    catch (InvalidOperationException ex) when (ex.Message.Contains("thread")) { Interlocked.Increment(ref refused); }
-                    catch (Exception ex) { lock (errors) errors.Add(ex); }
+                    catch (InvalidOperationException ex) when (ex.Message.Contains("thread", StringComparison.Ordinal)) { Interlocked.Increment(ref refused); }
+                    catch (Exception ex) when (ex is not AssertionException) { lock (errors) errors.Add(ex); }
                     try { page.PointerMove(10, 10); }
-                    catch (InvalidOperationException ex) when (ex.Message.Contains("thread")) { Interlocked.Increment(ref refused); }
-                    catch (Exception ex) { lock (errors) errors.Add(ex); }
+                    catch (InvalidOperationException ex) when (ex.Message.Contains("thread", StringComparison.Ordinal)) { Interlocked.Increment(ref refused); }
+                    catch (Exception ex) when (ex is not AssertionException) { lock (errors) errors.Add(ex); }
                 }
             }));
         }

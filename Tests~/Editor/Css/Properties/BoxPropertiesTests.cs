@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace HtmlUi.Tests.Css.Properties;
 
-public sealed class BoxPropertiesTests
+internal sealed class BoxPropertiesTests
 {
     /// <summary>Display keywords.</summary>
     [Test]
@@ -192,7 +192,7 @@ public sealed class BoxPropertiesTests
     [Test]
     public void SeededFuzzNeverThrows()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         string[] names = ["display", "position", "box-sizing", "overflow-x", "overflow-y", "width", "height", "min-width", "max-width", "aspect-ratio", "z-index", "opacity", "pointer-events", "content", "margin", "padding", "padding-block", "inset", "margin-inline", "inset-block", "overflow"];
         const string alphabet = "abcxyz0123456789-+.eE%pxemrem/\"'(),! ";
         for (int i = 0; i < 2000; i++)

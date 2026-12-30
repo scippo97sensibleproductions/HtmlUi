@@ -33,7 +33,7 @@ internal sealed class GlyphPageTextures : IDisposable
     {
         if (atlas?.Pages == null || pageIndex < 0 || pageIndex >= atlas.Pages.Count) return null;
         var page = atlas.Pages[pageIndex];
-        if (page?.Pixels == null || page.Pixels.Length == 0) return null;
+        if (page?.Pixels == null || page.Pixels.Count == 0) return null;
         if (pages.TryGetValue(pageIndex, out Entry? entry) && entry.Texture != null && entry.Version == page.Version) return entry.Texture;
 
         int size = GlyphAtlas.PageSize;
@@ -64,16 +64,16 @@ internal sealed class GlyphPageTextures : IDisposable
     }
 
     /// <summary>Loads raw coverage (zero-padded when short) without mipmaps. Keeps the CPU copy (Apply false) because glyphs upload in place; dirty-rect upload would need a different texture update path.</summary>
-    private static void Upload(Texture2D texture, byte[] pixels, int expected)
+    private static void Upload(Texture2D texture, IReadOnlyList<byte> pixels, int expected)
     {
-        if (pixels.Length >= expected)
+        if (pixels.Count >= expected)
         {
-            texture.LoadRawTextureData(pixels);
+            texture.LoadRawTextureData(pixels is byte[] raw ? raw : [.. pixels]);
         }
         else
         {
             byte[] padded = new byte[expected];
-            Array.Copy(pixels, padded, Math.Min(pixels.Length, expected));
+            for (int i = 0; i < pixels.Count; i++) padded[i] = pixels[i];
             texture.LoadRawTextureData(padded);
         }
         texture.Apply(false, false);

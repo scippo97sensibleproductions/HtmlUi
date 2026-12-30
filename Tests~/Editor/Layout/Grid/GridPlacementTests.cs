@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout.Grid;
 
 /// <summary>Which cells the children of a grid get.</summary>
-public sealed class GridPlacementTests
+internal sealed class GridPlacementTests
 {
     private static GridItem Item(GridLine column, GridLine columnEnd, GridLine row = default, GridLine rowEnd = default)
         => new(TestBoxes.Box(Display.Block, s => (s.GridColumnStart, s.GridColumnEnd, s.GridRowStart, s.GridRowEnd) = (column, columnEnd, row, rowEnd)), Align.Normal, Align.Normal);
@@ -64,7 +64,7 @@ public sealed class GridPlacementTests
     /// <summary>Automatic places are free ones inside the grid, whatever the flow.</summary>
     [Test] public void RandomItemsNeverOverlap([Range(1, 8)] int seed)
     {
-        var random = new Random(seed);
+        var random = new SeededRandom(seed);
         foreach (var flow in Enum.GetValues<GridAutoFlow>())
         {
             List<GridItem> items = [];

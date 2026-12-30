@@ -13,16 +13,16 @@ public sealed class SoftwareRasterizer
     private const int Bands = 16;
 
     /// <summary>Renders all batches in order over the background colour into the target image.</summary>
-    public void Render(DisplayList list, IRasterTextures textures, RasterImage target, Color4 background)
+    public static void Render(DisplayList list, IRasterTextures textures, RasterImage target, Color4 background)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(target);
         // The page is number 0, drawn last; layers start transparent.
         var frames = new FrameBuffer[list.LayerCount + 1];
         for (int i = 0; i < frames.Length; i++) frames[i] = new FrameBuffer(target.Width, target.Height, i == 0 ? background : Color4.Transparent);
-        var vertices = list.Vertices;
-        var indices = list.Indices;
-        int vertexCount = list.VertexCount;
+        // Spans cannot be captured by the parallel band lambda below; the lists are read through
+        // the index accessors instead, which are equally allocation-free.
+        int vertexCountForBand = list.VertexCount;
 
         RasterTexture[] batchTex = new RasterTexture[list.Batches.Count];
         bool[] batchHas = new bool[list.Batches.Count];
@@ -32,7 +32,7 @@ public sealed class SoftwareRasterizer
             if (batchRef.Kind is not (TextureKind.None or TextureKind.Layer) && textures != null &&
                 textures.TryGet(batchRef, out var tex) && tex.IsValid)
             {
-                batchTex[bi] = new RasterTexture(tex.Data, tex.Width, tex.Height, tex.Channels,
+                batchTex[bi] = new RasterTexture((byte[])tex.Data, tex.Width, tex.Height, tex.Channels,
                     tex.Repeat || batchRef.Repeat, tex.Pixelated || batchRef.Pixelated);
                 batchHas[bi] = true;
             }
@@ -53,12 +53,12 @@ public sealed class SoftwareRasterizer
                 FrameBuffer? shown = batch.Texture.Kind == TextureKind.Layer ? frames[batch.Texture.Id] : null;
                 RasterTexture tex = batchHas[bi] ? batchTex[bi] : noTex;
                 int start = Math.Max(0, batch.IndexStart);
-                int end = Math.Min(Math.Min(batch.IndexStart + batch.IndexCount, list.IndexCount), indices.Length);
+                int end = Math.Min(batch.IndexStart + batch.IndexCount, list.IndexCount);
                 for (int ti = start; ti + 2 < end; ti += 3)
                 {
-                    int ia = indices[ti], ib = indices[ti + 1], ic = indices[ti + 2];
-                    if ((uint)ia >= (uint)vertexCount || (uint)ib >= (uint)vertexCount || (uint)ic >= (uint)vertexCount) continue;
-                    TriangleRasterizer.Draw(vertices[ia], vertices[ib], vertices[ic], tex, shown, frames[layer], y0, y1);
+                    int ia = list.IndexAt(ti), ib = list.IndexAt(ti + 1), ic = list.IndexAt(ti + 2);
+                    if ((uint)ia >= (uint)vertexCountForBand || (uint)ib >= (uint)vertexCountForBand || (uint)ic >= (uint)vertexCountForBand) continue;
+                    TriangleRasterizer.Draw(list.VertexAt(ia), list.VertexAt(ib), list.VertexAt(ic), tex, shown, frames[layer], y0, y1);
                 }
             }
         }

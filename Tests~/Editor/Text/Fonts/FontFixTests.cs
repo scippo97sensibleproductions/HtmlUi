@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>Asserting tests for each review fix, using synthetic tables built over the Roboto bytes.</summary>
 [TestFixture]
-public class FontFixTests
+internal class FontFixTests
 {
     private const string Regular = "RobotoCondensed-Regular.ttf";
     private const int Upem = 2048;

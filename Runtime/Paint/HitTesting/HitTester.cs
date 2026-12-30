@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using HtmlUi.Css;
 using HtmlUi.Layout;
 
@@ -14,6 +15,7 @@ public static class HitTester
     /// </summary>
     public static LayoutBox? HitTest(PaintOrder order, float cssX, float cssY)
     {
+        ArgumentNullException.ThrowIfNull(order);
         if (!float.IsFinite(cssX) || !float.IsFinite(cssY)) return null;
         var steps = order.Sequence.Steps;
         for (int i = steps.Count - 1; i >= 0; i--)

@@ -34,7 +34,7 @@ public sealed class FontLibrary
 
     private readonly List<Entry> entries = new List<Entry>();
     private readonly List<string> familyOrder = new List<string>();
-    private readonly Dictionary<FontRequest, FontStack> cache = [];
+    private readonly Dictionary<FontRequest, FontChain> cache = [];
 
     /// <summary>A face with entries that cannot be read, or null while all is well. Only entries that a text needed are looked at.</summary>
     public FontFace? DamagedFace => entries.Find(static e => e.Face.IsDamaged)?.Face;
@@ -44,7 +44,7 @@ public sealed class FontLibrary
     {
         ArgumentNullException.ThrowIfNull(family);
         ArgumentNullException.ThrowIfNull(face);
-        string key = family.Trim().ToLowerInvariant();
+        string key = ToLowerAscii(family.Trim());
         if (!ContainsFamily(key))
             familyOrder.Add(key);
         entries.Add(new Entry(key, weight, italic, face));
@@ -52,11 +52,11 @@ public sealed class FontLibrary
     }
 
     /// <summary>Resolves a CSS font-family list to the best matching stack; null while no font is registered.</summary>
-    public FontStack? Match(ImmutableArray<string> families, int weight, bool italic)
+    public FontChain? Match(ImmutableArray<string> families, int weight, bool italic)
     {
         if (entries.Count == 0) return null;
         var request = new FontRequest(families, weight, italic);
-        if (cache.TryGetValue(request, out FontStack? cached))
+        if (cache.TryGetValue(request, out FontChain? cached))
             return cached;
         var faces = new List<FontFace>();
         var seenFaces = new HashSet<FontFace>();
@@ -73,7 +73,7 @@ public sealed class FontLibrary
             if (best is not null && seenFaces.Add(best))
                 faces.Add(best);
         }
-        var stack = new FontStack(faces.ToArray());
+        var stack = new FontChain(faces.ToArray());
         cache[request] = stack;
         return stack;
     }
@@ -94,8 +94,21 @@ public sealed class FontLibrary
     {
         if (raw is null)
             return string.Empty;
-        string value = raw.Trim().Trim('\'', '"').Trim().ToLowerInvariant();
+        string value = ToLowerAscii(raw.Trim().Trim('\'', '"').Trim());
         return value;
+    }
+
+    // Family keys are compared ordinally; fold A-Z by hand so the key never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
     }
 
     /// <summary>Best face of one family: style match first, then CSS weight distance, then registration order.</summary>

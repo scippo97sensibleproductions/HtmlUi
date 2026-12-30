@@ -49,9 +49,13 @@ public sealed class ElementStyles
     internal StyleSlot PickerIconSlot { get; } = new();
 
     /// <summary>The styles of an element, or null when none were computed yet.</summary>
-    public static ElementStyles? Find(Element element) => Data[element];
+    public static ElementStyles? Find(Element element) => Data.Get(element);
 
     /// <summary>Returns the styles computed for an element, creating empty ones on first use.</summary>
     public static ElementStyles Of(Element element)
-        => Data[element] ??= new ElementStyles();
+    {
+        var styles = Data.Get(element);
+        if (styles == null) Data.Set(element, styles = new ElementStyles());
+        return styles;
+    }
 }

@@ -11,9 +11,9 @@ internal static class TextProperties
     /// <summary><c>normal</c> (false), <c>italic</c>/<c>oblique</c> (true).</summary>
     private static bool TryParseFontStyle(string text, in ValueContext context, out bool value)
     {
-        string lower = text.Trim().ToLowerInvariant();
-        value = lower is "italic" or "oblique";
-        return lower is "normal" or "italic" or "oblique";
+        string word = text.Trim();
+        value = word.Equals("italic", StringComparison.OrdinalIgnoreCase) || word.Equals("oblique", StringComparison.OrdinalIgnoreCase);
+        return word.Equals("normal", StringComparison.OrdinalIgnoreCase) || value;
     }
 
     /// <summary><c>normal</c> (0) or a finite pixel length; percentages are refused here.</summary>
@@ -62,7 +62,7 @@ internal static class TextProperties
         if (trimmed.Length == 0) { value = null; return false; }
         foreach (char c in trimmed)
             if (!(char.IsLetter(c) || c == '-' || c == '_')) { value = null; return false; }
-        value = Parse.IsKeyword(trimmed, "auto") ? null : trimmed.ToLowerInvariant();
+        value = Parse.IsKeyword(trimmed, "auto") ? null : ToLowerAscii(trimmed);
         return true;
     }
 
@@ -74,129 +74,128 @@ internal static class TextProperties
         bool noneSeen = false;
         foreach (string token in tokens)
         {
-            string lower = token.ToLowerInvariant();
-            switch (lower)
+            if (token.Equals("none", StringComparison.OrdinalIgnoreCase))
             {
-                case "none":
-                    if (noneSeen || tokens.Length != 1) return false;
-                    noneSeen = true;
-                    break;
-                case "underline":
-                    if (value.Underline) return false;
-                    value.Underline = true;
-                    break;
-                case "line-through":
-                    if (value.LineThrough) return false;
-                    value.LineThrough = true;
-                    break;
-                default: return false;
+                if (noneSeen || tokens.Length != 1) return false;
+                noneSeen = true;
             }
+            else if (token.Equals("underline", StringComparison.OrdinalIgnoreCase))
+            {
+                if (value.Underline) return false;
+                value.Underline = true;
+            }
+            else if (token.Equals("line-through", StringComparison.OrdinalIgnoreCase))
+            {
+                if (value.LineThrough) return false;
+                value.LineThrough = true;
+            }
+            else return false;
         }
         return !noneSeen || tokens.Length == 1;
     }
 
     private static readonly LonghandHandler FontSize = new Longhand<float>("font-size", s => s.FontSize, (s, v) => s.FontSize = v, FontSizeParser.TryParse)
     {
-        Inherited = true, Initial = "medium", Affects = DirtyFlags.Layout, Syntax = "<length> | <percentage> | xx-small | x-small | small | medium | large | x-large | xx-large | smaller | larger",
+        Inherited = true, Initial = "medium", Affects = DirtyKind.Layout, Syntax = "<length> | <percentage> | xx-small | x-small | small | medium | large | x-large | xx-large | smaller | larger",
         Mix = Mix.PositiveFloat, IsRelativeToParent = true,
         Description = "The size of the text glyphs, in the same unit as the other lengths.", Example = "font-size: 20px",
     };
 
     private static readonly LonghandHandler Color = new Longhand<Color4>("color", s => s.Color, (s, v) => s.Color = v, Parse.Color)
     {
-        Inherited = true, Initial = "black", Affects = DirtyFlags.Paint, Syntax = "<color>", Mix = Mix.Color, IsRelativeToParent = true,
+        Inherited = true, Initial = "black", Affects = DirtyKind.Paint, Syntax = "<color>", Mix = Mix.Color, IsRelativeToParent = true,
         Description = "The colour text and inline content are drawn in.", Example = "color: red",
     };
 
     private static readonly LonghandHandler FontFamily = new Longhand<ImmutableArray<string>>("font-family", s => s.FontFamily, (s, v) => s.FontFamily = v, TryParseFamily)
     {
-        Inherited = true, Initial = "sans-serif", Affects = DirtyFlags.Layout, Syntax = "<family-name>#", Comparer = new ListComparer<string>((a, b) => string.Equals(a, b, StringComparison.Ordinal)),
+        Inherited = true, Initial = "sans-serif", Affects = DirtyKind.Layout, Syntax = "<family-name>#", Comparer = new ListComparer<string>((a, b) => string.Equals(a, b, StringComparison.Ordinal)),
         Description = "The fonts tried in order until one can draw the text.", Example = "font-family: Arial, sans-serif",
     };
 
     private static readonly LonghandHandler FontWeight = new Longhand<int>("font-weight", s => s.FontWeight, (s, v) => s.FontWeight = v, TryParseFontWeight)
     {
-        Inherited = true, Initial = "400", Affects = DirtyFlags.Layout, Syntax = "normal | bold | <number>", Mix = Mix.Int,
+        Inherited = true, Initial = "400", Affects = DirtyKind.Layout, Syntax = "normal | bold | <number>", Mix = Mix.Int,
         Description = "How thick the strokes of the text are; bigger numbers are heavier.", Example = "font-weight: 700",
     };
 
     private static readonly LonghandHandler FontStyle = new Longhand<bool>("font-style", s => s.Italic, (s, v) => s.Italic = v, TryParseFontStyle)
     {
-        Inherited = true, Initial = "normal", Affects = DirtyFlags.Layout, Syntax = "normal | italic | oblique",
+        Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = "normal | italic | oblique",
         Description = "Whether slanted letterforms are used for the text.", Example = "font-style: italic",
     };
 
     private static readonly LonghandHandler LineHeight = new Longhand<LineHeight>("line-height", s => s.SpecifiedLineHeight, (s, v) => s.SpecifiedLineHeight = v,
         (string text, in ValueContext ctx, out LineHeight v) => LineHeightParser.TryParse(text, ctx, ctx.FontSize, out v))
     {
-        Inherited = true, Initial = "normal", Affects = DirtyFlags.Layout, Syntax = "normal | <number> | <length> | <percentage>",
+        Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = "normal | <number> | <length> | <percentage>",
         Description = "The height of each line of text, as a multiple of the font size or a length.", Example = "line-height: 1.5",
     };
 
     private static readonly LonghandHandler LetterSpacing = new Longhand<float>("letter-spacing", s => s.LetterSpacing, (s, v) => s.LetterSpacing = v, TryParseSpacing)
     {
-        Inherited = true, Initial = "normal", Affects = DirtyFlags.Layout, Syntax = "normal | <length>", Mix = Mix.Float,
+        Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = "normal | <length>", Mix = Mix.Float,
         Description = "Extra space added after every character.", Example = "letter-spacing: 2px",
     };
 
     private static readonly LonghandHandler WordSpacing = new Longhand<float>("word-spacing", s => s.WordSpacing, (s, v) => s.WordSpacing = v, TryParseSpacing)
     {
-        Inherited = true, Initial = "normal", Affects = DirtyFlags.Layout, Syntax = "normal | <length>", Mix = Mix.Float,
+        Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = "normal | <length>", Mix = Mix.Float,
         Description = "Extra space added after every word.", Example = "word-spacing: 4px",
     };
 
     private static readonly LonghandHandler TextAlignProperty = new Longhand<TextAlign>("text-align", s => s.TextAlign, (s, v) => s.TextAlign = v, Aligns.TryParse)
     {
-        Inherited = true, Initial = "left", Affects = DirtyFlags.Layout, Syntax = Aligns.Syntax,
+        Inherited = true, Initial = "left", Affects = DirtyKind.Layout, Syntax = Aligns.Syntax,
         Description = "Where each line of text sits inside its block.", Example = "text-align: center",
     };
 
     private static readonly LonghandHandler WhiteSpaceProperty = new Longhand<WhiteSpace>("white-space", s => s.WhiteSpace, (s, v) => s.WhiteSpace = v, WhiteSpaces.TryParse)
     {
-        Inherited = true, Initial = "normal", Affects = DirtyFlags.Layout, Syntax = WhiteSpaces.Syntax,
+        Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = WhiteSpaces.Syntax,
         Description = "Whether spaces and line breaks in the source are kept and where lines may wrap.", Example = "white-space: pre-wrap",
     };
 
     private static readonly LonghandHandler TextTransformProperty = new Longhand<TextTransform>("text-transform", s => s.TextTransform, (s, v) => s.TextTransform = v, Transforms.TryParse)
     {
-        Inherited = true, Initial = "none", Affects = DirtyFlags.Layout, Syntax = Transforms.Syntax,
+        Inherited = true, Initial = "none", Affects = DirtyKind.Layout, Syntax = Transforms.Syntax,
         Description = "Whether the case of the text is changed before it is drawn.", Example = "text-transform: uppercase",
     };
 
     private static readonly LonghandHandler TextShadow = new Longhand<ImmutableArray<Shadow>>("text-shadow", s => s.TextShadows, (s, v) => s.TextShadows = v, TryParseTextShadow)
     {
-        Inherited = true, Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <shadow> [, <shadow>]*", Mix = ShadowMix.Mix, Comparer = new ListComparer<Shadow>(static (a, b) => a == b),
+        Inherited = true, Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <shadow> [, <shadow>]*", Mix = ShadowMix.Mix, Comparer = new ListComparer<Shadow>(static (a, b) => a == b),
         Description = "Shadows drawn behind the text. The third length blurs a shadow; without an offset that makes the text glow.", Example = "text-shadow: 0 0 12px #4cf",
     };
 
     private static readonly LonghandHandler VisibilityProperty = new Longhand<Visibility>("visibility", s => s.Visibility, (s, v) => s.Visibility = v, Visibilities.TryParse)
     {
-        Inherited = true, Initial = "visible", Affects = DirtyFlags.Paint, Syntax = Visibilities.Syntax,
+        Inherited = true, Initial = "visible", Affects = DirtyKind.Paint, Syntax = Visibilities.Syntax,
         Description = "Whether the box is drawn; hidden boxes still take space.", Example = "visibility: hidden",
     };
 
     private static readonly LonghandHandler Cursor = new Longhand<string?>("cursor", s => s.Cursor, (s, v) => s.Cursor = v, TryParseCursor)
     {
-        Inherited = true, Initial = "auto", Affects = DirtyFlags.Paint, Syntax = "<cursor-keyword>",
+        Inherited = true, Initial = "auto", Affects = DirtyKind.Paint, Syntax = "<cursor-keyword>",
         Description = "The shape of the pointer over this box. The page only reports the word in UiPage.Cursor; the game picks the picture.", Example = "cursor: pointer",
     };
 
     private static readonly LonghandHandler TextOverflowProperty = new Longhand<TextOverflow>("text-overflow", s => s.TextOverflow, (s, v) => s.TextOverflow = v, Overflows.TryParse)
     {
-        Initial = "clip", Affects = DirtyFlags.Layout, Syntax = Overflows.Syntax,
+        Initial = "clip", Affects = DirtyKind.Layout, Syntax = Overflows.Syntax,
         Description = "How text that does not fit ends, cut off or with an ellipsis.", Example = "text-overflow: ellipsis",
     };
 
     private static readonly LonghandHandler VerticalAlignProperty = new Longhand<VerticalAlign>("vertical-align", s => s.VerticalAlign, (s, v) => s.VerticalAlign = v, VerticalAligns.TryParse)
     {
-        Initial = "baseline", Affects = DirtyFlags.Layout, Syntax = VerticalAligns.Syntax,
+        Initial = "baseline", Affects = DirtyKind.Layout, Syntax = VerticalAligns.Syntax,
         Description = "Where an inline box sits relative to its neighbours on the line.", Example = "vertical-align: middle",
     };
 
     private static readonly LonghandHandler TextDecorationLine = new Longhand<(bool Underline, bool LineThrough)>("text-decoration-line",
         s => (s.Underline, s.LineThrough), (s, v) => { s.Underline = v.Underline; s.LineThrough = v.LineThrough; }, TryParseDecorationLine)
     {
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | underline | line-through | underline line-through",
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | underline | line-through | underline line-through",
         Description = "Lines drawn through or under the text.", Example = "text-decoration-line: underline",
     };
 
@@ -239,14 +238,13 @@ internal static class TextProperties
         var lineTokens = new System.Collections.Generic.List<string>();
         foreach (string token in tokens)
         {
-            string lower = token.ToLowerInvariant();
-            if (lower == "solid")
+            if (token.Equals("solid", StringComparison.OrdinalIgnoreCase))
             {
                 if (solidSeen) return false;
                 solidSeen = true;
                 continue;
             }
-            if (lower == "currentcolor")
+            if (token.Equals("currentcolor", StringComparison.OrdinalIgnoreCase))
             {
                 if (colorSeen) return false;
                 colorSeen = true;
@@ -267,5 +265,18 @@ internal static class TextProperties
     {
         (target.Underline, target.LineThrough) = decoration;
         return true;
+    }
+
+    // Cursor keywords are ASCII; fold A-Z by hand so the stored word never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
     }
 }

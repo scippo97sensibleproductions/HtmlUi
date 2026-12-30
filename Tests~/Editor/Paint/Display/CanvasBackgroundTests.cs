@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>The background of the page fills the screen, however small html and body are.</summary>
 [TestFixture]
-public sealed class CanvasBackgroundTests
+internal sealed class CanvasBackgroundTests
 {
     /// <summary>Opaque red and blue for canvas-propagation checks.</summary>
     private static readonly Color4 Red = new(1f, 0f, 0f, 1f), Blue = new(0f, 0f, 1f, 1f);

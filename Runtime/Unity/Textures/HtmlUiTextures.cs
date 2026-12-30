@@ -45,11 +45,11 @@ internal sealed class HtmlUiTextures : IImageMetrics, IDisposable
     /// <summary>Destroys baked textures whose ids the cache no longer returns.</summary>
     public void PruneBaked(BakedTextureCache cache) => baked.Prune(cache);
 
-    /// <summary>Reports the natural size of an image URL for layout.</summary>
-    public bool TryGetSize(string url, out float width, out float height)
+    /// <summary>Reports the natural size of an image at this address for layout.</summary>
+    public bool TryGetSize(string address, out float width, out float height)
     {
-        if (RuntimeImage.TryGetName(url, out _)) return runtime.TryGetSize(url, out width, out height);
-        return images.TryGetSize(url, out width, out height);
+        if (RuntimeImage.TryGetName(address, out _)) return runtime.TryGetSize(address, out width, out height);
+        return images.TryGetSize(address, out width, out height);
     }
 
     /// <summary>Releases created textures; registered runtime textures are not destroyed.</summary>
@@ -63,7 +63,7 @@ internal sealed class HtmlUiTextures : IImageMetrics, IDisposable
     /// <summary>runtime: names go to the registry; file URLs decode (flipped, non-sRGB).</summary>
     private ResolvedTexture ResolveImage(TextureRef reference)
     {
-        if (reference.Url is not { } url) return ResolvedTexture.Missing;
+        if (reference.Address is not { } url) return ResolvedTexture.Missing;
         if (RuntimeImage.TryGetName(url, out _))
         {
             ResolvedTexture resolved = runtime.Resolve(url);

@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Layout rules that need styles, boxes and fonts together.</summary>
-public sealed class UiPageLayoutTests
+internal sealed class UiPageLayoutTests
 {
     /// <summary>Open.</summary>
     private static UiPage Open(string css, string body)

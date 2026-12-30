@@ -22,16 +22,16 @@ internal sealed class StyleAnimator
     }
 
     /// <summary>Returns what has to be redone; Style when children inherit a value that moved.</summary>
-    public DirtyFlags Tick(double time)
+    public DirtyKind Tick(double time)
     {
-        var changes = DirtyFlags.None;
+        var changes = DirtyKind.None;
         for (int i = running.Count - 1; i >= 0; i--)
         {
             var (element, pseudo, style) = running[i];
             var moved = style.Tick(time, out bool changedInherited);
             if (StyleEngine.ChangesContent(moved)) element.MarkContentChanged();
             changes |= moved;
-            if (changedInherited && pseudo is PseudoElement.None or PseudoElement.Picker && element.FirstElementChild != null) changes |= DirtyFlags.Style;
+            if (changedInherited && pseudo is PseudoElement.None or PseudoElement.Picker && element.FirstElementChild != null) changes |= DirtyKind.Style;
             if (!style.IsRunning) running.RemoveAt(i);
         }
         return changes;

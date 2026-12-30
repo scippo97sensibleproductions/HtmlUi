@@ -201,7 +201,7 @@ internal sealed class TextField
         float scroll = Math.Clamp(box.ScrollX, Math.Max(caret - right, 0f), Math.Max(caret - left, 0f));
         if (scroll == box.ScrollX) return;
         box.ScrollX = scroll;
-        Element.OwnerDocument.Invalidate(DirtyFlags.Paint);
+        Element.OwnerDocument.Invalidate(DirtyKind.Paint);
     }
 
     /// <summary>maxlength attribute as a non-negative count, else unlimited. Malformed (including negative) means unlimited.</summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using HtmlUi.Css;
 using HtmlUi.Dom;
@@ -8,8 +9,11 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Cascade;
 
 /// <summary>Cascade lookup: buckets, ordering and the sibling/has dependency flags.</summary>
-public sealed class RuleIndexTests
+internal sealed class RuleIndexTests
 {
+    private static readonly int[] ExpectedEachBucketKindFindsItsRules = new[] { 0, 1, 256, 65536 };
+    private static readonly int[] ExpectedSpecificityOrdersAscending = new[] { 0, 1, 4, 2, 3 };
+    private static readonly int[] ExpectedOrderAcrossTwoSheets = new[] { 1, 3, 0, 2 };
     /// <summary>Compiler stand-in: empty blocks, declarations are irrelevant here.</summary>
     private static readonly Func<StyleRule, DeclarationBlock> Compile = declarations =>
         new DeclarationBlock(Array.Empty<CompiledDeclaration>(), Array.Empty<CustomProperty>());
@@ -50,7 +54,7 @@ public sealed class RuleIndexTests
         index.Collect(div, PseudoElement.None, null, result);
         Assert.AreEqual(4, result.Count);
         // Hand-computed specificity: #main=1*65536, .card=256, div=1, *=0.
-        Assert.AreEqual(new[] { 0, 1, 256, 65536 }, Specificities(result));
+        Assert.AreEqual(ExpectedEachBucketKindFindsItsRules, Specificities(result));
         var other = doc.GetElementById("other");
         result.Clear();
         index.Collect(other, PseudoElement.None, null, result);
@@ -69,7 +73,7 @@ public sealed class RuleIndexTests
         index.Collect(doc.GetElementById("p"), PseudoElement.None, null, result);
         Assert.AreEqual(5, result.Count);
         // Hand-computed: p(1)=0, .a(256)=1, p.a(257)=4, .a.b(512)=2, #p(65536)=3.
-        Assert.AreEqual(new[] { 0, 1, 4, 2, 3 }, Orders(result));
+        Assert.AreEqual(ExpectedSpecificityOrdersAscending, Orders(result));
     }
 
     /// <summary>Source order runs across sheets, specificity first within each.</summary>
@@ -84,7 +88,7 @@ public sealed class RuleIndexTests
         index.Add(sheet2, false, new MediaEnvironment(800, 600), Compile);
         var result = new List<MatchedBlock>();
         index.Collect(doc.GetElementById("d"), PseudoElement.None, null, result);
-        Assert.AreEqual(new[] { 1, 3, 0, 2 }, Orders(result));
+        Assert.AreEqual(ExpectedOrderAcrossTwoSheets, Orders(result));
     }
 
     /// <summary>User-agent origin sorts before author even at higher specificity.</summary>
@@ -213,7 +217,7 @@ public sealed class RuleIndexTests
     [Test]
     public void SeededRandomComparison()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         var tags = new[] { "div", "span", "p", "a" };
         var classes = new[] { "a", "b", "c" };
         var ids = new[] { "x", "y", "z" };
@@ -226,7 +230,7 @@ public sealed class RuleIndexTests
             string cls = rng.Next(2) == 0 ? classes[rng.Next(classes.Length)] : "";
             string id = rng.Next(2) == 0 ? ids[rng.Next(ids.Length)] : "e" + i;
             string classAttr = cls.Length > 0 ? $" class=\"{cls}\"" : "";
-            html.Append($"<{tag} id=\"{id}\"{classAttr}>x</{tag}>");
+            html.Append(CultureInfo.InvariantCulture, $"<{tag} id=\"{id}\"{classAttr}>x</{tag}>");
         }
         html.Append("</body></html>");
         var bag = new DiagnosticBag();
@@ -288,7 +292,7 @@ public sealed class RuleIndexTests
     [Test]
     public void SeededFuzzCompletes()
     {
-        var rng = new Random(999);
+        var rng = new SeededRandom(999);
         var doc = Doc("<div id=\"root\"><span class=\"a\">x</span><p class=\"b\">y</p><a href=\"h\">z</a></div>");
         var elements = new List<Element>();
         foreach (var el in doc.QuerySelectorAll("*")) elements.Add(el);
@@ -328,12 +332,12 @@ public sealed class RuleIndexTests
     public void LoadThousands()
     {
         var html = new StringBuilder("<html><head></head><body>");
-        for (int i = 0; i < 2000; i++) html.Append($"<div id=\"e{i}\" class=\"c{i % 10}\">x</div>");
+        for (int i = 0; i < 2000; i++) html.Append(CultureInfo.InvariantCulture, $"<div id=\"e{i}\" class=\"c{i % 10}\">x</div>");
         html.Append("</body></html>");
         var bag = new DiagnosticBag();
         var doc = HtmlParser.Parse(html.ToString(), "t.html", bag);
         var css = new StringBuilder();
-        for (int i = 0; i < 2000; i++) css.Append($".c{i % 20} {{ flex-grow: 1; }}");
+        for (int i = 0; i < 2000; i++) css.Append(CultureInfo.InvariantCulture, $".c{i % 20} {{ flex-grow: 1; }}");
         var sheet = Sheet(css.ToString());
         var index = IndexOf(sheet);
         var result = new List<MatchedBlock>();

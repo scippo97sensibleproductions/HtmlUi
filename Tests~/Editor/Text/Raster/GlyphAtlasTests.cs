@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Text.Raster;
 
 /// <summary>Shelf packing, caching, version monotonicity and refusal behaviour of the glyph atlas.</summary>
 [TestFixture]
-public class GlyphAtlasTests
+internal class GlyphAtlasTests
 {
     /// <summary>Load face.</summary>
     private static FontFace LoadFace(string file = "RobotoCondensed-Regular.ttf") =>
@@ -33,7 +33,7 @@ public class GlyphAtlasTests
     [Test]
     public void PackerNeverOverlapsForRandomSizes()
     {
-        var rand = new Random(12345);
+        var rand = new SeededRandom(12345);
         var packer = new ShelfPacker(2048, 4);
         var rects = new PackedRect[500];
         for (int i = 0; i < 500; i++)

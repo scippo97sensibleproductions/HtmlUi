@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Properties;
 
 /// <summary>Every documented property is complete and its example parses without a diagnostic.</summary>
-public sealed class PropertyDocsTests
+internal sealed class PropertyDocsTests
 {
     /// <summary>Every documented property name, one test case each.</summary>
     private static IEnumerable<string> Names => PropertyRegistry.All.Select(p => p.Name);

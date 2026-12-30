@@ -7,10 +7,10 @@ using HtmlUi.Engine;
 namespace HtmlUi.Cli;
 
 /// <summary>Loads a page and reports its diagnostics so broken markup fails loudly.</summary>
-internal sealed class CheckCommand
+internal static class CheckCommand
 {
     /// <summary>Prints every diagnostic; 1 on errors, 2 with strict warnings, else 0.</summary>
-    public int Run(CommandLine line)
+    public static int Run(CommandLine line)
     {
         string cwd = Directory.GetCurrentDirectory();
         string pagePath = Program.PageRelativePath(cwd, line.Page, line.Root, out string root);

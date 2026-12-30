@@ -186,7 +186,8 @@ internal sealed class HtmlUiPageHost : IDisposable
         {
             candidate = LoadedPage.Load(pagePath, services, runtime, translation, inputSource, width, height, now);
         }
-        catch (Exception ex)
+        // Loading may throw any exception type from a loader or page; contain it so the host stays up (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             Debug.LogError(LogPrefix + "page load failed: " + pagePath);
             Debug.LogException(ex);
@@ -237,6 +238,7 @@ internal sealed class HtmlUiPageHost : IDisposable
     private void RaiseLoaded()
     {
         try { Loaded?.Invoke(); }
-        catch (Exception ex) { Debug.LogException(ex); }
+        // A listener may throw any exception type; contain it so the host stays up (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { Debug.LogException(ex); }
     }
 }

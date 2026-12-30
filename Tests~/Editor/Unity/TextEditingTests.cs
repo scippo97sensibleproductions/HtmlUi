@@ -1,3 +1,4 @@
+using System;
 using HtmlUi.Css;
 using HtmlUi.Dom;
 using HtmlUi.Engine;
@@ -8,7 +9,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Unity;
 
 /// <summary>Typing, shortcuts and the clipboard in a text field, without a real keyboard.</summary>
-public sealed class TextEditingTests
+internal sealed class TextEditingTests : IDisposable
 {
     private sealed class FakeKeyboard : IHtmlUiKeyboard
     {
@@ -17,7 +18,7 @@ public sealed class TextEditingTests
         /// <summary>Is Started.</summary>
         public bool IsStarted { get; private set; }
         public void Start() => IsStarted = true;
-        public void Stop() => IsStarted = false;
+        public void Halt() => IsStarted = false;
         /// <summary>Reads bytes from a buffer.</summary>
         public KeyboardFrame Read()
         {
@@ -40,6 +41,9 @@ public sealed class TextEditingTests
     private UiPage page;
     private Element field;
     private TextEditing editing;
+
+    /// <summary>Stops listening to the keyboard.</summary>
+    public void Dispose() => editing?.Dispose();
 
     [SetUp] public void SetUp()
     {

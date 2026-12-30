@@ -12,7 +12,7 @@ namespace HtmlUi.Tests.Paint.Display;
 /// Full stacking-context traversal, escape rules and hit-order equivalence.
 /// </summary>
 [TestFixture]
-public sealed class PaintTraversalTests
+internal sealed class PaintTraversalTests
 {
     /// <summary>Opaque red.</summary>
     private static readonly Color4 Red = new(1f, 0f, 0f, 1f);
@@ -24,9 +24,6 @@ public sealed class PaintTraversalTests
     private static readonly Color4 Yellow = new(1f, 1f, 0f, 1f);
     /// <summary>Opaque cyan.</summary>
     private static readonly Color4 Cyan = new(0f, 1f, 1f, 1f);
-    /// <summary>Opaque magenta.</summary>
-    private static readonly Color4 Magenta = new(1f, 0f, 1f, 1f);
-
     /// <summary>One context mixes negative in flow zero and positive over three levels.</summary>
     [Test]
     public void OneContextMixesNegativeInFlowZeroAndPositiveOverThreeLevels()
@@ -177,7 +174,7 @@ public sealed class PaintTraversalTests
     [Test]
     public void HitTestEqualsPaintOrderOnRandomTrees()
     {
-        var rng = new Random(4242);
+        var rng = new SeededRandom(4242);
         for (int tree = 0; tree < 200; tree++)
         {
             var root = RandomTree(rng, depth: 0);
@@ -405,10 +402,7 @@ public sealed class PaintTraversalTests
         float pen = 0f;
         for (int i = 0; i < text.Length; i++)
         {
-            glyphs[i] = new HtmlUi.Text.ShapedGlyph
-            {
-                Face = face, Glyph = face.GlyphIndex(text[i]), X = pen, Advance = 8f, Cluster = i,
-            };
+            glyphs[i] = new HtmlUi.Text.ShapedGlyph(face, face.GlyphIndex(text[i]), pen, 8f, i);
             pen += face.Advance(face.GlyphIndex(text[i])) * 16f;
             if (pen <= glyphs[i].X) pen = glyphs[i].X + 8f;
         }
@@ -422,7 +416,7 @@ public sealed class PaintTraversalTests
     }
 
     /// <summary>Random tree.</summary>
-    private static LayoutBox RandomTree(Random rng, int depth)
+    private static LayoutBox RandomTree(SeededRandom rng, int depth)
     {
         var root = DisplayTestHelpers.Box(0, 0, 180, 180);
         RandomChildren(rng, root, depth);
@@ -430,7 +424,7 @@ public sealed class PaintTraversalTests
     }
 
     /// <summary>Random children.</summary>
-    private static void RandomChildren(Random rng, LayoutBox parent, int depth)
+    private static void RandomChildren(SeededRandom rng, LayoutBox parent, int depth)
     {
         int count = rng.Next(0, 5);
         for (int i = 0; i < count; i++)

@@ -8,7 +8,7 @@ namespace HtmlUi.Tests.Css.Parsing;
 
 /// <summary>Url rewriting: every url(...) form is resolved, strings are left alone.</summary>
 [TestFixture]
-public class UrlRewriterTests
+internal class UrlRewriterTests
 {
     /// <summary>Resolver under test: prefixes every address with R:.</summary>
     private static string Resolve(string address) => "R:" + address;
@@ -129,7 +129,7 @@ public class UrlRewriterTests
     {
         var sheet = Parse("@font-face { font-family: F; src: url(fonts/f.woff2) format(\"woff2\"), local(\"F\"); }");
         Assert.AreEqual(1, sheet.FontFaces.Count);
-        Assert.AreEqual("R:fonts/f.woff2", sheet.FontFaces[0].Sources[0].Url);
+        Assert.AreEqual("R:fonts/f.woff2", sheet.FontFaces[0].Sources[0].Path);
         Assert.AreEqual("F", sheet.FontFaces[0].Sources[1].Local);
     }
 
@@ -139,7 +139,7 @@ public class UrlRewriterTests
     {
         var sheet = Parse("@keyframes k { from { background-image: url(a.png); } to { background-image: url(b.png); } }");
         var frames = sheet.Keyframes["k"].Frames;
-        Assert.AreEqual(2, frames.Length);
+        Assert.AreEqual(2, frames.Count);
         Assert.AreEqual("url(\"R:a.png\")", frames[0].Declarations[0].Value);
         Assert.AreEqual("url(\"R:b.png\")", frames[1].Declarations[0].Value);
     }
@@ -182,7 +182,7 @@ public class UrlRewriterTests
     [Test]
     public void SeededFuzzNeverThrowsAndAlwaysTerminates()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         string[] fragments = { "url(", "a.png", ")", "\"", "'", "\\", " ", "content", ":", ";", "{", "}", "URL(" };
         for (int i = 0; i < 2000; i++)
         {

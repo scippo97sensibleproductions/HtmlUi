@@ -6,7 +6,7 @@ using System.Text;
 namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>Builds modified font bytes by replacing or adding tables in a source font and rebuilding the directory.</summary>
-public static class FontBytes
+internal static class FontBytes
 {
     /// <summary>Loads a shipped test font so a test can mutate single tables.</summary>
     public static byte[] Roboto(string fileName = "RobotoCondensed-Regular.ttf") =>
@@ -128,7 +128,7 @@ public static class FontBytes
         return stream.ToArray();
     }
 
-    private static void WriteU16(Stream s, int v) { s.WriteByte((byte)(v >> 8)); s.WriteByte((byte)v); }
-    private static void WriteU32(Stream s, uint v) { s.WriteByte((byte)(v >> 24)); s.WriteByte((byte)(v >> 16)); s.WriteByte((byte)(v >> 8)); s.WriteByte((byte)v); }
-    private static void WriteTag(Stream s, string tag) { foreach (byte b in Encoding.ASCII.GetBytes(tag)) s.WriteByte(b); }
+    private static void WriteU16(MemoryStream s, int v) { s.WriteByte((byte)(v >> 8)); s.WriteByte((byte)v); }
+    private static void WriteU32(MemoryStream s, uint v) { s.WriteByte((byte)(v >> 24)); s.WriteByte((byte)(v >> 16)); s.WriteByte((byte)(v >> 8)); s.WriteByte((byte)v); }
+    private static void WriteTag(MemoryStream s, string tag) { foreach (byte b in Encoding.ASCII.GetBytes(tag)) s.WriteByte(b); }
 }

@@ -6,7 +6,7 @@ using HtmlUi.Text;
 namespace HtmlUi.Layout;
 
 /// <summary>Font and vertical metrics in px for one style; the rounding is that of browsers, so that lines get whole heights.</summary>
-internal readonly record struct InlineFont(FontStack? Stack, float Size, float Ascent, float Descent, float LineHeight)
+internal readonly record struct InlineFont(FontChain? Stack, float Size, float Ascent, float Descent, float LineHeight)
 {
     private const float FallbackAscent = 0.8f;
     private const float FallbackDescent = 0.2f;

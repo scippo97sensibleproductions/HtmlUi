@@ -9,8 +9,15 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Form controls on whole pages, used the way a player uses them.</summary>
-public sealed class FormControlTests
+internal sealed class FormControlTests
 {
+    private static readonly string[] ExpectedDraggingASliderFollowsTheMiddleOfTheThumb = new[] { "input r", "input r", "input r", "change r" };
+    private static readonly string[] ExpectedADialogThatOpensOrARemovedSliderEndsTheDrag = new[] { "input r" };
+    private static readonly string[] ExpectedLeftAndRightMoveAFocusedSlider = new[] { "input r", "change r" };
+    private static readonly string[] ExpectedTypingReplacesTheSelectionOfAFieldThatGotTheFocus = new[] { "input t", "input t", "input t" };
+    private static readonly string[] ExpectedChangeIsSentOnceWhenTheFieldIsLeft = new[] { "input t", "change t" };
+    private static readonly string[] ExpectedNumberCommitClampsOnce = new[] { "input t", "input t", "change t" };
+    private static readonly string[] ExpectedOneRadioButtonPerNameIsChecked = new[] { "input b", "change b" };
     private const string Css = "body { margin: 0 } input { position: absolute; left: 0; box-sizing: border-box; margin: 0; border: 0; padding: 0 }"
         + " [type=range] { top: 0; width: 216px; height: 20px } .text { top: 100px; width: 100px; height: 30px; font-size: 20px }"
         + " [type=checkbox], [type=radio] { top: 200px; width: 20px; height: 20px } label { position: absolute; left: 0; top: 300px; width: 200px; height: 40px }";
@@ -58,7 +65,7 @@ public sealed class FormControlTests
         Assert.AreEqual("100", Value(page, "r"));
         page.PointerMove(8, 10);
         Assert.AreEqual("100", Value(page, "r"), "It is released.");
-        Assert.AreEqual(new[] { "input r", "input r", "input r", "change r" }, heard);
+        Assert.AreEqual(ExpectedDraggingASliderFollowsTheMiddleOfTheThumb, heard);
     }
 
     /// <summary>A dialog that opens or a removed slider ends the drag.</summary>
@@ -76,7 +83,7 @@ public sealed class FormControlTests
         page.PointerMove(158, 10);
         page.PointerUp(0);
         Assert.AreEqual("50", slider.GetAttribute("value"));
-        Assert.AreEqual(new[] { "input r" }, heard);
+        Assert.AreEqual(ExpectedADialogThatOpensOrARemovedSliderEndsTheDrag, heard);
     }
 
     [Test] public void AnOpenDialogInsideAClosedOneBlocksNothing()
@@ -98,7 +105,7 @@ public sealed class FormControlTests
         page.Navigate(NavDirection.Right);
         Assert.AreEqual("0.4", Value(page, "r"));
         Assert.AreEqual("r", page.FocusedElement.Id);
-        Assert.AreEqual(new[] { "input r", "change r" }, heard);
+        Assert.AreEqual(ExpectedLeftAndRightMoveAFocusedSlider, heard);
     }
 
     [Test] public void SliderPositionReachesTheStyles()
@@ -130,7 +137,7 @@ public sealed class FormControlTests
         Assert.AreEqual("new", Value(page, "t"));
         page.PressEditKey(EditKey.Backspace);
         Assert.AreEqual("ne", Value(page, "t"));
-        Assert.AreEqual(new[] { "input t", "input t", "input t" }, heard);
+        Assert.AreEqual(ExpectedTypingReplacesTheSelectionOfAFieldThatGotTheFocus, heard);
     }
 
     [Test] public void ChangeIsSentOnceWhenTheFieldIsLeft()
@@ -139,7 +146,7 @@ public sealed class FormControlTests
         page.Focus(Get(page, "t"));
         page.TypeText("a");
         page.Blur();
-        Assert.AreEqual(new[] { "input t", "change t" }, heard);
+        Assert.AreEqual(ExpectedChangeIsSentOnceWhenTheFieldIsLeft, heard);
         Assert.IsNull(Get(page, "t").GetSelection());
         page.Focus(Get(page, "t"));
         page.Blur();
@@ -153,7 +160,7 @@ public sealed class FormControlTests
         page.TypeText("a");
         page.Submit();
         page.Blur();
-        Assert.AreEqual(new[] { "input t", "change t" }, heard);
+        Assert.AreEqual(ExpectedChangeIsSentOnceWhenTheFieldIsLeft, heard);
     }
 
     [Test] public void AChangeHandlerWritingBackDoesNotLoop()
@@ -166,7 +173,7 @@ public sealed class FormControlTests
         page.TypeText("5");
         Assert.IsTrue(page.Submit());
         page.Update(0);
-        Assert.AreEqual(new[] { "input t", "change t" }, heard);
+        Assert.AreEqual(ExpectedChangeIsSentOnceWhenTheFieldIsLeft, heard);
         Assert.AreEqual(0, page.Diagnostics.Items.Count(d => d.Code == "HTML010"));
     }
 
@@ -194,7 +201,7 @@ public sealed class FormControlTests
         page.TypeText("99");
         page.Submit();
         Assert.AreEqual("10", Value(page, "t"));
-        Assert.AreEqual(new[] { "input t", "input t", "change t" }, heard);
+        Assert.AreEqual(ExpectedNumberCommitClampsOnce, heard);
         page.Blur();
         Assert.AreEqual(3, heard.Count, "Nothing new to commit on blur.");
     }
@@ -295,7 +302,7 @@ public sealed class FormControlTests
         Assert.IsTrue(Get(page, "b").HasAttribute("checked"));
         Assert.IsTrue(Get(page, "o").HasAttribute("checked"));
         Click(page, 110, 210);
-        Assert.AreEqual(new[] { "input b", "change b" }, heard);
+        Assert.AreEqual(ExpectedOneRadioButtonPerNameIsChecked, heard);
     }
 
     [Test] public void ScrollbarThumbCanBeDragged()

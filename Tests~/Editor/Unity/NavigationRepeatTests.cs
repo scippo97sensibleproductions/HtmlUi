@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Unity;
 
 /// <summary>Direction dominance and repeat timing for spatial navigation.</summary>
 [TestFixture]
-public sealed class NavigationRepeatTests
+internal sealed class NavigationRepeatTests
 {
     /// <summary>Dominant right wins over small up.</summary>
     [Test]

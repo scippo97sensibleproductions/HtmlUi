@@ -8,7 +8,7 @@ namespace HtmlUi.Tests.Css.Parsing;
 
 /// <summary>@media evaluation: borders, types, keywords, bad input and recovery.</summary>
 [TestFixture]
-public class MediaQueryTests
+internal class MediaQueryTests
 {
     /// <summary>Parses CSS text with a fresh bag.</summary>
     private static Stylesheet Parse(string css, out DiagnosticBag bag)
@@ -45,13 +45,13 @@ public class MediaQueryTests
     private static Diagnostic FindContaining(DiagnosticBag bag, string text)
     {
         for (int i = 0; i < bag.Items.Count; i++)
-            if (bag.Items[i].Message.Contains(text) || bag.Items[i].Hint.Contains(text)) return bag.Items[i];
+            if (bag.Items[i].Message.Contains(text, StringComparison.Ordinal) || bag.Items[i].Hint.Contains(text, StringComparison.Ordinal)) return bag.Items[i];
         return null;
     }
 
     /// <summary>Min width border values height irrelevant.</summary>
     [Test]
-    public void MinWidth_BorderValues_HeightIrrelevant()
+    public void MinWidthBorderValuesHeightIrrelevant()
     {
         var media = OnlyMedia("@media (min-width: 600px) { p { a: b } }", out var bag);
         Assert.IsFalse(HasError(bag));
@@ -62,7 +62,7 @@ public class MediaQueryTests
 
     /// <summary>Max width border values height irrelevant.</summary>
     [Test]
-    public void MaxWidth_BorderValues_HeightIrrelevant()
+    public void MaxWidthBorderValuesHeightIrrelevant()
     {
         var media = OnlyMedia("@media (max-width: 800px) { p { a: b } }", out var bag);
         Assert.IsFalse(HasError(bag));
@@ -73,7 +73,7 @@ public class MediaQueryTests
 
     /// <summary>Exact width and height axes are independent.</summary>
     [Test]
-    public void ExactWidthAndHeight_AxesAreIndependent()
+    public void ExactWidthAndHeightAxesAreIndependent()
     {
         var media = OnlyMedia("@media (width: 800px) and (height: 600px) { p { a: b } }", out var bag);
         Assert.IsFalse(HasError(bag));
@@ -97,7 +97,7 @@ public class MediaQueryTests
 
     /// <summary>Print and unknown type never match.</summary>
     [Test]
-    public void PrintAndUnknownType_NeverMatch()
+    public void PrintAndUnknownTypeNeverMatch()
     {
         Assert.IsFalse(Matches("print", 1000, 1000));
         Assert.IsFalse(Matches("print", 0, 0));
@@ -107,7 +107,7 @@ public class MediaQueryTests
 
     /// <summary>Not print and not tv match.</summary>
     [Test]
-    public void NotPrintAndNotTv_Match()
+    public void NotPrintAndNotTvMatch()
     {
         Assert.IsTrue(Matches("not print", 1000, 1000));
         Assert.IsTrue(Matches("not tv", 1000, 1000));
@@ -116,7 +116,7 @@ public class MediaQueryTests
 
     /// <summary>Min and max width form a range.</summary>
     [Test]
-    public void MinAndMaxWidth_FormARange()
+    public void MinAndMaxWidthFormARange()
     {
         var media = OnlyMedia("@media (min-width: 100px) and (max-width: 200px) { p { a: b } }", out var bag);
         Assert.IsFalse(HasError(bag));
@@ -128,7 +128,7 @@ public class MediaQueryTests
 
     /// <summary>Comma list bad member does not block other.</summary>
     [Test]
-    public void CommaList_BadMemberDoesNotBlockOther()
+    public void CommaListBadMemberDoesNotBlockOther()
     {
         var media = OnlyMedia("@media (foo: 1), (min-width: 100px) { p { a: b } }", out var bag);
         Assert.IsTrue(HasError(bag));
@@ -140,7 +140,7 @@ public class MediaQueryTests
 
     /// <summary>Orientation square is portrait.</summary>
     [Test]
-    public void Orientation_SquareIsPortrait()
+    public void OrientationSquareIsPortrait()
     {
         Assert.IsTrue(Matches("(orientation: portrait)", 800, 800));
         Assert.IsFalse(Matches("(orientation: landscape)", 800, 800));
@@ -151,7 +151,7 @@ public class MediaQueryTests
 
     /// <summary>Hover and pointer defaults and values.</summary>
     [Test]
-    public void HoverAndPointer_DefaultsAndValues()
+    public void HoverAndPointerDefaultsAndValues()
     {
         Assert.IsTrue(Matches("(hover)", 123, 456));
         Assert.IsTrue(Matches("(hover: hover)", 123, 456));
@@ -167,7 +167,7 @@ public class MediaQueryTests
 
     /// <summary>Unitless zero is fine unitless number is bad.</summary>
     [Test]
-    public void UnitlessZeroIsFine_UnitlessNumberIsBad()
+    public void UnitlessZeroIsFineUnitlessNumberIsBad()
     {
         var ok = OnlyMedia("@media (min-width: 0) { p { a: b } }", out var bagOk);
         Assert.IsFalse(HasError(bagOk));
@@ -181,7 +181,7 @@ public class MediaQueryTests
 
     /// <summary>Range syntax reported with rewrite hint.</summary>
     [Test]
-    public void RangeSyntax_ReportedWithRewriteHint()
+    public void RangeSyntaxReportedWithRewriteHint()
     {
         var media = OnlyMedia("@media (width >= 600px) { p { a: b } }", out var bag);
         var d = FindContaining(bag, "range syntax");
@@ -192,7 +192,7 @@ public class MediaQueryTests
 
     /// <summary>Not with invalid feature never matches.</summary>
     [Test]
-    public void NotWithInvalidFeature_NeverMatches()
+    public void NotWithInvalidFeatureNeverMatches()
     {
         var media = OnlyMedia("@media not (foo: 1) { p { a: b } }", out var bag);
         Assert.IsTrue(HasError(bag));
@@ -208,7 +208,7 @@ public class MediaQueryTests
 
     /// <summary>Nested media needs both.</summary>
     [Test]
-    public void NestedMedia_NeedsBoth()
+    public void NestedMediaNeedsBoth()
     {
         var sheet = Parse("@media (min-width: 500px) { @media (max-width: 900px) { p { a: b } } }", out var bag);
         Assert.AreEqual(1, sheet.Rules.Count);
@@ -221,7 +221,7 @@ public class MediaQueryTests
 
     /// <summary>Em and rem are16 CSS px.</summary>
     [Test]
-    public void EmAndRem_Are16CssPx()
+    public void EmAndRemAre16CssPx()
     {
         Assert.IsTrue(Matches("(min-width: 10em)", 160, 1));
         Assert.IsFalse(Matches("(min-width: 10em)", 159, 99999));
@@ -231,7 +231,7 @@ public class MediaQueryTests
 
     /// <summary>Bad keyword value reported with allowed values.</summary>
     [Test]
-    public void BadKeywordValue_ReportedWithAllowedValues()
+    public void BadKeywordValueReportedWithAllowedValues()
     {
         var media = OnlyMedia("@media (orientation: diagonal) { p { a: b } }", out var bag);
         var d = FindContaining(bag, "unknown @media feature");
@@ -246,7 +246,7 @@ public class MediaQueryTests
 
     /// <summary>Negative infinite and na n lengths are bad.</summary>
     [Test]
-    public void NegativeInfiniteAndNaNLengths_AreBad()
+    public void NegativeInfiniteAndNaNLengthsAreBad()
     {
         var neg = OnlyMedia("@media (min-width: -5px) { p { a: b } }", out var bagNeg);
         Assert.IsTrue(HasError(bagNeg));
@@ -261,7 +261,7 @@ public class MediaQueryTests
 
     /// <summary>Valueless width and height always true ranges need a value.</summary>
     [Test]
-    public void ValuelessWidthAndHeight_AlwaysTrue_RangesNeedAValue()
+    public void ValuelessWidthAndHeightAlwaysTrueRangesNeedAValue()
     {
         Assert.IsTrue(Matches("(width)", 1, 99999));
         Assert.IsTrue(Matches("(width)", 99999, 1));
@@ -277,7 +277,7 @@ public class MediaQueryTests
 
     /// <summary>Feature error is reported at the opening bracket.</summary>
     [Test]
-    public void FeatureError_IsReportedAtTheOpeningBracket()
+    public void FeatureErrorIsReportedAtTheOpeningBracket()
     {
         Parse("@media (foo: 1) { p { a: b } }", out var bag);
         var d = FindContaining(bag, "unknown @media feature (foo)");
@@ -289,7 +289,7 @@ public class MediaQueryTests
 
     /// <summary>Seeded fuzz: random Preludes Never Throw - never throws and stays bounded.</summary>
     [Test]
-    public void Fuzz_RandomPreludes_NeverThrow()
+    public void FuzzRandomPreludesNeverThrow()
     {
         string[] tokens =
         {
@@ -299,7 +299,7 @@ public class MediaQueryTests
             "-5px", "1e999", "NaN", "Infinity", "10em", "2rem", ">=", "<", "foo", "600", "bogus", "",
         };
         float[] sizes = { 0f, -1f, 1f, 599f, 600f, 100000f, 1e9f, float.NaN, float.PositiveInfinity, float.NegativeInfinity };
-        var rng = new Random(20261223);
+        var rng = new SeededRandom(20261223);
         var sb = new StringBuilder();
         for (int i = 0; i < 2000; i++)
         {
@@ -323,7 +323,7 @@ public class MediaQueryTests
 
     /// <summary>Load thousands of media rules completes.</summary>
     [Test]
-    public void Load_ThousandsOfMediaRules_Completes()
+    public void LoadThousandsOfMediaRulesCompletes()
     {
         var sb = new StringBuilder();
         for (int i = 0; i < 4000; i++)

@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Layout;
 
 /// <summary>Checks how inline content is cut at every place where a line may end.</summary>
 [TestFixture]
-public class UnitSplitterTests
+internal class UnitSplitterTests
 {
     private LayoutContext context;
 
@@ -19,7 +19,7 @@ public class UnitSplitterTests
 
     /// <summary>Two words split at the break with trailing space counted.</summary>
     [Test]
-    public void TwoWords_SplitAtTheBreakWithTrailingSpaceCounted()
+    public void TwoWordsSplitAtTheBreakWithTrailingSpaceCounted()
     {
         var layout = new Layout();
         layout.AddText("one two ", breaks: [4]);
@@ -40,7 +40,7 @@ public class UnitSplitterTests
 
     /// <summary>Bold word then space first unit spans open and close.</summary>
     [Test]
-    public void BoldWordThenSpace_FirstUnitSpansOpenAndClose()
+    public void BoldWordThenSpaceFirstUnitSpansOpenAndClose()
     {
         var layout = new Layout();
         layout.AddText("foo");
@@ -61,7 +61,7 @@ public class UnitSplitterTests
 
     /// <summary>Space then close then open close stays with first opens with second.</summary>
     [Test]
-    public void SpaceThenCloseThenOpen_CloseStaysWithFirst_OpensWithSecond()
+    public void SpaceThenCloseThenOpenCloseStaysWithFirstOpensWithSecond()
     {
         var layout = new Layout();
         layout.AddText("a ");
@@ -83,7 +83,7 @@ public class UnitSplitterTests
 
     /// <summary>Padding of span counts in unit of first and last word.</summary>
     [Test]
-    public void PaddingOfSpan_CountsInUnitOfFirstAndLastWord()
+    public void PaddingOfSpanCountsInUnitOfFirstAndLastWord()
     {
         var layout = new Layout();
         var span = layout.AddSpan(paddingLeft: 4f, paddingRight: 6f);
@@ -102,7 +102,7 @@ public class UnitSplitterTests
 
     /// <summary>Two atomics with break between split by their starts.</summary>
     [Test]
-    public void TwoAtomicsWithBreakBetween_SplitByTheirStarts()
+    public void TwoAtomicsWithBreakBetweenSplitByTheirStarts()
     {
         var layout = new Layout();
         layout.AddAtomic(30f);
@@ -120,7 +120,7 @@ public class UnitSplitterTests
 
     /// <summary>Break in middle ends forced and next starts behind.</summary>
     [Test]
-    public void BreakInMiddle_EndsForcedAndNextStartsBehind()
+    public void BreakInMiddleEndsForcedAndNextStartsBehind()
     {
         var layout = new Layout();
         layout.AddText("a");
@@ -139,7 +139,7 @@ public class UnitSplitterTests
 
     /// <summary>Break at end one unit ends forced.</summary>
     [Test]
-    public void BreakAtEnd_OneUnitEndsForced()
+    public void BreakAtEndOneUnitEndsForced()
     {
         var layout = new Layout();
         layout.AddText("a");
@@ -154,7 +154,7 @@ public class UnitSplitterTests
 
     /// <summary>Two breaks at end two units.</summary>
     [Test]
-    public void TwoBreaksAtEnd_TwoUnits()
+    public void TwoBreaksAtEndTwoUnits()
     {
         var layout = new Layout();
         layout.AddText("a");
@@ -173,7 +173,7 @@ public class UnitSplitterTests
 
     /// <summary>Break alone one empty forced unit.</summary>
     [Test]
-    public void BreakAlone_OneEmptyForcedUnit()
+    public void BreakAloneOneEmptyForcedUnit()
     {
         var layout = new Layout();
         layout.AddBreak();
@@ -188,7 +188,7 @@ public class UnitSplitterTests
 
     /// <summary>Break followed by close close belongs to next unit.</summary>
     [Test]
-    public void BreakFollowedByClose_CloseBelongsToNextUnit()
+    public void BreakFollowedByCloseCloseBelongsToNextUnit()
     {
         var layout = new Layout();
         var span = layout.AddSpan(paddingLeft: 4f, paddingRight: 6f);
@@ -207,7 +207,7 @@ public class UnitSplitterTests
 
     /// <summary>Only out of flow empty result.</summary>
     [Test]
-    public void OnlyOutOfFlow_EmptyResult()
+    public void OnlyOutOfFlowEmptyResult()
     {
         var layout = new Layout();
         layout.AddOutOfFlow();
@@ -218,7 +218,7 @@ public class UnitSplitterTests
 
     /// <summary>Out of flow after word belongs to its unit.</summary>
     [Test]
-    public void OutOfFlowAfterWord_BelongsToItsUnit()
+    public void OutOfFlowAfterWordBelongsToItsUnit()
     {
         var layout = new Layout();
         layout.AddText("a");
@@ -231,7 +231,7 @@ public class UnitSplitterTests
 
     /// <summary>Empty span without edges empty result.</summary>
     [Test]
-    public void EmptySpanWithoutEdges_EmptyResult()
+    public void EmptySpanWithoutEdgesEmptyResult()
     {
         var layout = new Layout();
         var span = layout.AddSpan(paddingLeft: 0f, paddingRight: 0f);
@@ -242,7 +242,7 @@ public class UnitSplitterTests
 
     /// <summary>Empty span with padding one unit.</summary>
     [Test]
-    public void EmptySpanWithPadding_OneUnit()
+    public void EmptySpanWithPaddingOneUnit()
     {
         var layout = new Layout();
         var span = layout.AddSpan(paddingLeft: 4f, paddingRight: 0f);
@@ -257,7 +257,7 @@ public class UnitSplitterTests
 
     /// <summary>Two spaces at unit end pre wrap trailing.</summary>
     [Test]
-    public void TwoSpacesAtUnitEnd_PreWrapTrailing()
+    public void TwoSpacesAtUnitEndPreWrapTrailing()
     {
         var layout = new Layout();
         layout.AddText("a  b", breaks: [3]);
@@ -271,7 +271,7 @@ public class UnitSplitterTests
 
     /// <summary>Negative margin edge not clamped.</summary>
     [Test]
-    public void NegativeMarginEdge_NotClamped()
+    public void NegativeMarginEdgeNotClamped()
     {
         var layout = new Layout();
         var span = layout.AddSpan(marginLeft: -5f, paddingLeft: 0f, paddingRight: 0f);
@@ -285,7 +285,7 @@ public class UnitSplitterTests
 
     /// <summary>Asymmetric edges left only on first unit right only on last.</summary>
     [Test]
-    public void AsymmetricEdges_LeftOnlyOnFirstUnit_RightOnlyOnLast()
+    public void AsymmetricEdgesLeftOnlyOnFirstUnitRightOnlyOnLast()
     {
         var layout = new Layout();
         var span = layout.AddSpan(paddingLeft: 10f, paddingRight: 2f);
@@ -300,15 +300,15 @@ public class UnitSplitterTests
 
     /// <summary>Seeded fuzz: always Terminates With No Gaps - never throws and stays bounded.</summary>
     [Test]
-    public void SeededFuzz_AlwaysTerminatesWithNoGaps()
+    public void SeededFuzzAlwaysTerminatesWithNoGaps()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         for (int trial = 0; trial < 200; trial++) RandomLayout(random, trial);
     }
 
     /// <summary>Hundred thousand chars in five thousand spans finishes.</summary>
     [Test]
-    public void HundredThousandCharsInFiveThousandSpans_Finishes()
+    public void HundredThousandCharsInFiveThousandSpansFinishes()
     {
         var layout = new Layout();
         for (int s = 0; s < 5000; s++)
@@ -324,7 +324,7 @@ public class UnitSplitterTests
     }
 
     /// <summary>Random layout.</summary>
-    private void RandomLayout(Random random, int seed)
+    private static void RandomLayout(SeededRandom random, int seed)
     {
         var layout = new Layout();
         int pieces = random.Next(1, 12);

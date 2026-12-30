@@ -2,12 +2,12 @@
 namespace HtmlUi.Text;
 
 /// <summary>A resolved family list; per-codepoint fallback picks the face that actually has the glyph.</summary>
-public sealed class FontStack
+public sealed class FontChain
 {
     private readonly FontFace[] faces;
 
     /// <summary>Builds a stack; the first face is the primary and supplies the normal line height.</summary>
-    internal FontStack(FontFace[] faces)
+    internal FontChain(FontFace[] faces)
     {
         this.faces = faces;
         Primary = faces[0];

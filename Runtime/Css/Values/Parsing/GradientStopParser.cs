@@ -42,7 +42,7 @@ internal static class GradientStopParser
         if (isConic)
         {
             string t = token.Trim();
-            if (t.EndsWith("%", StringComparison.Ordinal))
+            if (t.EndsWith('%'))
             {
                 if (!ValueTokenizer.TryParseWholeNumber(t.AsSpan(0, t.Length - 1).ToString(), out float percent)) return false;
                 position = Length.FromPercent(percent);

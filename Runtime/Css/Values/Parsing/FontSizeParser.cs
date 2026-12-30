@@ -11,20 +11,17 @@ internal static class FontSizeParser
     /// <summary>Parses a keyword, length or percentage into px; em and percent refer to the size in the context.</summary>
     public static bool TryParse(string text, in ValueContext context, out float size)
     {
-        string token = text.Trim().ToLowerInvariant();
-        size = token switch
-        {
-            "xx-small" => 9f,
-            "x-small" => 10f,
-            "small" => 13f,
-            "medium" => 16f,
-            "large" => 18f,
-            "x-large" => 24f,
-            "xx-large" => 32f,
-            "smaller" => context.FontSize / 1.2f,
-            "larger" => context.FontSize * 1.2f,
-            _ => float.NaN,
-        };
+        string token = text.Trim();
+        if (token.Equals("xx-small", StringComparison.OrdinalIgnoreCase)) size = 9f;
+        else if (token.Equals("x-small", StringComparison.OrdinalIgnoreCase)) size = 10f;
+        else if (token.Equals("small", StringComparison.OrdinalIgnoreCase)) size = 13f;
+        else if (token.Equals("medium", StringComparison.OrdinalIgnoreCase)) size = 16f;
+        else if (token.Equals("large", StringComparison.OrdinalIgnoreCase)) size = 18f;
+        else if (token.Equals("x-large", StringComparison.OrdinalIgnoreCase)) size = 24f;
+        else if (token.Equals("xx-large", StringComparison.OrdinalIgnoreCase)) size = 32f;
+        else if (token.Equals("smaller", StringComparison.OrdinalIgnoreCase)) size = context.FontSize / 1.2f;
+        else if (token.Equals("larger", StringComparison.OrdinalIgnoreCase)) size = context.FontSize * 1.2f;
+        else size = float.NaN;
         if (float.IsNaN(size))
         {
             if (!LengthParser.TryParse(token, context, LengthKeywords.Nothing, true, out Length length) || length.Kind != LengthKind.Value) return false;

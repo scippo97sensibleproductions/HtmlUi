@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Finding elements and copying templates from code.</summary>
-public sealed class PageElementsTests
+internal sealed class PageElementsTests
 {
     /// <summary>Open.</summary>
     private static UiPage Open(string body)

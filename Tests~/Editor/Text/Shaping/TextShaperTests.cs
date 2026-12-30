@@ -7,13 +7,13 @@ namespace HtmlUi.Tests.Text.Shaping;
 
 /// <summary>Clusters, kerning, spacing and fallback behaviour of TextShaper over real Roboto faces.</summary>
 [TestFixture]
-public class TextShaperTests
+internal class TextShaperTests
 {
     private static FontFace Regular() => FontFace.Load(Fonts.FontBytes.Roboto("RobotoCondensed-Regular.ttf"), "regular");
     private static FontFace Bold() => FontFace.Load(Fonts.FontBytes.Roboto("RobotoCondensed-Bold.ttf"), "bold");
 
     /// <summary>Stack.</summary>
-    private static FontStack Stack(params FontFace[] faces)
+    private static FontChain Stack(params FontFace[] faces)
     {
         var lib = new FontLibrary();
         for (int i = 0; i < faces.Length; i++)
@@ -23,17 +23,17 @@ public class TextShaperTests
         return lib.Match([.. families], 400, false);
     }
 
-    private static FontStack RobotoStack() => Stack(Regular());
+    private static FontChain RobotoStack() => Stack(Regular());
 
     /// <summary>Advance of.</summary>
-    private static float AdvanceOf(FontStack stack, string text, float size = 100f) =>
+    private static float AdvanceOf(FontChain stack, string text, float size = 100f) =>
         TextShaper.Shape(text, 0, text.Length, stack, size, 0f, 0f).Width;
 
     /// <summary>Advances sum to width.</summary>
     [Test]
     public void AdvancesSumToWidth()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         FontFace face = stack.Primary;
         var t = TextShaper.Shape("abc", 0, 3, stack, 100f, 0f, 0f);
         Assert.AreEqual(3, t.Glyphs.Length);
@@ -49,7 +49,7 @@ public class TextShaperTests
     [Test]
     public void MissingCodePointShowsNotdefGlyph()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         // U+10FFFF has no glyph in Roboto: browsers show .notdef (glyph 0), never drop it.
         var t = TextShaper.Shape("a\U0010FFFFb", 0, 4, stack, 100f, 0f, 0f);
         Assert.AreEqual(3, t.Glyphs.Length);
@@ -62,7 +62,7 @@ public class TextShaperTests
     [Test]
     public void LetterSpacingAddedAfterLastGlyphToo()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         var plain = TextShaper.Shape("ab", 0, 2, stack, 100f, 0f, 0f);
         var spaced = TextShaper.Shape("ab", 0, 2, stack, 100f, 2f, 0f);
         Assert.AreEqual(plain.Width + 4f, spaced.Width, 1e-3); // after 'a' and after 'b'
@@ -73,7 +73,7 @@ public class TextShaperTests
     [Test]
     public void WordSpacingAfterSpaceAndNbsp()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         float withSpace = TextShaper.Shape("a b", 0, 3, stack, 100f, 0f, 3f).Width;
         float withNbsp = TextShaper.Shape("a\u00A0b", 0, 3, stack, 100f, 0f, 3f).Width;
         float spaceAdvance = stack.Primary.Advance(stack.Primary.GlyphIndex(' ')) * 100f;
@@ -87,7 +87,7 @@ public class TextShaperTests
     [Test]
     public void ClustersTrackCharIndicesWithSurrogates()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         string s = "a\U0001F600b";
         var t = TextShaper.Shape(s, 0, s.Length, stack, 100f, 0f, 0f);
         Assert.AreEqual(3, t.Glyphs.Length);
@@ -100,7 +100,7 @@ public class TextShaperTests
     [Test]
     public void SlicedShapingUsesAbsoluteClusters()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         var t = TextShaper.Shape("xxabc", 2, 3, stack, 100f, 0f, 0f);
         Assert.AreEqual(3, t.Glyphs.Length);
         Assert.AreEqual(2, t.Glyphs[0].Cluster);
@@ -111,7 +111,7 @@ public class TextShaperTests
     [Test]
     public void InvisibleCharactersProduceNoGlyph()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         string s = "a\u00ADb\u200D\uFE0F\u200B\u2060c";
         var t = TextShaper.Shape(s, 0, s.Length, stack, 100f, 0f, 0f);
         Assert.AreEqual(3, t.Glyphs.Length);
@@ -125,7 +125,7 @@ public class TextShaperTests
     [Test]
     public void UnpairedSurrogateShapesAsCodePoint()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         var t = TextShaper.Shape("a\uD800a", 0, 3, stack, 100f, 0f, 0f);
         Assert.AreEqual(3, t.Glyphs.Length);
         // Lone surrogate -> U+FFFD -> .notdef in Roboto.
@@ -147,7 +147,7 @@ public class TextShaperTests
         FontFace bold = Bold();
         Assert.AreEqual(0, patched.GlyphIndex('q'));
 
-        FontStack stack = Stack(patched, bold);
+        FontChain stack = Stack(patched, bold);
         var t = TextShaper.Shape("aqb", 0, 3, stack, 100f, 0f, 0f);
         Assert.AreEqual(3, t.Glyphs.Length);
         Assert.AreSame(patched, t.Glyphs[0].Face);
@@ -166,7 +166,7 @@ public class TextShaperTests
         bytes = Fonts.FontBytes.WithTable(bytes, "cmap", cmap);
         FontFace patched = FontFace.Load(bytes, "patched");
         FontFace bold = Bold();
-        FontStack stack = Stack(patched, bold);
+        FontChain stack = Stack(patched, bold);
 
         // Width must equal the sum of advances with no kern at the face seams.
         var t = TextShaper.Shape("aqa", 0, 3, stack, 100f, 0f, 0f);
@@ -181,7 +181,7 @@ public class TextShaperTests
     [Test]
     public void EmptyAndNullInputsYieldEmptyText()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         Assert.AreEqual(0, TextShaper.Shape(null, 0, 0, stack, 10f, 0f, 0f).Glyphs.Length);
         Assert.AreEqual(0, TextShaper.Shape("", 0, 0, stack, 10f, 0f, 0f).Glyphs.Length);
         Assert.AreEqual(0f, TextShaper.Shape("abc", 2, 0, stack, 10f, 0f, 0f).Width);
@@ -192,7 +192,7 @@ public class TextShaperTests
     [Test]
     public void WidthIsFinalPenIncludingTrailingSpacing()
     {
-        FontStack stack = RobotoStack();
+        FontChain stack = RobotoStack();
         var t = TextShaper.Shape("a ", 0, 2, stack, 100f, 1f, 2f);
         float expected = (stack.Primary.Advance(stack.Primary.GlyphIndex('a'))
             + stack.Primary.Advance(stack.Primary.GlyphIndex(' '))) * 100f + 2f + 2f;

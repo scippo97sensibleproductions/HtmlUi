@@ -8,8 +8,10 @@ namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>Damaged-entry degradation and composite explosion tests for the structure pass.</summary>
 [TestFixture]
-public class FontFix2Tests
+internal class FontFix2Tests
 {
+    private static readonly int[] ExpectedDamagedSimpleGlyphDegradesToEmptyAndCaches = new[] { 9 };
+    private static readonly int[] ExpectedHugeSimpleGlyphDegradesToEmpty = new[] { 69999 };
     /// <summary>Load.</summary>
     private static FontFace Load(byte[] font) => FontFace.Load(font, "synthetic.ttf");
     /// <summary>Put16.</summary>
@@ -90,13 +92,13 @@ public class FontFix2Tests
         byte[] font = FontBytes.Roboto("RobotoCondensed-Regular.ttf");
         FontFace probe = Load(font);
         int iGlyph = probe.GlyphIndex('I');
-        byte[] bad = SimpleHeaderGlyph(1, new[] { 9 }, Array.Empty<byte>());
+        byte[] bad = SimpleHeaderGlyph(1, ExpectedDamagedSimpleGlyphDegradesToEmptyAndCaches, Array.Empty<byte>());
         byte[] final = ReplaceGlyph(font, iGlyph, bad);
         FontFace face = Load(final);
-        Assert.That(face.Outline(iGlyph).Contours.Length, Is.EqualTo(0));
+        Assert.That(face.Outline(iGlyph).Contours.Count, Is.EqualTo(0));
         Assert.AreSame(face.Outline(iGlyph), face.Outline(iGlyph));
         // Healthy glyphs in the same face still read.
-        Assert.That(face.Outline(face.GlyphIndex('O')).Contours.Length, Is.EqualTo(2));
+        Assert.That(face.Outline(face.GlyphIndex('O')).Contours.Count, Is.EqualTo(2));
     }
 
     /// <summary>Damaged cmap entry degrades to zero.</summary>
@@ -199,7 +201,7 @@ public class FontFix2Tests
         var stopwatch = Stopwatch.StartNew();
         GlyphOutline outline = face.Outline(accent);
         stopwatch.Stop();
-        Assert.That(outline.Contours.Length, Is.EqualTo(0),
+        Assert.That(outline.Contours.Count, Is.EqualTo(0),
             "a composite over the component limit must degrade to an empty outline");
         Assert.That(stopwatch.ElapsedMilliseconds, Is.LessThan(50),
             $"bomb glyph took {stopwatch.ElapsedMilliseconds} ms");
@@ -213,13 +215,13 @@ public class FontFix2Tests
         FontFace probe = Load(font);
         int iGlyph = probe.GlyphIndex('I');
         // One contour claiming 70000 points exceeds the point budget.
-        byte[] bad = SimpleHeaderGlyph(1, new[] { 69999 }, new byte[] { 0x01 });
+        byte[] bad = SimpleHeaderGlyph(1, ExpectedHugeSimpleGlyphDegradesToEmpty, new byte[] { 0x01 });
         byte[] final = ReplaceGlyph(font, iGlyph, bad);
         FontFace face = Load(final);
         var stopwatch = Stopwatch.StartNew();
         GlyphOutline outline = face.Outline(iGlyph);
         stopwatch.Stop();
-        Assert.That(outline.Contours.Length, Is.EqualTo(0));
+        Assert.That(outline.Contours.Count, Is.EqualTo(0));
         Assert.That(stopwatch.ElapsedMilliseconds, Is.LessThan(50));
     }
 
@@ -230,6 +232,6 @@ public class FontFix2Tests
         FontFace face = Load(FontBytes.Roboto("RobotoCondensed-Regular.ttf"));
         Assert.That(face.Kerning(face.GlyphIndex('A'), face.GlyphIndex('V')), Is.LessThan(0f));
         Assert.That(face.GlyphIndex('A'), Is.GreaterThan(0));
-        Assert.That(face.Outline(face.GlyphIndex('B')).Contours.Length, Is.EqualTo(3));
+        Assert.That(face.Outline(face.GlyphIndex('B')).Contours.Count, Is.EqualTo(3));
     }
 }

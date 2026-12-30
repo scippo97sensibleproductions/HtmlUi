@@ -9,8 +9,13 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Who holds focus, the events around each move, and how an open dialog keeps it.</summary>
 [TestFixture]
-public sealed class FocusControllerTests
+internal sealed class FocusControllerTests
 {
+    private static readonly string[] ExpectedFocusSetsStateAndFiresFocusThenChanged = new[] { "focus:a" };
+    private static readonly string[] ExpectedFocusMovesStateFromOldToNewBeforeEvents = new[] { "blur:a", "focus:b" };
+    private static readonly string[] ExpectedFocusHandlerInBlurMovingFocusStopsOuterMove = new[] { "blur:a", "blur:b", "focus:c" };
+    private static readonly string[] ExpectedFocusHandlerInFocusMovingFocusStopsChanged = new[] { "blur:a", "focus:b", "blur:b", "focus:c" };
+    private static readonly string[] ExpectedBlurClearsStateFiresBlurThenChanged = new[] { "blur:a" };
     private sealed class Rig
     {
         public Document Doc;
@@ -67,7 +72,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus sets state and fires focus then changed.</summary>
     [Test]
-    public void Focus_SetsStateAndFiresFocusThenChanged()
+    public void FocusSetsStateAndFiresFocusThenChanged()
     {
         Rig rig = Build("<html><body><button id=a>1</button><button id=b>2</button></body></html>");
         Log(rig, "a", "b");
@@ -75,13 +80,13 @@ public sealed class FocusControllerTests
         Assert.That(rig.Controller.Focused, Is.SameAs(rig.ById("a")));
         Assert.That(rig.ById("a").State & ElementState.Focus, Is.Not.EqualTo(0));
         Assert.That(rig.ById("a").State & ElementState.FocusVisible, Is.Not.EqualTo(0));
-        Assert.That(rig.Events, Is.EqualTo(new[] { "focus:a" }));
+        Assert.That(rig.Events, Is.EqualTo(ExpectedFocusSetsStateAndFiresFocusThenChanged));
         Assert.That(rig.Changes, Is.EqualTo(new Element[] { rig.ById("a") }));
     }
 
     /// <summary>Focus without visible omits focus visible.</summary>
     [Test]
-    public void Focus_WithoutVisible_OmitsFocusVisible()
+    public void FocusWithoutVisibleOmitsFocusVisible()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         Assert.That(rig.Controller.Focus(rig.ById("a"), false), Is.True);
@@ -91,7 +96,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus same element again only updates visible.</summary>
     [Test]
-    public void Focus_SameElementAgain_OnlyUpdatesVisible()
+    public void FocusSameElementAgainOnlyUpdatesVisible()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         Log(rig, "a");
@@ -107,7 +112,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus null or unfocusable has no effect.</summary>
     [Test]
-    public void Focus_NullOrUnfocusable_HasNoEffect()
+    public void FocusNullOrUnfocusableHasNoEffect()
     {
         Rig rig = Build("<html><body><div id=d>x</div><button id=a>1</button></body></html>");
         Log(rig, "d", "a");
@@ -120,7 +125,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus disabled button is refused.</summary>
     [Test]
-    public void Focus_DisabledButton_IsRefused()
+    public void FocusDisabledButtonIsRefused()
     {
         Rig rig = Build("<html><body><button id=a disabled>1</button></body></html>");
         Assert.That(rig.Controller.Focus(rig.ById("a"), true), Is.False);
@@ -130,7 +135,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus tabindex minus one is accepted from code.</summary>
     [Test]
-    public void Focus_TabindexMinusOne_IsAcceptedFromCode()
+    public void FocusTabindexMinusOneIsAcceptedFromCode()
     {
         Rig rig = Build("<html><body><div id=a tabindex=\"-1\">x</div></body></html>");
         Assert.That(rig.Controller.Focus(rig.ById("a"), true), Is.True);
@@ -138,7 +143,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus tabindex zero and positive are accepted.</summary>
     [Test]
-    public void Focus_TabindexZeroAndPositive_AreAccepted()
+    public void FocusTabindexZeroAndPositiveAreAccepted()
     {
         Rig rig = Build("<html><body><div id=a tabindex=\"0\">x</div><div id=b tabindex=\"3\">y</div></body></html>");
         Assert.That(rig.Controller.Focus(rig.ById("a"), false), Is.True);
@@ -148,7 +153,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus link needs href.</summary>
     [Test]
-    public void Focus_LinkNeedsHref()
+    public void FocusLinkNeedsHref()
     {
         Rig rig = Build("<html><body><a id=a>x</a><a id=b href=\"#\">y</a></body></html>");
         Assert.That(rig.Controller.Focus(rig.ById("a"), true), Is.False);
@@ -157,7 +162,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus hidden element is refused.</summary>
     [Test]
-    public void Focus_HiddenElement_IsRefused()
+    public void FocusHiddenElementIsRefused()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         TestStyles.Set(rig.ById("a"), new ComputedStyle { Display = Display.None }, isRendered: false);
@@ -166,7 +171,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus hidden via visibility is refused.</summary>
     [Test]
-    public void Focus_HiddenViaVisibility_IsRefused()
+    public void FocusHiddenViaVisibilityIsRefused()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         TestStyles.Set(rig.ById("a"), new ComputedStyle { Visibility = Visibility.Hidden }, isRendered: true);
@@ -175,7 +180,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus not rendered is refused.</summary>
     [Test]
-    public void Focus_NotRendered_IsRefused()
+    public void FocusNotRenderedIsRefused()
     {
         Rig rig = Build("<html><body><div id=w><button id=a>1</button></div></body></html>");
         TestStyles.Set(rig.ById("a"), new ComputedStyle { Display = Display.None }, isRendered: false);
@@ -184,7 +189,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus moves state from old to new before events.</summary>
     [Test]
-    public void Focus_MovesStateFromOldToNew_BeforeEvents()
+    public void FocusMovesStateFromOldToNewBeforeEvents()
     {
         Rig rig = Build("<html><body><button id=a>1</button><button id=b>2</button></body></html>");
         Element a = rig.ById("a"), b = rig.ById("b");
@@ -197,14 +202,14 @@ public sealed class FocusControllerTests
         Assert.That(rig.Controller.Focus(b, true), Is.True);
         Assert.That(blurSawNewState, Is.True);
         Assert.That(focusSawOldCleared, Is.True);
-        Assert.That(rig.Events, Is.EqualTo(new[] { "blur:a", "focus:b" }));
+        Assert.That(rig.Events, Is.EqualTo(ExpectedFocusMovesStateFromOldToNewBeforeEvents));
         Assert.That(rig.Changes[^1], Is.SameAs(b));
         Assert.That(FocusedCount(rig.Doc), Is.EqualTo(1));
     }
 
     /// <summary>Focus events do not bubble.</summary>
     [Test]
-    public void Focus_EventsDoNotBubble()
+    public void FocusEventsDoNotBubble()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         bool bodySaw = false;
@@ -215,7 +220,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus handler in blur moving focus stops outer move.</summary>
     [Test]
-    public void Focus_HandlerInBlur_MovingFocus_StopsOuterMove()
+    public void FocusHandlerInBlurMovingFocusStopsOuterMove()
     {
         Rig rig = Build("<html><body><button id=a>1</button><button id=b>2</button><button id=c>3</button></body></html>");
         Element a = rig.ById("a"), b = rig.ById("b"), c = rig.ById("c");
@@ -226,13 +231,13 @@ public sealed class FocusControllerTests
         Assert.That(rig.Controller.Focus(b, true), Is.True);
         Assert.That(rig.Controller.Focused, Is.SameAs(c));
         Assert.That(rig.Changes, Is.EqualTo(new Element[] { c }));
-        Assert.That(rig.Events, Is.EqualTo(new[] { "blur:a", "blur:b", "focus:c" }));
+        Assert.That(rig.Events, Is.EqualTo(ExpectedFocusHandlerInBlurMovingFocusStopsOuterMove));
         Assert.That(FocusedCount(rig.Doc), Is.EqualTo(1));
     }
 
     /// <summary>Focus handler in focus moving focus stops changed.</summary>
     [Test]
-    public void Focus_HandlerInFocus_MovingFocus_StopsChanged()
+    public void FocusHandlerInFocusMovingFocusStopsChanged()
     {
         Rig rig = Build("<html><body><button id=a>1</button><button id=b>2</button><button id=c>3</button></body></html>");
         Element a = rig.ById("a"), b = rig.ById("b"), c = rig.ById("c");
@@ -243,13 +248,13 @@ public sealed class FocusControllerTests
         Assert.That(rig.Controller.Focus(b, true), Is.True);
         Assert.That(rig.Controller.Focused, Is.SameAs(c));
         Assert.That(rig.Changes, Is.EqualTo(new Element[] { c }));
-        Assert.That(rig.Events, Is.EqualTo(new[] { "blur:a", "focus:b", "blur:b", "focus:c" }));
+        Assert.That(rig.Events, Is.EqualTo(ExpectedFocusHandlerInFocusMovingFocusStopsChanged));
         Assert.That(FocusedCount(rig.Doc), Is.EqualTo(1));
     }
 
     /// <summary>Blur clears state fires blur then changed.</summary>
     [Test]
-    public void Blur_ClearsStateFiresBlurThenChanged()
+    public void BlurClearsStateFiresBlurThenChanged()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -259,14 +264,14 @@ public sealed class FocusControllerTests
         rig.Controller.Blur();
         Assert.That(rig.Controller.Focused, Is.Null);
         Assert.That(rig.ById("a").State & (ElementState.Focus | ElementState.FocusVisible), Is.EqualTo(ElementState.None));
-        Assert.That(rig.Events, Is.EqualTo(new[] { "blur:a" }));
+        Assert.That(rig.Events, Is.EqualTo(ExpectedBlurClearsStateFiresBlurThenChanged));
         Assert.That(rig.Changes.Count, Is.EqualTo(1));
         Assert.That(rig.Changes[0], Is.Null);
     }
 
     /// <summary>Blur without focus does nothing.</summary>
     [Test]
-    public void Blur_WithoutFocus_DoesNothing()
+    public void BlurWithoutFocusDoesNothing()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         Log(rig, "a");
@@ -277,7 +282,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Blur handler refocusing stops changed.</summary>
     [Test]
-    public void Blur_HandlerRefocusing_StopsChanged()
+    public void BlurHandlerRefocusingStopsChanged()
     {
         Rig rig = Build("<html><body><button id=a>1</button><button id=b>2</button></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -290,7 +295,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh first call focuses autofocus.</summary>
     [Test]
-    public void Refresh_FirstCall_FocusesAutofocus()
+    public void RefreshFirstCallFocusesAutofocus()
     {
         Rig rig = Build("<html><body><button id=a>1</button><button id=b autofocus>2</button></body></html>");
         Assert.That(rig.Controller.Refresh(), Is.True);
@@ -300,7 +305,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh first call without autofocus focuses nothing.</summary>
     [Test]
-    public void Refresh_FirstCallWithoutAutofocus_FocusesNothing()
+    public void RefreshFirstCallWithoutAutofocusFocusesNothing()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         Assert.That(rig.Controller.Refresh(), Is.False);
@@ -309,7 +314,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh first autofocus disabled focuses next autofocus.</summary>
     [Test]
-    public void Refresh_FirstAutofocusDisabled_FocusesNextAutofocus()
+    public void RefreshFirstAutofocusDisabledFocusesNextAutofocus()
     {
         Rig rig = Build("<html><body><button id=a autofocus disabled>1</button><button id=b autofocus>2</button></body></html>");
         Assert.That(rig.Controller.Refresh(), Is.True);
@@ -318,7 +323,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh second call does not refocus autofocus.</summary>
     [Test]
-    public void Refresh_SecondCall_DoesNotRefocusAutofocus()
+    public void RefreshSecondCallDoesNotRefocusAutofocus()
     {
         Rig rig = Build("<html><body><button id=a autofocus>1</button></body></html>");
         rig.Controller.Refresh();
@@ -329,7 +334,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh unchanged focus allocates nothing.</summary>
     [Test]
-    public void Refresh_UnchangedFocus_AllocatesNothing()
+    public void RefreshUnchangedFocusAllocatesNothing()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -341,7 +346,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh focused disabled meanwhile blurs.</summary>
     [Test]
-    public void Refresh_FocusedDisabledMeanwhile_Blurs()
+    public void RefreshFocusedDisabledMeanwhileBlurs()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -353,7 +358,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh focused hidden meanwhile blurs.</summary>
     [Test]
-    public void Refresh_FocusedHiddenMeanwhile_Blurs()
+    public void RefreshFocusedHiddenMeanwhileBlurs()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -364,7 +369,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh focused tabindex minus one stays.</summary>
     [Test]
-    public void Refresh_FocusedTabindexMinusOne_Stays()
+    public void RefreshFocusedTabindexMinusOneStays()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -375,7 +380,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh focused removed from document blurs.</summary>
     [Test]
-    public void Refresh_FocusedRemovedFromDocument_Blurs()
+    public void RefreshFocusedRemovedFromDocumentBlurs()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         Element a = rig.ById("a");
@@ -388,7 +393,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh focused subtree removed blurs.</summary>
     [Test]
-    public void Refresh_FocusedSubtreeRemoved_Blurs()
+    public void RefreshFocusedSubtreeRemovedBlurs()
     {
         Rig rig = Build("<html><body><div id=w><button id=a>1</button></div></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -399,7 +404,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh dialog opens focuses first focusable keeps visible flag.</summary>
     [Test]
-    public void Refresh_DialogOpens_FocusesFirstFocusable_KeepsVisibleFlag()
+    public void RefreshDialogOpensFocusesFirstFocusableKeepsVisibleFlag()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d><button id=x>1</button><button id=y>2</button></dialog></body></html>");
         rig.Controller.Focus(rig.ById("a"), false);
@@ -412,7 +417,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh dialog opens prefers autofocus inside.</summary>
     [Test]
-    public void Refresh_DialogOpens_PrefersAutofocusInside()
+    public void RefreshDialogOpensPrefersAutofocusInside()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d><button id=x>1</button><button id=y autofocus>2</button></dialog></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -423,7 +428,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh dialog opens without focus uses visible.</summary>
     [Test]
-    public void Refresh_DialogOpensWithoutFocus_UsesVisible()
+    public void RefreshDialogOpensWithoutFocusUsesVisible()
     {
         Rig rig = Build("<html><body><dialog id=d><button id=x>1</button></dialog></body></html>");
         rig.ById("d").SetAttribute("open", "");
@@ -434,7 +439,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh dialog without focusable blurs.</summary>
     [Test]
-    public void Refresh_DialogWithoutFocusable_Blurs()
+    public void RefreshDialogWithoutFocusableBlurs()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d><p>text</p></dialog></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -446,7 +451,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh dialog closes restores previous focus.</summary>
     [Test]
-    public void Refresh_DialogCloses_RestoresPreviousFocus()
+    public void RefreshDialogClosesRestoresPreviousFocus()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d><button id=x>1</button></dialog></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -460,7 +465,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh dialog in dialog restores in order.</summary>
     [Test]
-    public void Refresh_DialogInDialog_RestoresInOrder()
+    public void RefreshDialogInDialogRestoresInOrder()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d1><button id=x>1</button><dialog id=d2><button id=y>2</button></dialog></dialog></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -481,7 +486,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh remembered removed meanwhile blurs on close.</summary>
     [Test]
-    public void Refresh_RememberedRemovedMeanwhile_BlursOnClose()
+    public void RefreshRememberedRemovedMeanwhileBlursOnClose()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d><button id=x>1</button></dialog></body></html>");
         Element a = rig.ById("a");
@@ -496,7 +501,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh remembered disabled meanwhile blurs on close.</summary>
     [Test]
-    public void Refresh_RememberedDisabledMeanwhile_BlursOnClose()
+    public void RefreshRememberedDisabledMeanwhileBlursOnClose()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d><button id=x>1</button></dialog></body></html>");
         Element a = rig.ById("a");
@@ -511,7 +516,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh dialog removed from document restores.</summary>
     [Test]
-    public void Refresh_DialogRemovedFromDocument_Restores()
+    public void RefreshDialogRemovedFromDocumentRestores()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d><button id=x>1</button></dialog></body></html>");
         Element dialog = rig.ById("d");
@@ -526,7 +531,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus outside dialog is refused while open.</summary>
     [Test]
-    public void Focus_OutsideDialog_IsRefusedWhileOpen()
+    public void FocusOutsideDialogIsRefusedWhileOpen()
     {
         Rig rig = Build("<html><body><button id=a>1</button><dialog id=d><button id=x>1</button></dialog></body></html>");
         rig.ById("d").SetAttribute("open", "");
@@ -537,7 +542,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus on dialog itself is refused.</summary>
     [Test]
-    public void Focus_OnDialogItself_IsRefused()
+    public void FocusOnDialogItselfIsRefused()
     {
         Rig rig = Build("<html><body><dialog id=d tabindex=\"0\"><button id=x>1</button></dialog></body></html>");
         rig.ById("d").SetAttribute("open", "");
@@ -548,7 +553,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh no dialog no change when focus inside.</summary>
     [Test]
-    public void Refresh_NoDialog_NoChange_WhenFocusInside()
+    public void RefreshNoDialogNoChangeWhenFocusInside()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         rig.Controller.Focus(rig.ById("a"), true);
@@ -558,7 +563,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Refresh first call with dialog open ignores page autofocus.</summary>
     [Test]
-    public void Refresh_FirstCallWithDialogOpen_IgnoresPageAutofocus()
+    public void RefreshFirstCallWithDialogOpenIgnoresPageAutofocus()
     {
         Rig rig = Build("<html><body><button id=a autofocus>1</button><dialog id=d><button id=x>1</button></dialog></body></html>");
         rig.ById("d").SetAttribute("open", "");
@@ -568,7 +573,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Focus preserves other state bits.</summary>
     [Test]
-    public void Focus_PreservesOtherStateBits()
+    public void FocusPreservesOtherStateBits()
     {
         Rig rig = Build("<html><body><button id=a>1</button></body></html>");
         Element a = rig.ById("a");
@@ -581,11 +586,11 @@ public sealed class FocusControllerTests
 
     /// <summary>Seeded fuzz: random Calls Keeps At Most One Focus - never throws and stays bounded.</summary>
     [Test]
-    public void SeededFuzz_RandomCalls_KeepsAtMostOneFocus()
+    public void SeededFuzzRandomCallsKeepsAtMostOneFocus()
     {
         Rig rig = Build("<html><body><button id=a>1</button><button id=b>2</button><button id=c disabled>3</button><div id=d tabindex=\"0\">4</div><dialog id=g><button id=x>1</button><button id=y autofocus>2</button></dialog></body></html>");
         Element[] pool = [rig.ById("a"), rig.ById("b"), rig.ById("c"), rig.ById("d"), rig.ById("x"), rig.ById("y"), null];
-        var random = new Random(20261223);
+        var random = new SeededRandom(20261223);
         for (int i = 0; i < 2000; i++)
         {
             switch (random.Next(5))
@@ -604,7 +609,7 @@ public sealed class FocusControllerTests
 
     /// <summary>Load test thousands of elements complete.</summary>
     [Test]
-    public void LoadTest_ThousandsOfElements_Complete()
+    public void LoadTestThousandsOfElementsComplete()
     {
         var html = new System.Text.StringBuilder("<html><body>");
         for (int i = 0; i < 3000; i++) html.Append("<button id=b" + i + ">x</button>");

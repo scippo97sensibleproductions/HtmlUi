@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Css.Selectors;
 
 /// <summary>Selector grammar strictness: trailing text, empty items, depth and nth spacing.</summary>
 [TestFixture]
-public class SelectorParseTests
+internal class SelectorParseTests
 {
     /// <summary>Parses a selector into the given bag.</summary>
     private static SelectorList Parse(string selector, DiagnosticBag bag)
@@ -31,7 +31,7 @@ public class SelectorParseTests
 
     /// <summary>Trailing text is invalid.</summary>
     [Test]
-    public void TrailingText_IsInvalid()
+    public void TrailingTextIsInvalid()
     {
         Invalid("div ) x");
         Invalid("div%");
@@ -41,7 +41,7 @@ public class SelectorParseTests
 
     /// <summary>Empty list items are invalid.</summary>
     [Test]
-    public void EmptyListItems_AreInvalid()
+    public void EmptyListItemsAreInvalid()
     {
         Invalid("div,");
         Invalid(",div");
@@ -54,7 +54,7 @@ public class SelectorParseTests
 
     /// <summary>Bad combinators are invalid.</summary>
     [Test]
-    public void BadCombinators_AreInvalid()
+    public void BadCombinatorsAreInvalid()
     {
         Invalid("a > > b");
         Invalid("a >");
@@ -64,7 +64,7 @@ public class SelectorParseTests
 
     /// <summary>Misplaced type or universal are invalid.</summary>
     [Test]
-    public void MisplacedTypeOrUniversal_AreInvalid()
+    public void MisplacedTypeOrUniversalAreInvalid()
     {
         Invalid("[x]div");
         Invalid(".a*");
@@ -91,7 +91,7 @@ public class SelectorParseTests
 
     /// <summary>Deep nesting does not crash.</summary>
     [Test]
-    public void DeepNesting_DoesNotCrash()
+    public void DeepNestingDoesNotCrash()
     {
         var sb = new System.Text.StringBuilder();
         for (int i = 0; i < 20000; i++) sb.Append(":not(");
@@ -105,7 +105,7 @@ public class SelectorParseTests
 
     /// <summary>Many compounds are limited.</summary>
     [Test]
-    public void ManyCompounds_AreLimited()
+    public void ManyCompoundsAreLimited()
     {
         var sb = new System.Text.StringBuilder();
         for (int i = 0; i < 300; i++) { if (i > 0) sb.Append(' '); sb.Append("div"); }
@@ -136,7 +136,7 @@ public class SelectorParseTests
 
     /// <summary>Column position uses start column.</summary>
     [Test]
-    public void ColumnPosition_UsesStartColumn()
+    public void ColumnPositionUsesStartColumn()
     {
         var bag2 = new DiagnosticBag();
         CssParser.Parse("p { x: 1; } :hober { y: 2; }", "t.css", 1, bag2);
@@ -149,7 +149,7 @@ public class SelectorParseTests
 
     /// <summary>Comment lines shift selector line.</summary>
     [Test]
-    public void CommentLines_ShiftSelectorLine()
+    public void CommentLinesShiftSelectorLine()
     {
         var bag = new DiagnosticBag();
         CssParser.Parse("/* one\ntwo */ :hober { x: 1; }", "t.css", 1, bag);

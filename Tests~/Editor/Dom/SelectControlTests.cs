@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Dom;
 
 /// <summary>Which option of a select is chosen, from HTML and after changes from C#.</summary>
-public sealed class SelectControlTests
+internal sealed class SelectControlTests
 {
     private const string Three = "<option value=a>A</option><option value=b>B</option><option value=c>C</option>";
 
@@ -124,7 +124,7 @@ public sealed class SelectControlTests
         select.SetAttribute("value", "b");
         select.OwnerDocument.ClearDirty();
         select.SetAttribute("value", "b");
-        Assert.AreEqual(DirtyFlags.None, select.OwnerDocument.Dirty);
+        Assert.AreEqual(DirtyKind.None, select.OwnerDocument.Dirty);
     }
 
     [Test] public void ACloneKeepsTheChoice()

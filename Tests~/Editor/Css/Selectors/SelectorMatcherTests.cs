@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Css.Selectors;
 
 /// <summary>Selector matching over a real parsed tree: every type, combinator and pseudo-class.</summary>
 [TestFixture]
-public class SelectorMatcherTests
+internal class SelectorMatcherTests
 {
     /// <summary>Parses a body fragment into a document.</summary>
     private static Document Doc(string innerHtml)
@@ -37,7 +37,7 @@ public class SelectorMatcherTests
 
     /// <summary>Type universal class id.</summary>
     [Test]
-    public void Type_Universal_Class_Id()
+    public void TypeUniversalClassId()
     {
         var doc = Doc("<div id=\"main\" class=\"card big\"></div>");
         var div = ById(doc, "main");
@@ -80,7 +80,7 @@ public class SelectorMatcherTests
 
     /// <summary>Attribute empty value matches nothing for substring ops.</summary>
     [Test]
-    public void AttributeEmptyValue_MatchesNothingForSubstringOps()
+    public void AttributeEmptyValueMatchesNothingForSubstringOps()
     {
         var doc = Doc("<div id=\"d\" data-x=\"abc\"></div>");
         var d = ById(doc, "d");
@@ -92,7 +92,7 @@ public class SelectorMatcherTests
 
     /// <summary>Combinators descendant child adjacent sibling.</summary>
     [Test]
-    public void Combinators_DescendantChildAdjacentSibling()
+    public void CombinatorsDescendantChildAdjacentSibling()
     {
         var doc = Doc(Tree);
         var deep = ById(doc, "deep");
@@ -116,7 +116,7 @@ public class SelectorMatcherTests
 
     /// <summary>Selector list matches any item.</summary>
     [Test]
-    public void SelectorList_MatchesAnyItem()
+    public void SelectorListMatchesAnyItem()
     {
         var doc = Doc("<em id=\"e\">x</em>");
         var em = ById(doc, "e");
@@ -126,7 +126,7 @@ public class SelectorMatcherTests
 
     /// <summary>State pseudos read element state.</summary>
     [Test]
-    public void StatePseudos_ReadElementState()
+    public void StatePseudosReadElementState()
     {
         var doc = Doc("<button id=\"b\">x</button>");
         var btn = ById(doc, "b");
@@ -157,7 +157,7 @@ public class SelectorMatcherTests
 
     /// <summary>Enabled disabled only form controls.</summary>
     [Test]
-    public void EnabledDisabled_OnlyFormControls()
+    public void EnabledDisabledOnlyFormControls()
     {
         var doc = Doc("<div id=\"d\"></div><button id=\"b\"></button>");
         Assert.IsFalse(M(":enabled", ById(doc, "d")));
@@ -246,7 +246,7 @@ public class SelectorMatcherTests
 
     /// <summary>Removed pseudos are unknown.</summary>
     [Test]
-    public void RemovedPseudos_AreUnknown()
+    public void RemovedPseudosAreUnknown()
     {
         foreach (var sel in new[] { ":visited", ":lang(en)", ":dir(ltr)" })
         {
@@ -325,7 +325,7 @@ public class SelectorMatcherTests
 
     /// <summary>Pseudo elements are exposed per item.</summary>
     [Test]
-    public void PseudoElements_AreExposedPerItem()
+    public void PseudoElementsAreExposedPerItem()
     {
         var doc = Doc("<p id=\"p\">x</p>");
         var list = Sel("p::before, p::after, p");
@@ -346,7 +346,7 @@ public class SelectorMatcherTests
 
     /// <summary>Grammar row has hover not hover table case.</summary>
     [Test]
-    public void Grammar_RowHasHoverNotHover_TableCase()
+    public void GrammarRowHasHoverNotHoverTableCase()
     {
         var doc = Doc("<div id=\"row\" class=\"row\"><span id=\"t\" class=\"t\"><span id=\"on\" class=\"on\">x</span></span></div>");
         var t = ById(doc, "t");
@@ -362,7 +362,7 @@ public class SelectorMatcherTests
 
     /// <summary>Combinator chain long.</summary>
     [Test]
-    public void CombinatorChain_Long()
+    public void CombinatorChainLong()
     {
         var doc = Doc("<div id=\"a\"><section><ul><li id=\"li\">x</li></ul></section></div>");
         var li = ById(doc, "li");
@@ -401,7 +401,7 @@ public class SelectorMatcherTests
 
     /// <summary>Deep backtracking stays fast.</summary>
     [Test]
-    public void DeepBacktracking_StaysFast()
+    public void DeepBacktrackingStaysFast()
     {
         var sb = new System.Text.StringBuilder();
         sb.Append("<div>");
@@ -419,7 +419,7 @@ public class SelectorMatcherTests
 
     /// <summary>DOM queries tree order and invalid.</summary>
     [Test]
-    public void DomQueries_TreeOrderAndInvalid()
+    public void DomQueriesTreeOrderAndInvalid()
     {
         var doc = Doc(Tree);
         var all = new System.Collections.Generic.List<Element>();

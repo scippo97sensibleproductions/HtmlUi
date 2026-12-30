@@ -298,7 +298,7 @@ internal sealed class HtmlTreeBuilder
         if (tok.Attributes == null) return;
         foreach (var kv in tok.Attributes)
         {
-            string name = (kv.Key ?? "").ToLowerInvariant();
+            string name = HtmlTags.ToLowerAscii(kv.Key ?? "");
             if (name.Length == 0) continue;
             if (name.StartsWith("on", StringComparison.Ordinal) && name.Length > 2)
                 reports.EventAttribute(tok, name);

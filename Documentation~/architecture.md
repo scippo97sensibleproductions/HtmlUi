@@ -118,7 +118,7 @@ public enum DiagnosticSeverity { Info, Warning, Error }
 public sealed record Diagnostic { Severity; string Code; string Message; string Hint; string Source; int Line; int Column; ToString() /* file(line,col): warning CODE: message Hint */ }
 public sealed class DiagnosticBag { IReadOnlyList<Diagnostic> Items; /* at most MaxItems, Dropped counts the rest */ void Add(Diagnostic); void Warn(string code, string message, string hint, string source, int line, int column); void Error(...same); void Clear(); bool HasErrors; }
 
-[Flags] public enum DirtyFlags { None = 0, Paint = 1, Layout = 2, Style = 4, Structure = 8 }
+[Flags] public enum DirtyKind { None = 0, Paint = 1, Layout = 2, Style = 4, Structure = 8 }
 [Flags] public enum ElementState { None = 0, Hover = 1, Active = 2, Focus = 4, FocusVisible = 8, Disabled = 16, Checked = 32, FocusWithin = 64, Dragging = 128, DragOver = 256, DragImage = 512, Open = 1024 }
 
 public abstract class Node {
@@ -137,7 +137,7 @@ public sealed class Element : Node {
   IEnumerable<Element> ChildElements; Element Closest(Func<Element,bool>); IEnumerable<Element> Subtree(); void OnClick(Action); }
 public sealed class ClassList { bool Contains(string); void Add(string); void Remove(string); bool Toggle(string); void Set(string name, bool present); IReadOnlyList<string> Names; }
 public sealed class Document : Node {
-  Element Root; Element Head; Element Body; DirtyFlags Dirty; void Invalidate(DirtyFlags); void ClearDirty();
+  Element Root; Element Head; Element Body; DirtyKind Dirty; void Invalidate(DirtyKind); void ClearDirty();
   Element GetElementById(string); Element CreateElement(string tag); TextNode CreateTextNode(string); IEnumerable<Element> AllElements() /* a copy */; IEnumerable<Element> Elements /* no copy: do not add or remove meanwhile */; }
 public sealed class UiEvent { UiEvent(string type, bool bubbles = true); string Type; Element Target; Element CurrentTarget; float X, Y /* CSS px */; int Button /* -1 = none */; string Key; Element Dragged; bool Dropped /* dragend */; bool DefaultPrevented; void PreventDefault(); void StopPropagation(); }
 public static class HtmlParser { Document Parse(string html, string source, DiagnosticBag); IReadOnlyList<Node> ParseFragment(string html, Document owner, string source, DiagnosticBag); }
@@ -177,7 +177,7 @@ public sealed class ComputedStyle {
   ImmutableArray<AnimationSpec> Animations; ImmutableArray<TransitionSpec> Transitions; string Content /* pseudo-elements, null = none */; string Cursor; }   // read-only outside Css
 public sealed record Shadow { float OffsetX, OffsetY, Blur, Spread; Color4 Color; bool Inset; }
 public abstract record CssImage;     // records: equal values are equal images
-public sealed record UrlImage(string Url) : CssImage;
+public sealed record UrlImage(string Address) : CssImage;
 public abstract record GradientImage : CssImage { bool Repeating; ImmutableArray<GradientStop> Stops; }
 public sealed record LinearGradient : GradientImage { float AngleDeg; GradientCorner Corner; }
 public sealed record RadialGradient : GradientImage { Length CenterX, CenterY; bool Circle; }
@@ -197,7 +197,7 @@ public sealed record AnimationSpec { string Name; float Duration, Delay; Easing 
 public sealed record TransitionSpec { string Property; float Duration, Delay; Easing Easing; }
 
 public sealed record Stylesheet { IReadOnlyList<StyleRule> Rules; IReadOnlyDictionary<string, KeyframesRule> Keyframes; IReadOnlyList<FontFaceRule> FontFaces; }
-public static class StyleAttribute { void SetStyle(this Element, string property, string value); }   // edits the style attribute
+public static class StyleText { void SetStyle(this Element, string property, string value); }   // edits the style attribute
 public static class CssParser { Stylesheet Parse(string css, string source, int firstLine, DiagnosticBag, Func<string, string> resolveUrl = null); }
 public static class SelectorParser { SelectorList Parse(string selector, string source, int line, DiagnosticBag); }
 public sealed class SelectorList { bool Matches(Element); }
@@ -205,9 +205,9 @@ public static class DomQueries { Element QuerySelector(this Document, string); I
 public sealed class ElementStyles { ComputedStyle Main, Before, After, Picker, PickerIcon; static ElementStyles Of(Element); static ElementStyles? Find(Element); }   // a ComputedStyle object lives as long as its element, its values change in place
 public sealed class StyleEngine {
   StyleEngine(DiagnosticBag); void SetViewport(float width, float height); MediaEnvironment Environment /* size and reduced motion, for @media */; void ClearStylesheets(); void AddStylesheet(Stylesheet); /* the default styles are built in */ Func<string, string> ResolveUrl;
-  DirtyFlags Update(Document, double timeSeconds);   // returns what must be redone after it
+  DirtyKind Update(Document, double timeSeconds);   // returns what must be redone after it
   bool HasRunningAnimations { get; } }
-public sealed record PropertyDefinition { string Name; bool Inherited; string Initial; bool Animatable; DirtyFlags Affects; string Syntax; string Description; string Example; }
+public sealed record PropertyDefinition { string Name; bool Inherited; string Initial; bool Animatable; DirtyKind Affects; string Syntax; string Description; string Example; }
 public static class PropertyRegistry { IReadOnlyList<PropertyDefinition> All; bool TryGet(string name, out PropertyDefinition); string Suggest(string unknownName); }
 ```
 
@@ -218,11 +218,11 @@ public static class PropertyRegistry { IReadOnlyList<PropertyDefinition> All; bo
 ```csharp
 public sealed class FontFace { static FontFace Load(byte[] ttf, string name); int UnitsPerEm; float Ascender, Descender /* negative */, LineGap /* em fractions */;
   int GlyphIndex(int codePoint) /* 0 = missing */; float Advance(int glyph) /* em */; float Kerning(int left, int right) /* em */; GlyphOutline Outline(int glyph) /* em, y up */; }
-public sealed class FontLibrary { void Register(string family, int weight, bool italic, FontFace face); FontStack Match(ImmutableArray<string> families, int weight, bool italic); }
-public sealed class FontStack { FontFace Primary; (FontFace Face, int Glyph) Find(int codePoint); float NormalLineHeight; }
+public sealed class FontLibrary { void Register(string family, int weight, bool italic, FontFace face); FontChain Match(ImmutableArray<string> families, int weight, bool italic); }
+public sealed class FontChain { FontFace Primary; (FontFace Face, int Glyph) Find(int codePoint); float NormalLineHeight; }
 public struct ShapedGlyph { FontFace Face; int Glyph; float X; float Advance; int Cluster; }
 public sealed class ShapedText { ImmutableArray<ShapedGlyph> Glyphs; float Width; }
-public static class TextShaper { ShapedText Shape(string text, int start, int length, FontStack stack, float fontSize, float letterSpacing, float wordSpacing); }
+public static class TextShaper { ShapedText Shape(string text, int start, int length, FontChain stack, float fontSize, float letterSpacing, float wordSpacing); }
 public sealed class GlyphBitmap { int Width, Height, Left, Top; byte[] Coverage; }
 public sealed class GlyphRasterizer { GlyphBitmap Rasterize(GlyphOutline outline, float pixelSize, float subpixelX); }
 public sealed class GlyphAtlas { const int PageSize = 2048; IReadOnlyList<AtlasPage> Pages; bool TryGet(FontFace, int glyph, float pixelSize, int subpixelQuarter, out AtlasGlyph); void Reset(); int Generation; }
@@ -256,7 +256,7 @@ Which class decides what in layout:
 - Out-of-flow boxes, flex items and grid items are blockified in `StyleAdjuster.Blockify`, which writes `ComputedStyle.Display` during style resolution (once per element). `BoxTreeBuilder` also blockifies `LayoutBox.Display` as a safety net for boxes created without a style pass.
 - `BoxLayout` is the only `IBoxLayout`. It owns everything about a box itself: edges, width, height, min and max sizes, aspect ratio, and replaced sizes. It calls the formatting context for the content. It remembers the last input and result per box. Nested measuring therefore stays linear (the work grows in proportion to the size).
 - Boxes and their results outlive one frame. `BoxTreeBuilder` keeps the box of an element while its `BoxOrigin` still holds. The origin holds when the `LayoutConditions` are the same (fonts, pictures, viewport) and the `Node.ContentVersion` is the same. Every change that can move a box raises that version on the node and on all its ancestors (`Node.MarkContentChanged`). A changed text therefore lays out its ancestors and nothing beside them.
-- A layout run must therefore write everything it owns again, or leave it alone. `LayoutReuseTests` compares random changes with a layout from scratch. `Document.Invalidate(DirtyFlags.Layout)` lays the whole page out anew.
+- A layout run must therefore write everything it owns again, or leave it alone. `LayoutReuseTests` compares random changes with a layout from scratch. `Document.Invalidate(DirtyKind.Layout)` lays the whole page out anew.
 - An `IFormattingContext` (`BlockFormatting`, `InlineFormatting`, `FlexFormatting`, `GridFormatting`) only arranges children in a given content size. It reaches children through `IBoxLayout` alone. A new display value needs one class and one registration in `FormattingContexts`.
 - `GridFormatting` runs the stages of the `Grid` folder: `WrittenTracks` (auto-fill), `GridPlacement` (cells), `GridTrackSizing` (columns first, then rows, whose heights follow from the column widths), and `GridItemPlacement`. `LayoutBox.IsFlexContainer` is true for grids too, because everything outside the two contexts treats their children alike.
 - After normal flow, passes run over the finished tree. Each pass has its own class. The passes are relative offsets, positioned boxes (top-down, because a containing block needs its final size first), and scroll extents (bottom-up).
@@ -279,9 +279,9 @@ Which class decides what in layout:
   float CRTL, CRTR, CRBR, CRBL; }  // TexCoord6  corner radii of the clip
 public enum PaintMode { Solid = 0, Border = 1, Texture = 2, Glyph = 3, OuterShadow = 4, InsetShadow = 5, Layer = 6 }
 public enum TextureKind { None, GlyphPage, Baked, Image, Layer }
-public readonly record struct TextureRef { TextureKind Kind; int Id; string Url; bool Pixelated; bool Repeat; }
+public readonly record struct TextureRef { TextureKind Kind; int Id; string Address; bool Pixelated; bool Repeat; }
 public struct DrawBatch { TextureRef Texture; int IndexStart, IndexCount; int Layer /* 0 = page */; }
-public sealed class DisplayList { PaintVertex[] Vertices; int VertexCount; int[] Indices; int IndexCount; IReadOnlyList<DrawBatch> Batches; int LayerCount; int Version; void Clear(); }
+public sealed class DisplayList { IReadOnlyList<PaintVertex> Vertices; int VertexCount; IReadOnlyList<int> Indices; int IndexCount; IReadOnlyList<DrawBatch> Batches; int LayerCount; int Version; void Clear(); }
 public sealed record BakedTexture { int Id, Width, Height; byte[] Rgba /* not premultiplied, row 0 = top */; bool Repeat; int Left, Top /* text shadows: texels from the pen */; }
 public sealed class BakedTextureCache { BakedTexture Get(int id); int GetOrBake(in BakeRequest); void Trim(); /* keeps up to 16 MB that is not shown now */ }
 public readonly record struct BakeRequest(Image, Mask, Width, Height, Scale, Repeat, Tile);   // equal requests share a texture; GradientTile = the size and place of one repeated tile
@@ -348,7 +348,7 @@ public sealed class UiPage {
   bool Navigate(NavDirection); bool Submit(); bool Cancel(); bool Grab(); bool CancelDrag(); Element DraggedElement; Element HitTest(float x, float y);
   Element FocusedElement; bool Focus(Element, bool visible = true); void Blur(); Element ModalRoot /* last <dialog open>, or null */;
   Element EditedField; void TypeText(string); void PressEditKey(EditKey, bool select = false, bool word = false); string SelectedText;
-  event Action<Element?> FocusChanged; event Action<Element?> HoverChanged; event Action<Element> Activated; }
+  event EventHandler<FocusChangedEventArgs> FocusChanged; event EventHandler<HoverChangedEventArgs> HoverChanged; event EventHandler<ActivatedEventArgs> Activated; }
 public sealed class TranslationTable { static TranslationTable Parse(string file); string Translate(string text); IReadOnlyDictionary<string, string> Texts; IReadOnlyList<string> BadLines; }
 public static class PageTexts { void Translate(Document, TranslationTable); IReadOnlyList<string> Collect(Document); }
 public static class RadioGroup { void Choose(Element radio); }

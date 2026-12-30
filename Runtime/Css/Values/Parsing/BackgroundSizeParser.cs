@@ -11,9 +11,8 @@ internal static class BackgroundSizeParser
     {
         size = default;
         string t = text.Trim();
-        string lower = t.ToLowerInvariant();
-        if (lower == "cover") { size = (BackgroundSizeMode.Cover, Length.Auto, Length.Auto); return true; }
-        if (lower == "contain") { size = (BackgroundSizeMode.Contain, Length.Auto, Length.Auto); return true; }
+        if (t.Equals("cover", StringComparison.OrdinalIgnoreCase)) { size = (BackgroundSizeMode.Cover, Length.Auto, Length.Auto); return true; }
+        if (t.Equals("contain", StringComparison.OrdinalIgnoreCase)) { size = (BackgroundSizeMode.Contain, Length.Auto, Length.Auto); return true; }
         string[] tokens = TopLevelSplit.Tokens(t);
         if (tokens.Length == 1)
         {
@@ -45,10 +44,9 @@ internal static class BackgroundSizeParser
         if (index + 1 >= tokens.Length) return false;
         index++;
         string first = tokens[index];
-        string lower = first.ToLowerInvariant();
-        if (lower is "cover" or "contain")
+        if (first.Equals("cover", StringComparison.OrdinalIgnoreCase) || first.Equals("contain", StringComparison.OrdinalIgnoreCase))
         {
-            layer = layer with { SizeMode = lower == "cover" ? BackgroundSizeMode.Cover : BackgroundSizeMode.Contain, SizeX = Length.Auto, SizeY = Length.Auto };
+            layer = layer with { SizeMode = first.Equals("cover", StringComparison.OrdinalIgnoreCase) ? BackgroundSizeMode.Cover : BackgroundSizeMode.Contain, SizeX = Length.Auto, SizeY = Length.Auto };
             return true;
         }
         if (!TryParseAxis(first, context, out Length x)) return false;
@@ -61,9 +59,8 @@ internal static class BackgroundSizeParser
     /// <summary>Reports whether a token can be the second size value after the slash.</summary>
     public static bool IsContinuation(string token, in ValueContext context)
     {
-        string lower = token.ToLowerInvariant();
-        if (lower == "auto") return true;
-        if (BackgroundRepeatParser.IsKeyword(lower)) return false;
+        if (token.Equals("auto", StringComparison.OrdinalIgnoreCase)) return true;
+        if (BackgroundRepeatParser.IsKeyword(token)) return false;
         if (CssImageParser.IsImageToken(token)) return false;
         if (ColorParser.TryParse(token, context, out _)) return false;
         return LengthParser.TryParse(token, context, LengthKeywords.Nothing, true, out _);

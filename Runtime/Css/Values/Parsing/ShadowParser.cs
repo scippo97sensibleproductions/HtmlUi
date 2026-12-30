@@ -38,8 +38,7 @@ internal static class ShadowParser
         for (int i = 0; i < tokens.Length; i++)
         {
             string token = tokens[i];
-            string lower = token.ToLowerInvariant();
-            if (lower == "inset")
+            if (token.Equals("inset", StringComparison.OrdinalIgnoreCase))
             {
                 if (!box) return false;
                 if (insetSeen) return false;

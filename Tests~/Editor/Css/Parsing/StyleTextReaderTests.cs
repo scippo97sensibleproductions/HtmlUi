@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace HtmlUi.Tests.Css;
 
-public sealed class StyleTextReaderTests
+internal sealed class StyleTextReaderTests
 {
     /// <summary>Item texts with their depths, plus whether brackets/strings balanced.</summary>
     private static string Items(string text, out bool isBalanced)

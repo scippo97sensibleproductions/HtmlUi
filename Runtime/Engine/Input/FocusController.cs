@@ -119,8 +119,9 @@ internal sealed class FocusController
         ClearFocusState(old);
         focused = null;
         focusedVisible = false;
+        // Read the focus back through the property, so a blur handler that refocused is seen (kept) and the notification skipped.
         old.DispatchEvent(new UiEvent("blur", bubbles: false));
-        if (focused != null) return;
+        if (Focused != null) return;
         if (focusDepth >= MaxFocusDepth) { ReportFocusLoop(old); return; }
         focusDepth++;
         try { Changed?.Invoke(null); }
@@ -245,7 +246,7 @@ internal sealed class FocusController
     }
 
     /// <summary>Autofocus inside the dialog wins, else its first navigable control.</summary>
-    private Element? FindModalTarget(Element dialog)
+    private static Element? FindModalTarget(Element dialog)
     {
         Element? firstFocusable = null;
         foreach (Element element in dialog.Subtree())

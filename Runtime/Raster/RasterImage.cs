@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace HtmlUi.Raster;
 
@@ -13,44 +14,47 @@ public sealed class RasterImage
     public int Height { get; }
 
     /// <summary>Straight-alpha RGBA bytes, row 0 at the top.</summary>
-    public byte[] Rgba { get; }
+    public IReadOnlyList<byte> Rgba { get; }
+
+    private readonly byte[] rgba;
 
     /// <summary>Creates a cleared image so callers fill it deterministically before use.</summary>
     public RasterImage(int width, int height)
     {
-        if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
-        if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         Width = width;
         Height = height;
-        Rgba = new byte[checked(width * height * 4)];
+        rgba = new byte[checked(width * height * 4)];
+        Rgba = rgba;
     }
 
     /// <summary>Reads one pixel as four 0..255 channels.</summary>
     public (byte R, byte G, byte B, byte A) GetPixel(int x, int y)
     {
         int i = (y * Width + x) * 4;
-        return (Rgba[i], Rgba[i + 1], Rgba[i + 2], Rgba[i + 3]);
+        return (rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]);
     }
 
     /// <summary>Writes one pixel from four 0..255 channels.</summary>
     public void SetPixel(int x, int y, byte r, byte g, byte b, byte a)
     {
         int i = (y * Width + x) * 4;
-        Rgba[i] = r;
-        Rgba[i + 1] = g;
-        Rgba[i + 2] = b;
-        Rgba[i + 3] = a;
+        rgba[i] = r;
+        rgba[i + 1] = g;
+        rgba[i + 2] = b;
+        rgba[i + 3] = a;
     }
 
     /// <summary>Fills the whole image with one colour so compositing starts from a known state.</summary>
     public void Clear(byte r, byte g, byte b, byte a)
     {
-        for (int i = 0; i < Rgba.Length; i += 4)
+        for (int i = 0; i < rgba.Length; i += 4)
         {
-            Rgba[i] = r;
-            Rgba[i + 1] = g;
-            Rgba[i + 2] = b;
-            Rgba[i + 3] = a;
+            rgba[i] = r;
+            rgba[i + 1] = g;
+            rgba[i + 2] = b;
+            rgba[i + 3] = a;
         }
     }
 }

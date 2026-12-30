@@ -7,8 +7,11 @@ namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>Synthetic glyf mutation tests for composite args, the 2x2 matrix, and endPts validation.</summary>
 [TestFixture]
-public class FontFixGlyphTests
+internal class FontFixGlyphTests
 {
+    private static readonly int[] ExpectedOnePointGlyph = new[] { 0 };
+    private static readonly int[] ExpectedEndPtsMustIncrease = new[] { 0, 0 };
+    private static readonly int[] ExpectedEndPtsDecreasingDegradesToEmpty = new[] { 5, 2 };
     private const int Upem = 2048;
 
     /// <summary>Load.</summary>
@@ -40,7 +43,7 @@ public class FontFixGlyphTests
     {
         // One on-curve point at (100, 200): flag 0x37 (on-curve, x/y-short, same-or-positive),
         // deltas 100 and 200 as single bytes; total 17 bytes, padded even by the installer.
-        return SimpleGlyph(1, new[] { 0 }, new byte[] { 0x37, 100, 200 });
+        return SimpleGlyph(1, ExpectedOnePointGlyph, new byte[] { 0x37, 100, 200 });
     }
 
     /// <summary>Composite glyph.</summary>
@@ -114,8 +117,8 @@ public class FontFixGlyphTests
     private static GlyphPoint FirstPoint(FontFace face, int glyph)
     {
         GlyphOutline outline = face.Outline(glyph);
-        Assert.That(outline.Contours.Length, Is.GreaterThan(0));
-        Assert.That(outline.Contours[0].Length, Is.GreaterThan(0));
+        Assert.That(outline.Contours.Count, Is.GreaterThan(0));
+        Assert.That(outline.Contours[0].Count, Is.GreaterThan(0));
         return outline.Contours[0][0];
     }
 
@@ -172,9 +175,9 @@ public class FontFixGlyphTests
         int iGlyph = probe.GlyphIndex('I');
         // Two contours both ending at point 0: not strictly increasing.
         // The facade degrades a damaged glyph to an empty outline instead of throwing.
-        byte[] bad = SimpleGlyph(2, new[] { 0, 0 }, new byte[] { 0x37, 10, 10 });
+        byte[] bad = SimpleGlyph(2, ExpectedEndPtsMustIncrease, new byte[] { 0x37, 10, 10 });
         byte[] final = FontWithGlyphOnTop(font, iGlyph, bad);
-        Assert.That(Load(final).Outline(iGlyph).Contours.Length, Is.EqualTo(0));
+        Assert.That(Load(final).Outline(iGlyph).Contours.Count, Is.EqualTo(0));
     }
 
     /// <summary>End pts decreasing degrades to empty.</summary>
@@ -184,9 +187,9 @@ public class FontFixGlyphTests
         byte[] font = FontBytes.Roboto("RobotoCondensed-Regular.ttf");
         FontFace probe = Load(font);
         int iGlyph = probe.GlyphIndex('I');
-        byte[] bad = SimpleGlyph(2, new[] { 5, 2 }, new byte[] { 0x37, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10 });
+        byte[] bad = SimpleGlyph(2, ExpectedEndPtsDecreasingDegradesToEmpty, new byte[] { 0x37, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10 });
         byte[] final = FontWithGlyphOnTop(font, iGlyph, bad);
-        Assert.That(Load(final).Outline(iGlyph).Contours.Length, Is.EqualTo(0));
+        Assert.That(Load(final).Outline(iGlyph).Contours.Count, Is.EqualTo(0));
     }
 
     /// <summary>Font with glyph on top.</summary>

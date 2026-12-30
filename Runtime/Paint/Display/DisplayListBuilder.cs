@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using HtmlUi.Layout;
 
@@ -19,6 +20,9 @@ public sealed class DisplayListBuilder
     /// <summary>Builds the display list for laid-out boxes into the reused output list.</summary>
     public void Build(PaintOrder order, PaintContext context, DisplayList output)
     {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(output);
         if (order.Root is not { } root) return;
         int gen = context.Atlas?.Generation ?? 0;
         EmitSequence(root, order.Sequence, context, output);
@@ -102,7 +106,7 @@ public sealed class DisplayListBuilder
     }
 
     /// <summary>Paint scale, or 1 when missing/non-finite.</summary>
-    private float SanitizedScale(PaintContext context)
+    private static float SanitizedScale(PaintContext context)
     {
         float s = context.Scale;
         return float.IsFinite(s) && s > 0f ? s : 1f;

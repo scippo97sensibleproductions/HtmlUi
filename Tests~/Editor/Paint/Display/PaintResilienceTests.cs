@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Batching, hit testing and damaged-input resilience.</summary>
 [TestFixture]
-public sealed class PaintResilienceTests
+internal sealed class PaintResilienceTests
 {
     /// <summary>All finite.</summary>
     private static bool AllFinite(DisplayList list)
@@ -57,8 +57,8 @@ public sealed class PaintResilienceTests
                 {
                     Glyphs =
                     [
-                        new ShapedGlyph { Face = face, Glyph = face.GlyphIndex('H'), X = 0, Advance = 10 },
-                        new ShapedGlyph { Face = face, Glyph = face.GlyphIndex('i'), X = 10, Advance = 5 },
+                        new ShapedGlyph(face, face.GlyphIndex('H'), 0, 10, 0),
+                        new ShapedGlyph(face, face.GlyphIndex('i'), 10, 5, 1),
                     ],
                     Width = 15,
                 },
@@ -210,7 +210,7 @@ public sealed class PaintResilienceTests
     [Test]
     public void SeedFuzzNeverThrows()
     {
-        var rng = new Random(1234);
+        var rng = new SeededRandom(1234);
         for (int iter = 0; iter < 200; iter++)
         {
             float Rand()

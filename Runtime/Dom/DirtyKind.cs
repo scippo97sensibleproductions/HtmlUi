@@ -8,7 +8,7 @@ namespace HtmlUi.Dom;
 /// transform, opacity, colour and background-position must never set more than <see cref="Paint"/>.
 /// </summary>
 [System.Flags]
-public enum DirtyFlags
+public enum DirtyKind
 {
     /// <summary>Nothing changed.</summary>
     None = 0,

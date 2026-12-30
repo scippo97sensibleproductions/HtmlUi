@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Background layers: gradients, tiles, positions, masks and image layers.</summary>
 [TestFixture]
-public sealed class PaintBackgroundTests
+internal sealed class PaintBackgroundTests
 {
     /// <summary>Gradient layer paints left to right.</summary>
     [Test]
@@ -147,7 +147,7 @@ public sealed class PaintBackgroundTests
         var list = DisplayTestHelpers.BuildList(root, ctx);
         bool found = false;
         foreach (var b in list.Batches)
-            if (b.Texture.Kind == TextureKind.Image && b.Texture.Url == "pic") found = true;
+            if (b.Texture.Kind == TextureKind.Image && b.Texture.Address == "pic") found = true;
         Assert.That(found, Is.True);
     }
 

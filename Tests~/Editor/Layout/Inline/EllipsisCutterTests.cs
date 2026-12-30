@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout.Inline;
 
 /// <summary>Tests for cutting one overflowing line behind an ellipsis.</summary>
-public sealed class EllipsisCutterTests
+internal sealed class EllipsisCutterTests
 {
     private LayoutContext ctx;
 
@@ -68,7 +68,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Fits returns same line.</summary>
     [Test]
-    public void Fits_returns_same_line()
+    public void FitsReturnsSameLine()
     {
         var style = Style();
         var box = TextBox("hi", style);
@@ -83,7 +83,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Long word keeps longest fitting prefix.</summary>
     [Test]
-    public void Long_word_keeps_longest_fitting_prefix()
+    public void LongWordKeepsLongestFittingPrefix()
     {
         var style = Style();
         var box = TextBox("abcdefghij", style);
@@ -104,7 +104,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Cut in third span uses that span style and counts edges.</summary>
     [Test]
-    public void Cut_in_third_span_uses_that_span_style_and_counts_edges()
+    public void CutInThirdSpanUsesThatSpanStyleAndCountsEdges()
     {
         var s1 = Style(16f);
         var s2 = Style(24f);
@@ -144,7 +144,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Cut on space removes trailing spaces.</summary>
     [Test]
-    public void Cut_on_space_removes_trailing_spaces()
+    public void CutOnSpaceRemovesTrailingSpaces()
     {
         var style = Style();
         var box = TextBox("ab   cdef", style);
@@ -161,7 +161,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Cut right after span border keeps previous style.</summary>
     [Test]
-    public void Cut_right_after_span_border_keeps_previous_style()
+    public void CutRightAfterSpanBorderKeepsPreviousStyle()
     {
         var s1 = Style(8f);
         var s2 = Style(24f);
@@ -184,7 +184,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Atomic in the way cuts before it.</summary>
     [Test]
-    public void Atomic_in_the_way_cuts_before_it()
+    public void AtomicInTheWayCutsBeforeIt()
     {
         var style = Style();
         var b1 = TextBox("ab", style);
@@ -211,7 +211,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Only images unchanged.</summary>
     [Test]
-    public void Only_images_unchanged()
+    public void OnlyImagesUnchanged()
     {
         var atomicBox = new LayoutBox { Kind = BoxKind.Element, Style = Style(), Width = 0, Height = 0 };
         string text = "\uFFFC\uFFFC";
@@ -227,7 +227,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Zero and one width overflow with ellipsis at start.</summary>
     [Test]
-    public void Zero_and_one_width_overflow_with_ellipsis_at_start()
+    public void ZeroAndOneWidthOverflowWithEllipsisAtStart()
     {
         var style = Style();
         var box = TextBox("hello", style);
@@ -247,7 +247,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Surrogate pair is never split.</summary>
     [Test]
-    public void Surrogate_pair_is_never_split()
+    public void SurrogatePairIsNeverSplit()
     {
         var style = Style();
         string text = "ab\U0001F600cd";
@@ -266,7 +266,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Combining mark stays with its base.</summary>
     [Test]
-    public void Combining_mark_stays_with_its_base()
+    public void CombiningMarkStaysWithItsBase()
     {
         var style = Style();
         string text = "ae\u0301bcdef";
@@ -284,7 +284,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Line starting mid item respects start.</summary>
     [Test]
-    public void Line_starting_mid_item_respects_start()
+    public void LineStartingMidItemRespectsStart()
     {
         var style = Style();
         var box = TextBox("0123456789", style);
@@ -301,9 +301,9 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Seeded fuzz: never throws and stays sorted - never throws and stays bounded.</summary>
     [Test]
-    public void Seeded_fuzz_never_throws_and_stays_sorted()
+    public void SeededFuzzNeverThrowsAndStaysSorted()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         var style = Style();
         for (int iter = 0; iter < 200; iter++)
         {
@@ -331,7 +331,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Load thousands of chars completes.</summary>
     [Test]
-    public void Load_thousands_of_chars_completes()
+    public void LoadThousandsOfCharsCompletes()
     {
         var style = Style();
         var sb = new StringBuilder();
@@ -348,7 +348,7 @@ public sealed class EllipsisCutterTests
 
     /// <summary>Negative and huge widths never throw.</summary>
     [Test]
-    public void Negative_and_huge_widths_never_throw()
+    public void NegativeAndHugeWidthsNeverThrow()
     {
         var style = Style();
         var box = TextBox("hello world", style);

@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Css.Values;
 
 /// <summary>Guards gradients because baked textures are expensive and wrong stops are visible immediately.</summary>
 [TestFixture]
-public sealed class GradientParserTests
+internal sealed class GradientParserTests
 {
     /// <summary>Ctx.</summary>
     private static ValueContext Ctx() => new ValueContext(16f, 16f, 800f, 600f, Color4.Black);
@@ -173,7 +173,7 @@ public sealed class GradientParserTests
     [Test]
     public void FuzzNeverThrows()
     {
-        var rng = new Random(7);
+        var rng = new SeededRandom(7);
         string alphabet = "linearadgto-prc#0123456789degpx%,() ";
         for (int i = 0; i < 200; i++)
         {

@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Layout.Inline;
 
 /// <summary>Left-to-right placement of one line's items through the pen, with hand-computed gaps.</summary>
 [TestFixture]
-public class LinePlacerTests
+internal class LinePlacerTests
 {
     private const float Tol = 0.01f;
 
@@ -384,7 +384,7 @@ public class LinePlacerTests
     public void SeededFuzzCompletes()
     {
         var context = TestBoxes.Context();
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         for (int trial = 0; trial < 200; trial++)
         {
             int spans = rng.Next(0, 5);

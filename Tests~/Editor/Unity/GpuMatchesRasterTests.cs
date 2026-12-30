@@ -71,7 +71,7 @@ public sealed class GpuMatchesRasterTests
             {
                 renderer.Render(page, textures);
                 var expected = new RasterImage(Size, Size);
-                new SoftwareRasterizer().Render(page.DisplayList, new SoftwareTextures(page, pixels), expected, Color4.Black);
+                SoftwareRasterizer.Render(page.DisplayList, new SoftwareTextures(page, pixels), expected, Color4.Black);
                 Assert.Less(Difference(ReadBack(renderer.Target), expected), 1.0, when + ": mean difference of a channel, of 255");
             }
         }
@@ -122,10 +122,10 @@ public sealed class GpuMatchesRasterTests
         public bool TryGet(in TextureRef reference, out RasterTexture texture)
         {
             texture = default;
-            if (reference.Kind == TextureKind.GlyphPage) texture = RasterTexture.Single(page.Atlas.Pages[reference.Id].Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
+            if (reference.Kind == TextureKind.GlyphPage) texture = RasterTexture.Coverage(page.Atlas.Pages[reference.Id].Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
             if (reference.Kind == TextureKind.Baked && page.Baked.Get(reference.Id) is { } baked)
                 texture = RasterTexture.Rgba(baked.Rgba, baked.Width, baked.Height, reference.Repeat);
-            if (reference.Kind == TextureKind.Image && reference.Url == "runtime:picture")
+            if (reference.Kind == TextureKind.Image && reference.Address == "runtime:picture")
             {
                 var rows = new byte[64];
                 for (int i = 0; i < 16; i++)

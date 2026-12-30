@@ -26,7 +26,7 @@ internal sealed class AnimatedPage
     public bool IsRunning => engine.HasRunningAnimations;
 
     /// <summary>Advances the style clock to a time and returns the dirty flags.</summary>
-    public DirtyFlags At(double time)
+    public DirtyKind At(double time)
     {
         var changes = engine.Update(document, time);
         document.ClearDirty();

@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>Exercises the TrueType reader against the shipped condensed test faces.</summary>
 [TestFixture]
-public class FontFaceTests
+internal class FontFaceTests
 {
     private static FontFace Load(string file) => FontFace.Load(File.ReadAllBytes(TestPaths.Font(file)), file);
 
@@ -44,9 +44,9 @@ public class FontFaceTests
     public void KnownContours()
     {
         FontFace face = Load("RobotoCondensed-Regular.ttf");
-        Assert.AreEqual(1, face.Outline(face.GlyphIndex('I')).Contours.Length);
-        Assert.AreEqual(2, face.Outline(face.GlyphIndex('O')).Contours.Length);
-        Assert.AreEqual(3, face.Outline(face.GlyphIndex('B')).Contours.Length);
+        Assert.AreEqual(1, face.Outline(face.GlyphIndex('I')).Contours.Count);
+        Assert.AreEqual(2, face.Outline(face.GlyphIndex('O')).Contours.Count);
+        Assert.AreEqual(3, face.Outline(face.GlyphIndex('B')).Contours.Count);
     }
 
     /// <summary>Composite has more contours than base.</summary>
@@ -54,8 +54,8 @@ public class FontFaceTests
     public void CompositeHasMoreContoursThanBase()
     {
         FontFace face = Load("RobotoCondensed-Regular.ttf");
-        int accented = face.Outline(face.GlyphIndex(0x00E9)).Contours.Length;
-        int plain = face.Outline(face.GlyphIndex('e')).Contours.Length;
+        int accented = face.Outline(face.GlyphIndex(0x00E9)).Contours.Count;
+        int plain = face.Outline(face.GlyphIndex('e')).Contours.Count;
         Assert.That(accented, Is.GreaterThan(plain));
     }
 
@@ -95,7 +95,7 @@ public class FontFaceTests
     public void SpaceOutlineEmpty()
     {
         FontFace face = Load("RobotoCondensed-Regular.ttf");
-        Assert.AreEqual(0, face.Outline(face.GlyphIndex(' ')).Contours.Length);
+        Assert.AreEqual(0, face.Outline(face.GlyphIndex(' ')).Contours.Count);
     }
 
     /// <summary>Outline cached same instance.</summary>
@@ -125,7 +125,7 @@ public class FontFaceTests
             catch (FormatException)
             {
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not AssertionException)
             {
                 Assert.Fail("length " + length + " threw " + ex.GetType().Name + ": " + ex.Message);
             }

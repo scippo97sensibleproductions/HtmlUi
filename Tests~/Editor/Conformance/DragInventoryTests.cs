@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Conformance;
 
 /// <summary>The inventory example with the C# that the guide prints for it.</summary>
-public sealed class DragInventoryTests
+internal sealed class DragInventoryTests
 {
     internal static UiPage Open()
     {

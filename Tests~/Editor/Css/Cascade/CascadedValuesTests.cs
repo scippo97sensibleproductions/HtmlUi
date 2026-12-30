@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using HtmlUi.Css;
 using NUnit.Framework;
@@ -13,7 +14,7 @@ namespace HtmlUi.Tests.Css.Cascade;
 /// weaker level and a second at the stronger; values are read by hand from that order, and the
 /// flex properties used are flex-direction, flex-grow, order, gap and flex.
 /// </summary>
-public sealed class CascadedValuesTests
+internal sealed class CascadedValuesTests
 {
     /// <summary>Cascade under test, reused across the pair tests.</summary>
     private readonly CascadedValues values = new();
@@ -224,7 +225,7 @@ public sealed class CascadedValuesTests
     [Test]
     public void SeededFuzzCompletes()
     {
-        var random = new Random(1234);
+        var random = new SeededRandom(1234);
         for (int i = 0; i < 100; i++)
         {
             int blockCount = random.Next(0, 5);
@@ -234,12 +235,12 @@ public sealed class CascadedValuesTests
                 var properties = new CompiledDeclaration[random.Next(0, 6)];
                 var variables = new[]
                 {
-                    new CustomProperty("--v" + random.Next(3), random.Next(100).ToString(), random.Next(2) == 0),
+                    new CustomProperty("--v" + random.Next(3), random.Next(100).ToString(CultureInfo.InvariantCulture), random.Next(2) == 0),
                 };
                 for (int p = 0; p < properties.Length; p++)
                 {
                     string name = random.Next(2) == 0 ? "flex-grow" : "flex";
-                    properties[p] = Property(name, random.Next(100).ToString(), random.Next(2) == 0);
+                    properties[p] = Property(name, random.Next(100).ToString(CultureInfo.InvariantCulture), random.Next(2) == 0);
                 }
                 blocks.Add(Match(Block(properties), random.Next(2) == 0));
             }
@@ -255,7 +256,7 @@ public sealed class CascadedValuesTests
         var blocks = new List<MatchedBlock>(5000);
         for (int i = 0; i < 5000; i++)
         {
-            var block = Block(Property("flex-grow", i.ToString()));
+            var block = Block(Property("flex-grow", i.ToString(CultureInfo.InvariantCulture)));
             blocks.Add(Match(block, i % 2 == 0));
         }
         Fill(blocks);
@@ -265,8 +266,8 @@ public sealed class CascadedValuesTests
     }
 
     /// <summary>Runs the cascade over the given blocks.</summary>
-    private void Fill(List<MatchedBlock> blocks, DeclarationBlock styleAttribute = null) =>
-        values.Fill(blocks, styleAttribute);
+    private void Fill(List<MatchedBlock> blocks, DeclarationBlock StyleText = null) =>
+        values.Fill(blocks, StyleText);
 
     /// <summary>Builds a compiled declaration for a registered property.</summary>
     private static CompiledDeclaration Property(string name, string value, bool important = false)

@@ -122,8 +122,8 @@ public sealed class GlyphAtlas
     private void Blit(int pageIndex, int x, int y, GlyphBitmap bmp)
     {
         AtlasPage page = pages[pageIndex];
-        byte[] dst = page.Pixels;
-        byte[] src = bmp.Coverage;
+        byte[] dst = (byte[])page.Pixels;
+        byte[] src = (byte[])bmp.Coverage;
         for (int row = 0; row < bmp.Height; row++)
             Array.Copy(src, row * bmp.Width, dst, (y + row) * PageSize + x, bmp.Width);
         page.Version = nextVersion++;

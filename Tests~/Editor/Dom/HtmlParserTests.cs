@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Dom;
 
 /// <summary>Parser structure, implied closes, entities, quoting and raw text.</summary>
 [TestFixture]
-public class HtmlParserTests
+internal class HtmlParserTests
 {
     /// <summary>Parse.</summary>
     private static Document Parse(string html, out DiagnosticBag bag)
@@ -42,7 +42,7 @@ public class HtmlParserTests
 
     /// <summary>Empty input still produces HTML head body.</summary>
     [Test]
-    public void EmptyInput_StillProducesHtmlHeadBody()
+    public void EmptyInputStillProducesHtmlHeadBody()
     {
         var doc = Parse("", out _);
         Assert.IsNotNull(doc.Root);
@@ -56,7 +56,7 @@ public class HtmlParserTests
 
     /// <summary>Bare text gets wrapped in body.</summary>
     [Test]
-    public void BareText_GetsWrappedInBody()
+    public void BareTextGetsWrappedInBody()
     {
         var doc = Parse("hello world", out _);
         Assert.AreEqual("hello world", doc.Body.TextContent.Trim());
@@ -71,7 +71,7 @@ public class HtmlParserTests
 
     /// <summary>Head only tags before body go to head.</summary>
     [Test]
-    public void HeadOnlyTags_BeforeBody_GoToHead()
+    public void HeadOnlyTagsBeforeBodyGoToHead()
     {
         var doc = Parse("<title>Hi</title><meta charset='utf-8'><style>p{color:red}</style><p>body text</p>", out _);
         Assert.AreEqual("Hi", doc.Head.ChildElements.FirstTextOf("title"));
@@ -82,7 +82,7 @@ public class HtmlParserTests
 
     /// <summary>Doctype and comments are skipped.</summary>
     [Test]
-    public void DoctypeAndComments_AreSkipped()
+    public void DoctypeAndCommentsAreSkipped()
     {
         var doc = Parse("<!DOCTYPE html><!-- a comment --><p id=t>ok</p>", out var bag);
         Assert.AreEqual("ok", ById(doc, "t").TextContent);
@@ -91,7 +91,7 @@ public class HtmlParserTests
 
     /// <summary>Attribute quoting double single unquoted and boolean.</summary>
     [Test]
-    public void AttributeQuoting_DoubleSingleUnquotedAndBoolean()
+    public void AttributeQuotingDoubleSingleUnquotedAndBoolean()
     {
         var doc = Parse("<body><div id=t a=\"1\" b='2' c=3 disabled data-x></div></body>", out _);
         var t = ById(doc, "t");
@@ -104,7 +104,7 @@ public class HtmlParserTests
 
     /// <summary>Unquoted attribute value slashes are part of value.</summary>
     [Test]
-    public void UnquotedAttributeValue_SlashesArePartOfValue()
+    public void UnquotedAttributeValueSlashesArePartOfValue()
     {
         var doc = Parse("<body><img id=i src=img/a.png><a id=l href=/x/y>go</a><br id=b class=a/></body>", out _);
         Assert.AreEqual("img/a.png", ById(doc, "i").GetAttribute("src"));
@@ -114,7 +114,7 @@ public class HtmlParserTests
 
     /// <summary>Repeated attribute first one wins.</summary>
     [Test]
-    public void RepeatedAttribute_FirstOneWins()
+    public void RepeatedAttributeFirstOneWins()
     {
         var doc = Parse("<body><div id=t title='first' title='second' data-x=1 data-x=2></div></body>", out _);
         var t = ById(doc, "t");
@@ -124,7 +124,7 @@ public class HtmlParserTests
 
     /// <summary>Hr closes open paragraph.</summary>
     [Test]
-    public void Hr_ClosesOpenParagraph()
+    public void HrClosesOpenParagraph()
     {
         var doc = Parse("<body><p id=t>para<hr><p id=u>next</p></body>", out _);
         var p = ById(doc, "t");
@@ -137,7 +137,7 @@ public class HtmlParserTests
 
     /// <summary>Entities named decimal and hex.</summary>
     [Test]
-    public void Entities_NamedDecimalAndHex()
+    public void EntitiesNamedDecimalAndHex()
     {
         var doc = Parse("<body><p id=t>&amp; &lt; &gt; &quot; &apos; &nbsp; &middot; &hellip; &mdash; &ndash; &copy; &reg; &trade; &times; &larr; &rarr; &uarr; &darr; &laquo; &raquo; &bull; &deg; &#65; &#x42;</p></body>", out _);
         string text = ById(doc, "t").TextContent;
@@ -169,7 +169,7 @@ public class HtmlParserTests
 
     /// <summary>Entities in attribute values.</summary>
     [Test]
-    public void Entities_InAttributeValues()
+    public void EntitiesInAttributeValues()
     {
         var doc = Parse("<body><div id=t title='a &amp; b &#65;'></div></body>", out _);
         Assert.AreEqual("a & b A", ById(doc, "t").GetAttribute("title"));
@@ -177,19 +177,19 @@ public class HtmlParserTests
 
     /// <summary>Void elements do not swallow siblings.</summary>
     [Test]
-    public void VoidElements_DoNotSwallowSiblings()
+    public void VoidElementsDoNotSwallowSiblings()
     {
         var doc = Parse("<body><br><img src='x.png'><hr><p id=t>after</p></body>", out _);
         Assert.IsNotNull(ById(doc, "t"));
         var counts = new Dictionary<string, int>();
-        foreach (var el in doc.AllElements()) counts[el.TagName] = (counts.ContainsKey(el.TagName) ? counts[el.TagName] : 0) + 1;
-        Assert.AreEqual(1, counts["br"]);
-        Assert.AreEqual(1, counts["img"]);
+        foreach (var el in doc.AllElements()) counts[el.TagName] = counts.GetValueOrDefault(el.TagName) + 1;
+        Assert.IsTrue(counts.TryGetValue("br", out int brCount) && brCount == 1);
+        Assert.IsTrue(counts.TryGetValue("img", out int imgCount) && imgCount == 1);
     }
 
     /// <summary>Implied close li closes li.</summary>
     [Test]
-    public void ImpliedClose_LiClosesLi()
+    public void ImpliedCloseLiClosesLi()
     {
         var doc = Parse("<body><ul id=l><li>one<li>two<li>three</ul></body>", out _);
         var items = ChildElements(ById(doc, "l"));
@@ -201,7 +201,7 @@ public class HtmlParserTests
 
     /// <summary>Implied close nested lists.</summary>
     [Test]
-    public void ImpliedClose_NestedLists()
+    public void ImpliedCloseNestedLists()
     {
         var doc = Parse("<body><ul id=outer><li id=a>one<ul id=inner><li id=b>two</ul><li id=c>three</ul></body>", out _);
         var outerItems = ChildElements(ById(doc, "outer"));
@@ -214,7 +214,7 @@ public class HtmlParserTests
 
     /// <summary>Implied close block closes p.</summary>
     [Test]
-    public void ImpliedClose_BlockClosesP()
+    public void ImpliedCloseBlockClosesP()
     {
         var doc = Parse("<body><p id=t>para<div id=d>block</div></body>", out _);
         var p = ById(doc, "t");
@@ -225,7 +225,7 @@ public class HtmlParserTests
 
     /// <summary>Implied close option closes option.</summary>
     [Test]
-    public void ImpliedClose_OptionClosesOption()
+    public void ImpliedCloseOptionClosesOption()
     {
         var doc = Parse("<body><select id=s><option>one<option>two</select></body>", out _);
         var opts = ChildElements(ById(doc, "s"));
@@ -235,7 +235,7 @@ public class HtmlParserTests
 
     /// <summary>Raw text style keeps angle brackets as text.</summary>
     [Test]
-    public void RawText_StyleKeepsAngleBracketsAsText()
+    public void RawTextStyleKeepsAngleBracketsAsText()
     {
         var doc = Parse("<head><style id=st>a > b { color: red; }</style></head>", out _);
         var st = ById(doc, "st");
@@ -244,7 +244,7 @@ public class HtmlParserTests
 
     /// <summary>Raw text script keeps content as text but ignored.</summary>
     [Test]
-    public void RawText_ScriptKeepsContentAsTextButIgnored()
+    public void RawTextScriptKeepsContentAsTextButIgnored()
     {
         var doc = Parse("<body><script id=sc>if (a < b) { go(); }</script><p id=t>after</p></body>", out var bag);
         Assert.AreEqual("if (a < b) { go(); }", ById(doc, "sc").TextContent);
@@ -254,7 +254,7 @@ public class HtmlParserTests
 
     /// <summary>Whitespace in HTML head dropped but kept elsewhere.</summary>
     [Test]
-    public void WhitespaceInHtmlHead_DroppedButKeptElsewhere()
+    public void WhitespaceInHtmlHeadDroppedButKeptElsewhere()
     {
         var doc = Parse("<html>\n<head>\n<title>t</title>\n</head>\n<body><p id=p>  spaced  </p></body></html>", out _);
         foreach (var child in doc.Root.Children)
@@ -266,7 +266,7 @@ public class HtmlParserTests
 
     /// <summary>Source line is one based.</summary>
     [Test]
-    public void SourceLine_IsOneBased()
+    public void SourceLineIsOneBased()
     {
         var doc = Parse("<body>\n\n<p id=t>x</p>\n</body>", out _);
         Assert.AreEqual(3, ById(doc, "t").SourceLine);
@@ -274,7 +274,7 @@ public class HtmlParserTests
 
     /// <summary>Inner HTML set and get round trips.</summary>
     [Test]
-    public void InnerHtml_SetAndGet_RoundTrips()
+    public void InnerHtmlSetAndGetRoundTrips()
     {
         var doc = Parse("<body><div id=t></div></body>", out _);
         var t = ById(doc, "t");
@@ -288,19 +288,19 @@ public class HtmlParserTests
 
     /// <summary>Inner HTML set replaces children and dirties.</summary>
     [Test]
-    public void InnerHtml_SetReplacesChildrenAndDirties()
+    public void InnerHtmlSetReplacesChildrenAndDirties()
     {
         var doc = Parse("<body><div id=t><b>old</b></div></body>", out _);
         var t = ById(doc, "t");
         doc.ClearDirty();
         t.InnerHtml = "<i>new</i>";
-        Assert.IsTrue((doc.Dirty & DirtyFlags.Structure) != 0);
+        Assert.IsTrue((doc.Dirty & DirtyKind.Structure) != 0);
         Assert.AreEqual("new", t.TextContent);
     }
 
     /// <summary>Parse fragment returns detached nodes owned by document.</summary>
     [Test]
-    public void ParseFragment_ReturnsDetachedNodesOwnedByDocument()
+    public void ParseFragmentReturnsDetachedNodesOwnedByDocument()
     {
         var doc = Parse("<body><p>x</p></body>", out _);
         var bag = new DiagnosticBag();

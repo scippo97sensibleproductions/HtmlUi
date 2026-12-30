@@ -56,21 +56,21 @@ internal sealed class HtmlUiInput : IDisposable
             skipNextFrame = false;
             return;
         }
-        // A custom input source that throws must not abort the frame: each forwarded section is
-        // contained so one broken getter cannot wedge hover, navigation or editing for later frames.
-        try { PollPointer(width, height); } catch (Exception) { }
-        try { PollScroll(); } catch (Exception) { }
+        // A custom input source that throws (any exception type) must not abort the frame: each forwarded section is
+        // contained so one broken getter cannot wedge hover, navigation or editing for later frames (control-flow exceptions excluded).
+        try { PollPointer(width, height); } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
+        try { PollScroll(); } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
         bool editingNow = false;
-        try { editingNow = editing.Poll(nowSeconds); } catch (Exception) { }
+        try { editingNow = editing.Poll(nowSeconds); } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
         if (editingNow) navigation.Reset();
         else
         {
-            try { PollNavigate(deltaTime); } catch (Exception) { }
-            try { if (source.SubmitPressed) page.Submit(); else if (source.GrabPressed) page.Grab(); } catch (Exception) { }
+            try { PollNavigate(deltaTime); } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
+            try { if (source.SubmitPressed) page.Submit(); else if (source.GrabPressed) page.Grab(); } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
         }
-        try { if (source.NextPressed) page.MoveFocus(); } catch (Exception) { }
-        try { if (source.PreviousPressed) page.MoveFocus(backwards: true); } catch (Exception) { }
-        try { if (source.CancelPressed) page.Cancel(); } catch (Exception) { }
+        try { if (source.NextPressed) page.MoveFocus(); } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
+        try { if (source.PreviousPressed) page.MoveFocus(backwards: true); } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
+        try { if (source.CancelPressed) page.Cancel(); } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
     }
 
     /// <summary>Stops listening to the keyboard.</summary>

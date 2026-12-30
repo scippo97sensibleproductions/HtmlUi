@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>The old kern table, next to subtables this reader does not know.</summary>
-public sealed class KernTableTests
+internal sealed class KernTableTests
 {
     /// <summary>A short unknown subtable at the end does not spoil the others.</summary>
     [Test]

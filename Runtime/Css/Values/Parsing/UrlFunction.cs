@@ -43,7 +43,7 @@ internal readonly record struct UrlFunction(int Start, int End, string Address)
     }
 
     /// <summary>Writes an address so that any character in it is safe.</summary>
-    public static string Write(string address) => $"url(\"{address.Replace("\\", "\\\\").Replace("\"", "\\\"")}\")";
+    public static string Write(string address) => $"url(\"{address.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\")";
 
     /// <summary>Skips whitespace; url( allows spaces around the address.</summary>
     private static int SkipSpace(string text, int index)

@@ -16,7 +16,7 @@ internal sealed class DeviceKeyboard : IHtmlUiKeyboard
     public void Start() => Listen(Keyboard.current);
 
     /// <summary>Stops listening.</summary>
-    public void Stop() => Listen(null);
+    public void Halt() => Listen(null);
 
     /// <summary>One frame: typed text, held/clamped edit key, modifiers and shortcut command.</summary>
     public KeyboardFrame Read()

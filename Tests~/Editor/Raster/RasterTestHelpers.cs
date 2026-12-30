@@ -61,14 +61,14 @@ internal static class RasterTestHelpers
     {
         for (int i = 0; i < list.VertexCount; i++)
         {
-            var v = list.Vertices[i];
+            var v = list.VertexAt(i);
             mutate(v);
-            list.Vertices[i] = v;
+            list.SetVertexAt(i, v);
         }
     }
 
     /// <summary>A texture provider backed by a fixed table, for deterministic sampling tests.</summary>
-    public sealed class FixedTextures : IRasterTextures
+    internal sealed class FixedTextures : IRasterTextures
     {
         private readonly Func<TextureRef, RasterTexture> getter;
         public FixedTextures(Func<TextureRef, RasterTexture> getter) { this.getter = getter; }
@@ -87,7 +87,7 @@ internal static class RasterTestHelpers
         var list = new DisplayList();
         build(list);
         var img = new RasterImage(w, h);
-        new SoftwareRasterizer().Render(list, textures, img, background);
+        SoftwareRasterizer.Render(list, textures, img, background);
         return img;
     }
 }

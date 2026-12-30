@@ -18,7 +18,7 @@ namespace HtmlUi.Tests.Engine;
 /// or attached to live elements, the tree never cycles, pages come to rest once the caller stops,
 /// and no operation escapes as an unnamed exception or a hang.
 /// </summary>
-public sealed class AdversarialFuzzTests
+internal sealed class AdversarialFuzzTests
 {
     private const string Css = "body { margin: 0 } button, input, select { position: absolute; left: 0; width: 120px; height: 24px; border: 0; padding: 0; margin: 0 }"
         + " #b { left: 200px } #c { left: 400px } .box { position: absolute; left: 0; top: 100px; width: 300px; height: 100px; overflow-y: auto }"
@@ -99,7 +99,7 @@ public sealed class AdversarialFuzzTests
     public void RandomOperationSequencesNeverBreakInvariants(int seed)
     {
         var page = Open();
-        var rnd = new Random(seed);
+        var rnd = new SeededRandom(seed);
         var detached = new List<Element>();
         var handlers = new List<(Element El, string Type, Action<UiEvent> Handler)>();
 
@@ -128,7 +128,7 @@ public sealed class AdversarialFuzzTests
                     case 2: page.Blur(); break;
                     case 3: page.TypeText("!"); break;
                     case 4: page.Navigate(NavDirection.Right); break;
-                    case 5: target.SetAttribute("data-x", rnd.Next().ToString(CultureInfo.InvariantCulture)); break;
+                    case 5: target.SetAttribute("data-x", rnd.Next(int.MaxValue).ToString(CultureInfo.InvariantCulture)); break;
                     default: page.Update(rnd.NextDouble() * 10); break;
                 }
             });
@@ -199,7 +199,7 @@ public sealed class AdversarialFuzzTests
                             if (d != null) { if (rnd.Next(2) == 0) d.SetAttribute("open", ""); else d.RemoveAttribute("open"); }
                             break;
                         }
-                    case 22: RandomElement().DispatchEvent(new UiEvent(HostileValues[rnd.Next(4)] == "" ? "click" : HostileValues[rnd.Next(HostileValues.Length)])); break;
+                    case 22: RandomElement().DispatchEvent(new UiEvent(HostileValues[rnd.Next(4)].Length == 0 ? "click" : HostileValues[rnd.Next(HostileValues.Length)])); break;
                     default: page.PointerLeave(); break;
                 }
             }
@@ -228,7 +228,7 @@ public sealed class AdversarialFuzzTests
     {
         for (int seed = 1; seed <= 4; seed++)
         {
-            var rnd = new Random(seed * 7919);
+            var rnd = new SeededRandom(seed * 7919);
             var test = new Lists.ListPage(Lists.ListPage.FieldRow);
             var list = test.Add();
             for (int step = 0; step < 120; step++)
@@ -267,7 +267,7 @@ public sealed class AdversarialFuzzTests
 
     [Test] public void FocusedListFieldSurvivesRandomUpdatesOrEndsCleanly()
     {
-        var rnd = new Random(42);
+        var rnd = new SeededRandom(42);
         var test = new Lists.ListPage(Lists.ListPage.FieldRow);
         var list = test.Add();
         list.Update(Lists.ListPage.Players(0, 1, 2, 3, 4));
@@ -470,7 +470,7 @@ public sealed class AdversarialFuzzTests
         string[] maxs = ["", "abc", "NaN", "Infinity", "-Infinity", "-100", "100", "1e999"];
         string[] steps = ["", "0", "-1", "any", "abc", "NaN", "0.001", "1e999"];
         string[] maxlens = ["", "-1", "0", "1", "abc", "999999999999999999999", "2147483647"];
-        var rnd = new Random(7);
+        var rnd = new SeededRandom(7);
         for (int i = 0; i < 60; i++)
         {
             var page = Open("<input id=t type=number value=5><input id=r type=range value=5>");
@@ -565,7 +565,7 @@ public sealed class AdversarialFuzzTests
     {
         var page = Open("<input id=r type=range>");
         var range = Get(page, "r");
-        var rnd = new Random(99);
+        var rnd = new SeededRandom(99);
         for (int i = 0; i < 200; i++)
         {
             double min = rnd.NextDouble() * 200 - 100;

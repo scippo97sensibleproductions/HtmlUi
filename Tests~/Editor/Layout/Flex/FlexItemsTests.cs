@@ -6,8 +6,13 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout.Flex;
 /// <summary>Flex item base size, limits and collection rules with hand-computed expectations.</summary>
 [TestFixture]
-public class FlexItemsTests
+internal class FlexItemsTests
 {
+    private static readonly float[] ExpectedOrdersAreStableAndOutOfFlowChildrenAreSkipped = new[] { 30f, 60f, 10f, 50f, 20f, 40f };
+    private static readonly float[] ExpectedOrdersAreStableAndOutOfFlowChildrenAreSkipped2 = new[] { 1f, 2f, 3f };
+    private static readonly float[] ExpectedOrdersAreStableAndOutOfFlowChildrenAreSkipped3 = new[] { 10f, 20f };
+    private static readonly float[] ExpectedFlexBasisValueCasesAndBoxSizingWithPadding = new[] { 50f, 100f, 0f, 90f, 64f };
+    private static readonly float[] ExpectedFlexBasisValueCasesAndBoxSizingWithPadding2 = new[] { 80f, 50f, 30f };
     private const float Tol = 0.001f;
     private const int FuzzIterations = 2000;
     private const int LoadItems = 5000;
@@ -61,13 +66,13 @@ public class FlexItemsTests
         int[] order = { 0, 2, -1, 2, 0, -1 };
         var children = new List<LayoutBox>();
         for (int i = 0; i < basis.Length; i++) { int index = i; children.Add(Fixed(basis[index], s => s.Order = order[index])); }
-        CollectionAssert.AreEqual(new[] { 30f, 60f, 10f, 50f, 20f, 40f },
+        CollectionAssert.AreEqual(ExpectedOrdersAreStableAndOutOfFlowChildrenAreSkipped,
             Collect(Container(null, [.. children]), 400f, 300f).ConvertAll(i => i.Base));
-        CollectionAssert.AreEqual(new[] { 1f, 2f, 3f },
+        CollectionAssert.AreEqual(ExpectedOrdersAreStableAndOutOfFlowChildrenAreSkipped2,
             Collect(Container(null, Fixed(1f), Fixed(2f), Fixed(3f)), 400f, 300f).ConvertAll(i => i.Base));
         var flow = Container(null, Fixed(10f), Fixed(99f, s => s.Position = Position.Absolute),
             Fixed(88f, s => s.Position = Position.Fixed), Fixed(20f));
-        CollectionAssert.AreEqual(new[] { 10f, 20f }, Collect(flow, 400f, 300f).ConvertAll(i => i.Base));
+        CollectionAssert.AreEqual(ExpectedOrdersAreStableAndOutOfFlowChildrenAreSkipped3, Collect(flow, 400f, 300f).ConvertAll(i => i.Base));
     }
     [Test] public void FlexBasisValueCasesAndBoxSizingWithPadding()
     {
@@ -78,7 +83,7 @@ public class FlexItemsTests
             Fixed(0f),
             Item(s => { s.FlexBasis = Length.Auto; s.Width = Length.FromPx(90f); s.MinWidth = Length.Zero; }),
             Item(s => { s.FlexBasis = Length.Auto; s.MinWidth = Length.Zero; })), 400f, 300f, layout);
-        CollectionAssert.AreEqual(new[] { 50f, 100f, 0f, 90f, 64f }, items.ConvertAll(i => i.Base));
+        CollectionAssert.AreEqual(ExpectedFlexBasisValueCasesAndBoxSizingWithPadding, items.ConvertAll(i => i.Base));
         var indefinite = new RecordingLayout(new SizeRange(12f, 77f), default);
         var percent = Collect(Container(null, Item(s => s.FlexBasis = Length.FromPercent(25f))), float.NaN, 300f, indefinite)[0];
         Assert.AreEqual(77f, percent.Base, Tol);
@@ -88,7 +93,7 @@ public class FlexItemsTests
             Fixed(50f, s => s.Padding = padding),
             Fixed(50f, s => { s.BoxSizing = BoxSizing.BorderBox; s.Padding = padding; }),
             Fixed(10f, s => { s.BoxSizing = BoxSizing.BorderBox; s.Padding = padding; })), 400f, 300f);
-        CollectionAssert.AreEqual(new[] { 80f, 50f, 30f }, boxed.ConvertAll(i => i.Base));
+        CollectionAssert.AreEqual(ExpectedFlexBasisValueCasesAndBoxSizingWithPadding2, boxed.ConvertAll(i => i.Base));
         Assert.AreEqual(30f, boxed[0].MainEdges, Tol);
         var column = Item(s => { s.FlexBasis = Length.FromPx(50f); s.MinHeight = Length.Zero;
             s.Padding = new Edges<Length>(Length.FromPx(5f), Length.Zero, Length.FromPx(7f), Length.Zero); });
@@ -194,7 +199,7 @@ public class FlexItemsTests
         Assert.AreEqual(0, layout.Probes.Count);
     }
     /// <summary>Random child.</summary>
-    private static LayoutBox RandomChild(Random rng, Func<float> pick, Func<Length> pickLength)
+    private static LayoutBox RandomChild(SeededRandom rng, Func<float> pick, Func<Length> pickLength)
     {
         float aspect = pick();
         var child = Item(s =>
@@ -216,7 +221,7 @@ public class FlexItemsTests
     }
     [Test] public void SeededFuzzNeverThrowsAndKeepsSizesFinite()
     {
-        var rng = new Random(20261223);
+        var rng = new SeededRandom(20261223);
         float[] pool = { 0f, -1f, -1000f, 1f, 7f, 50f, 133.5f, 1e9f, float.NaN, float.PositiveInfinity, float.NegativeInfinity };
         float pick() => pool[rng.Next(pool.Length)];
         Length pickLength() => rng.Next(3) switch { 0 => Length.FromPx(pick()), 1 => Length.FromPercent(pick()), _ => Length.Auto };

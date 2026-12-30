@@ -8,7 +8,7 @@ namespace HtmlUi.Tests.Paint.Baking;
 
 /// <summary>Gradient baking: geometry, premultiplied interpolation, repeating periods and masks.</summary>
 [TestFixture]
-public sealed class GradientBakerTests
+internal sealed class GradientBakerTests
 {
     /// <summary>Stop.</summary>
     private static GradientStop Stop(Color4 c, float? pct = null, float? px = null)
@@ -20,19 +20,19 @@ public sealed class GradientBakerTests
     }
 
     /// <summary>Linear.</summary>
-    private static GradientImage Linear(float angle, bool repeating, params ImmutableArray<GradientStop> stops) =>
+    private static LinearGradient Linear(float angle, bool repeating, params ImmutableArray<GradientStop> stops) =>
         new LinearGradient { AngleDeg = angle, Repeating = repeating, Stops = stops };
 
     /// <summary>Corner linear.</summary>
-    private static GradientImage CornerLinear(GradientCorner corner, params ImmutableArray<GradientStop> stops) =>
+    private static LinearGradient CornerLinear(GradientCorner corner, params ImmutableArray<GradientStop> stops) =>
         new LinearGradient { Corner = corner, Stops = stops };
 
     /// <summary>Conic.</summary>
-    private static GradientImage Conic(float angle, bool repeating, params ImmutableArray<GradientStop> stops) =>
+    private static ConicGradient Conic(float angle, bool repeating, params ImmutableArray<GradientStop> stops) =>
         new ConicGradient { AngleDeg = angle, Repeating = repeating, Stops = stops };
 
     /// <summary>Radial.</summary>
-    private static GradientImage Radial(bool circle, params ImmutableArray<GradientStop> stops) =>
+    private static RadialGradient Radial(bool circle, params ImmutableArray<GradientStop> stops) =>
         new RadialGradient
         {
             Circle = circle,
@@ -65,7 +65,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Linear 0 deg runs bottom to top.</summary>
     [Test]
-    public void Linear_0deg_RunsBottomToTop()
+    public void Linear0degRunsBottomToTop()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(0, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 10, 10);
@@ -78,7 +78,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Linear 90 deg runs left to right.</summary>
     [Test]
-    public void Linear_90deg_RunsLeftToRight()
+    public void Linear90degRunsLeftToRight()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(90, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 10, 10);
@@ -88,7 +88,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Linear 180 deg reverses.</summary>
     [Test]
-    public void Linear_180deg_Reverses()
+    public void Linear180degReverses()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(180, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 10, 10);
@@ -98,7 +98,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Linear 45 deg corners.</summary>
     [Test]
-    public void Linear_45deg_Corners()
+    public void Linear45degCorners()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(45, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 10, 10);
@@ -110,7 +110,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Premultiplied to transparent no dark fringe.</summary>
     [Test]
-    public void Premultiplied_ToTransparent_NoDarkFringe()
+    public void PremultipliedToTransparentNoDarkFringe()
     {
         var c = new BakedTextureCache();
         var red = new Color4(1, 0, 0, 1);
@@ -125,7 +125,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Repeating45 period28 on40x40.</summary>
     [Test]
-    public void Repeating45_Period28_On40x40()
+    public void Repeating45Period28On40x40()
     {
         var c = new BakedTextureCache();
         var gold = Color4.FromHex(0xFFD166);
@@ -142,7 +142,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Repeating period exact on90deg.</summary>
     [Test]
-    public void Repeating_PeriodExact_On90deg()
+    public void RepeatingPeriodExactOn90deg()
     {
         var c = new BakedTextureCache();
         var gold = Color4.FromHex(0xFFD166);
@@ -159,7 +159,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Checkerboard 12 x12 two opaque quadrants.</summary>
     [Test]
-    public void Checkerboard_12x12_TwoOpaqueQuadrants()
+    public void Checkerboard12x12TwoOpaqueQuadrants()
     {
         var c = new BakedTextureCache();
         var white = Color4.White; var clear = Color4.Transparent;
@@ -179,7 +179,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Repeating mask alpha pattern.</summary>
     [Test]
-    public void RepeatingMask_AlphaPattern()
+    public void RepeatingMaskAlphaPattern()
     {
         var c = new BakedTextureCache();
         var fill = Linear(90, false, Stop(Color4.FromHex(0xFF0000), 0), Stop(Color4.FromHex(0xFF0000), 100));
@@ -210,7 +210,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Mask multiplies alpha.</summary>
     [Test]
-    public void Mask_MultipliesAlpha()
+    public void MaskMultipliesAlpha()
     {
         var c = new BakedTextureCache();
         var fill = Linear(90, false, Stop(Color4.White, 0), Stop(Color4.White, 100));
@@ -223,7 +223,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Strip optimisation axis aligned linear.</summary>
     [Test]
-    public void Strip_Optimisation_AxisAlignedLinear()
+    public void StripOptimisationAxisAlignedLinear()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(90, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 20, 30);
@@ -236,7 +236,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Strip vertical is one pixel wide.</summary>
     [Test]
-    public void Strip_Vertical_IsOnePixelWide()
+    public void StripVerticalIsOnePixelWide()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(0, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 30, 20);
@@ -247,7 +247,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Radial circle centre lightest.</summary>
     [Test]
-    public void Radial_Circle_CentreLightest()
+    public void RadialCircleCentreLightest()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Radial(true, Stop(Color4.White, 0), Stop(Color4.Black, 100)), 20, 20);
@@ -257,7 +257,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Radial ellipse farthest corner.</summary>
     [Test]
-    public void Radial_Ellipse_FarthestCorner()
+    public void RadialEllipseFarthestCorner()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Radial(false, Stop(Color4.White, 0), Stop(Color4.Black, 100)), 40, 10);
@@ -269,7 +269,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Radial ellipse px stops along horizontal radius.</summary>
     [Test]
-    public void Radial_Ellipse_PxStopsAlongHorizontalRadius()
+    public void RadialEllipsePxStopsAlongHorizontalRadius()
     {
         var c = new BakedTextureCache();
         var img = Radial(false, Stop(Color4.White, null, 0), Stop(Color4.Black, null, 28.284f));
@@ -280,7 +280,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Conic start angle.</summary>
     [Test]
-    public void Conic_StartAngle()
+    public void ConicStartAngle()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Conic(90, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 20, 20);
@@ -290,7 +290,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Magic corners square.</summary>
     [Test]
-    public void MagicCorners_Square()
+    public void MagicCornersSquare()
     {
         var c = new BakedTextureCache();
         void Check(GradientCorner corner, int namedX, int namedY, int oppX, int oppY, int o1X, int o1Y, int o2X, int o2Y, string label)
@@ -310,7 +310,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Magic corners wide.</summary>
     [Test]
-    public void MagicCorners_Wide()
+    public void MagicCornersWide()
     {
         var c = new BakedTextureCache();
         void Check(GradientCorner corner, int namedX, int namedY, int oppX, int oppY, int o1X, int o1Y, int o2X, int o2Y, string label)
@@ -329,7 +329,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Center px scaled percent of device.</summary>
     [Test]
-    public void CenterPx_ScaledPercentOfDevice()
+    public void CenterPxScaledPercentOfDevice()
     {
         var c = new BakedTextureCache();
         var img = new RadialGradient
@@ -347,7 +347,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Stop fixup clamp then spread.</summary>
     [Test]
-    public void StopFixup_ClampThenSpread()
+    public void StopFixupClampThenSpread()
     {
         var red = new Color4(1, 0, 0, 1);
         var lime = new Color4(0, 1, 0, 1);
@@ -367,7 +367,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Missing positions spread evenly.</summary>
     [Test]
-    public void MissingPositions_SpreadEvenly()
+    public void MissingPositionsSpreadEvenly()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(90, false, Stop(Color4.Black), Stop(Color4.White), Stop(Color4.Black)), 21, 10);
@@ -378,7 +378,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Positions never decrease.</summary>
     [Test]
-    public void Positions_NeverDecrease()
+    public void PositionsNeverDecrease()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(90, false, Stop(Color4.Black, 80), Stop(Color4.White, 20)), 10, 10);
@@ -388,7 +388,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Single stop solid.</summary>
     [Test]
-    public void SingleStop_Solid()
+    public void SingleStopSolid()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(45, false, Stop(Color4.FromHex(0x336699), 0)), 8, 8);
@@ -397,7 +397,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Empty stops transparent.</summary>
     [Test]
-    public void EmptyStops_Transparent()
+    public void EmptyStopsTransparent()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(90, false), 8, 8);
@@ -406,7 +406,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Device size not multiplied by scale.</summary>
     [Test]
-    public void DeviceSize_NotMultipliedByScale()
+    public void DeviceSizeNotMultipliedByScale()
     {
         var c = new BakedTextureCache();
         var img = Linear(90, false, Stop(Color4.Black, 0), Stop(Color4.White, 100));
@@ -420,7 +420,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Px stops scaled by device scale.</summary>
     [Test]
-    public void PxStops_ScaledByDeviceScale()
+    public void PxStopsScaledByDeviceScale()
     {
         var c = new BakedTextureCache();
         var img = Linear(90, false, Stop(Color4.Black, null, 0), Stop(Color4.Black, null, 10), Stop(Color4.White, null, 10), Stop(Color4.White, null, 20));
@@ -434,7 +434,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Zero span repeating last colour.</summary>
     [Test]
-    public void ZeroSpan_Repeating_LastColour()
+    public void ZeroSpanRepeatingLastColour()
     {
         var c = new BakedTextureCache();
         var img = Linear(90, true, Stop(Color4.Black, 0), Stop(Color4.White, 0));
@@ -444,7 +444,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Texture size ceil and min one.</summary>
     [Test]
-    public void TextureSize_CeilAndMinOne()
+    public void TextureSizeCeilAndMinOne()
     {
         var c = new BakedTextureCache();
         var img = Linear(90, false, Stop(Color4.Black, 0), Stop(Color4.White, 100));
@@ -458,7 +458,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Big texture whole gradient inside.</summary>
     [Test]
-    public void BigTexture_WholeGradientInside()
+    public void BigTextureWholeGradientInside()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(90, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 5000, 10);
@@ -472,7 +472,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Fractional size samples spread.</summary>
     [Test]
-    public void FractionalSize_SamplesSpread()
+    public void FractionalSizeSamplesSpread()
     {
         var c = new BakedTextureCache();
         int id = Bake(c, Linear(90, false, Stop(Color4.Black, 0), Stop(Color4.White, 100)), 10.5f, 4);
@@ -483,7 +483,7 @@ public sealed class GradientBakerTests
 
     /// <summary>Hard edge anti aliased by supersampling.</summary>
     [Test]
-    public void HardEdge_AntiAliasedBySupersampling()
+    public void HardEdgeAntiAliasedBySupersampling()
     {
         var c = new BakedTextureCache();
         var img = Linear(90, false, Stop(Color4.Black, 0), Stop(Color4.Black, 50), Stop(Color4.White, 50), Stop(Color4.White, 100));

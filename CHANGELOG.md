@@ -6,6 +6,17 @@ This file lists what each version of HtmlUi contains.
 
 - Install: every release now attaches `com.htmlui-<version>.tgz`. **Add package from tarball** in the Package Manager installs it with no Git URL and no `init.defaultObjectFormat` change. The tarball is unsigned, so Unity prints one notice that the package has no signature. Build one locally with `sh Tools~/pack.sh dist`.
 
+## 0.1.7
+
+Analyzer-clean release: the Tools~ build now runs the full .NET analyzer ruleset (`AnalysisLevel=latest-all`, 1631 warnings at adoption) and every warning is fixed in code — nullability validated with `ArgumentNullException.ThrowIfNull`, culture made explicit (`StringComparison`/`CultureInfo.InvariantCulture`, ASCII folding for canonical CSS/DOM keys), and design/perf rules addressed properly. No warning is disabled or suppressed. The only config exceptions are reflection-fixture rules scoped to suggestion under `Tests~/**` (NUnit instantiates by reflection, invisible to analyzers) and `CA1515` under `Runtime/Unity/**` (public host-facing input API).
+
+Breaking API changes from the analyzer pass:
+
+- `UiPage.FocusChanged/HoverChanged/Activated` now use `EventHandler<TEventArgs>` (`FocusChangedEventArgs`, `HoverChangedEventArgs`, `ActivatedEventArgs`) instead of `Action<Element?>`/`Action<Element>`.
+- Renames: `DirtyFlags` → `DirtyKind`, `FontStack` → `FontChain`, `StyleAttribute` → `StyleText`, `UrlImage.Url`/`TextureRef.Url` → `Address`, `FontSource.Url` → `Path`, `IHtmlUiKeyboard.Stop()` → `Halt()`, `RasterTexture.Single` → `Coverage`, `SoftwareRasterizer` is now static.
+- `DisplayList.Vertices/Indices` are `IReadOnlyList<T>`; direct buffer access is `VertexAt`/`SetVertexAt`/`VertexRefAt`/`VertexSpan` and `IndexAt`/`SetIndexAt`/`IndexSpan`. Array properties across Css/Text/Raster became `IReadOnlyList<T>`.
+- `ElementData<T>` indexer replaced by `Get`/`Set`. `GlyphPoint`/`ShapedGlyph` public fields became get-only properties.
+
 ## 0.1.6
 
 Hardening release for hostile downloaded UIs: a page, its loader, its fonts, its image metrics and its own listeners are all treated as untrusted. Driven by 45 new adversarial tests (batch 5/6) on top of the 170 from 0.1.5.

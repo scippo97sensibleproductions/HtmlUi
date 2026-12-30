@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Sizes of pictures without unpacking them.</summary>
-public sealed class ImageHeaderTests
+internal sealed class ImageHeaderTests
 {
     [Test] public void PngStatesItsSizeInTheFirstChunk()
     {

@@ -130,7 +130,7 @@ internal sealed class BoxTreeBuilder
     };
 
     /// <summary>Builds a ::before/::after box when the pseudo style has content; null otherwise.</summary>
-    private LayoutBox? BuildPseudo(Element element, ComputedStyle? style, BoxKind kind, int depth)
+    private static LayoutBox? BuildPseudo(Element element, ComputedStyle? style, BoxKind kind, int depth)
     {
         if (style == null || style.Content == null || style.Display == Display.None) return null;
         var box = new LayoutBox { Kind = kind, Element = element, Style = style, Display = style.Display };
@@ -168,7 +168,7 @@ internal sealed class BoxTreeBuilder
     {
         if (string.IsNullOrWhiteSpace(value)) return fallback;
         string text = value.Trim();
-        if (text.EndsWith("%", StringComparison.Ordinal)) return fallback;
+        if (text.EndsWith('%')) return fallback;
         if (text.EndsWith("px", StringComparison.OrdinalIgnoreCase)) text = text[..^2].Trim();
         return float.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float parsed)
             && float.IsFinite(parsed) && parsed > 0f
@@ -186,7 +186,7 @@ internal sealed class BoxTreeBuilder
     };
 
     /// <summary>Blockifies flex and grid items/out-of-flow children, then wraps inline runs in anonymous blocks.</summary>
-    private void AssembleChildren(LayoutBox box, List<LayoutBox> raw)
+    private static void AssembleChildren(LayoutBox box, List<LayoutBox> raw)
     {
         bool parentIsFlex = box.IsFlexContainer;
         foreach (LayoutBox child in raw)
@@ -223,7 +223,7 @@ internal sealed class BoxTreeBuilder
     }
 
     /// <summary>An inline element with an in-flow block child behaves as a block (browsers split it instead).</summary>
-    private void PromoteInlineWithBlockChild(LayoutBox box, List<LayoutBox> raw)
+    private static void PromoteInlineWithBlockChild(LayoutBox box, List<LayoutBox> raw)
     {
         if (box.Display != Display.Inline) return;
         foreach (LayoutBox child in raw)
@@ -242,7 +242,7 @@ internal sealed class BoxTreeBuilder
     }
 
     /// <summary>Wraps one inline run in an anonymous block, unless it collapses away.</summary>
-    private void FlushRun(LayoutBox parent, List<LayoutBox> run)
+    private static void FlushRun(LayoutBox parent, List<LayoutBox> run)
     {
         if (run.Count == 0) return;
         if (IsCollapsibleWhitespaceRun(run, parent.Style)) return;

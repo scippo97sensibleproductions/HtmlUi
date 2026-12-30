@@ -12,9 +12,8 @@ internal static class LengthParser
         result = Length.Zero;
         if (string.IsNullOrWhiteSpace(text)) return false;
         string t = text.Trim();
-        string lower = t.ToLowerInvariant();
-        if (KindOf(lower, keywords) is { } kind) { result = new Length(kind, 0f, 0f); return true; }
-        if (lower.StartsWith("calc(", StringComparison.Ordinal))
+        if (KindOf(t, keywords) is { } kind) { result = new Length(kind, 0f, 0f); return true; }
+        if (t.StartsWith("calc(", StringComparison.OrdinalIgnoreCase))
         {
             if (!ValueTokenizer.TryGetFunctionArgs(t, out _, out string args)) return false;
             if (!CalcParser.TryEvaluate(args, context, out Length calc)) return false;
@@ -37,14 +36,14 @@ internal static class LengthParser
         return true;
     }
 
-    private static LengthKind? KindOf(string word, LengthKeywords allowed) => word switch
+    private static LengthKind? KindOf(string word, LengthKeywords allowed)
     {
-        "auto" when allowed.HasFlag(LengthKeywords.Auto) => LengthKind.Auto,
-        "min-content" when allowed.HasFlag(LengthKeywords.ContentSizes) => LengthKind.MinContent,
-        "max-content" when allowed.HasFlag(LengthKeywords.ContentSizes) => LengthKind.MaxContent,
-        "fit-content" when allowed.HasFlag(LengthKeywords.ContentSizes) => LengthKind.FitContent,
-        _ => null,
-    };
+        if (word.Equals("auto", StringComparison.OrdinalIgnoreCase) && allowed.HasFlag(LengthKeywords.Auto)) return LengthKind.Auto;
+        if (word.Equals("min-content", StringComparison.OrdinalIgnoreCase) && allowed.HasFlag(LengthKeywords.ContentSizes)) return LengthKind.MinContent;
+        if (word.Equals("max-content", StringComparison.OrdinalIgnoreCase) && allowed.HasFlag(LengthKeywords.ContentSizes)) return LengthKind.MaxContent;
+        if (word.Equals("fit-content", StringComparison.OrdinalIgnoreCase) && allowed.HasFlag(LengthKeywords.ContentSizes)) return LengthKind.FitContent;
+        return null;
+    }
 
     /// <summary>Parses a plain CSS number, rejecting named infinities.</summary>
     public static bool TryParseNumber(string text, out float value)
@@ -59,14 +58,11 @@ internal static class LengthParser
         if (string.IsNullOrWhiteSpace(text)) return false;
         if (!ValueTokenizer.TryReadDimension(text, out float number, out string unit)) return false;
         if (unit.Length == 0) return number == 0f;
-        degrees = unit.ToLowerInvariant() switch
-        {
-            "deg" => number,
-            "grad" => number * 0.9f,
-            "rad" => number * (180f / (float)Math.PI),
-            "turn" => number * 360f,
-            _ => float.NaN,
-        };
+        if (unit.Equals("deg", StringComparison.OrdinalIgnoreCase)) degrees = number;
+        else if (unit.Equals("grad", StringComparison.OrdinalIgnoreCase)) degrees = number * 0.9f;
+        else if (unit.Equals("rad", StringComparison.OrdinalIgnoreCase)) degrees = number * (180f / (float)Math.PI);
+        else if (unit.Equals("turn", StringComparison.OrdinalIgnoreCase)) degrees = number * 360f;
+        else degrees = float.NaN;
         return float.IsFinite(degrees);
     }
 
@@ -76,29 +72,23 @@ internal static class LengthParser
         seconds = 0f;
         if (string.IsNullOrWhiteSpace(text)) return false;
         if (!ValueTokenizer.TryReadDimension(text, out float number, out string unit)) return false;
-        seconds = unit.ToLowerInvariant() switch
-        {
-            "s" => number,
-            "ms" => number / 1000f,
-            _ => float.NaN,
-        };
+        if (unit.Equals("s", StringComparison.OrdinalIgnoreCase)) seconds = number;
+        else if (unit.Equals("ms", StringComparison.OrdinalIgnoreCase)) seconds = number / 1000f;
+        else seconds = float.NaN;
         return float.IsFinite(seconds);
     }
 
     /// <summary>Returns the px factor for a length unit under the given context.</summary>
     public static bool TryUnitFactor(string unit, in ValueContext context, out float factor)
     {
-        factor = unit.ToLowerInvariant() switch
-        {
-            "px" => 1f,
-            "em" => context.FontSize,
-            "rem" => context.RootFontSize,
-            "vw" => context.ViewportWidth / 100f,
-            "vh" => context.ViewportHeight / 100f,
-            "vmin" => Math.Min(context.ViewportWidth, context.ViewportHeight) / 100f,
-            "vmax" => Math.Max(context.ViewportWidth, context.ViewportHeight) / 100f,
-            _ => float.NaN,
-        };
+        if (unit.Equals("px", StringComparison.OrdinalIgnoreCase)) factor = 1f;
+        else if (unit.Equals("em", StringComparison.OrdinalIgnoreCase)) factor = context.FontSize;
+        else if (unit.Equals("rem", StringComparison.OrdinalIgnoreCase)) factor = context.RootFontSize;
+        else if (unit.Equals("vw", StringComparison.OrdinalIgnoreCase)) factor = context.ViewportWidth / 100f;
+        else if (unit.Equals("vh", StringComparison.OrdinalIgnoreCase)) factor = context.ViewportHeight / 100f;
+        else if (unit.Equals("vmin", StringComparison.OrdinalIgnoreCase)) factor = Math.Min(context.ViewportWidth, context.ViewportHeight) / 100f;
+        else if (unit.Equals("vmax", StringComparison.OrdinalIgnoreCase)) factor = Math.Max(context.ViewportWidth, context.ViewportHeight) / 100f;
+        else factor = float.NaN;
         return float.IsFinite(factor);
     }
 

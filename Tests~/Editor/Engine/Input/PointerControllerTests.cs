@@ -8,7 +8,7 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Hover, press and click rules driven by a fake hit test.</summary>
 [TestFixture]
-public class PointerControllerTests
+internal class PointerControllerTests
 {
     private Document doc;
     private Element root, panel, a, b, spanA, spanB, btn, btnSpan, other, disabledBtn, tabDiv, tabSpan, plain, plainSpan, deep, htmlEl, bodyEl;
@@ -72,9 +72,9 @@ public class PointerControllerTests
 
     private static string Name(Element e) => string.IsNullOrEmpty(e.Id) ? e.TagName : e.Id;
     /// <summary>Has hov.</summary>
-    private bool HasHov(Element e) => e.State.HasFlag(ElementState.Hover);
+    private static bool HasHov(Element e) => e.State.HasFlag(ElementState.Hover);
     /// <summary>Has act.</summary>
-    private bool HasAct(Element e) => e.State.HasFlag(ElementState.Active);
+    private static bool HasAct(Element e) => e.State.HasFlag(ElementState.Active);
 
     /// <summary>Assert chain hover.</summary>
     private void AssertChainHover(Element leaf)
@@ -125,7 +125,7 @@ public class PointerControllerTests
     [Test] public void TabindexDivIsClickTarget() { c.Move(430, 40); c.Down(0); c.Move(480, 70); c.Up(0); Assert.AreEqual(1, clicks.Count); }
     [Test] public void PlainDivClicksOnFallback() { c.Move(540, 40); c.Down(0); c.Up(0); Assert.AreEqual(1, clicks.Count); }
     [Test] public void PreventDefaultOnDownBlocksClick() { btn.AddEventListener("pointerdown", ev => ev.PreventDefault()); c.Move(290, 70); c.Down(0); c.Up(0); Assert.AreEqual(0, clicks.Count); }
-    [Test] public void ButtonOneOnlyEventsNoClickNoActive() { c.Move(230, 40); log.Clear(); c.Down(1); Assert.IsFalse(HasAct(btnSpan)); c.Up(1); Assert.AreEqual(0, clicks.Count); Assert.IsTrue(log.Exists(s => s.StartsWith("down:btnSpan"))); Assert.IsTrue(log.Exists(s => s.StartsWith("up:btnSpan"))); }
+    [Test] public void ButtonOneOnlyEventsNoClickNoActive() { c.Move(230, 40); log.Clear(); c.Down(1); Assert.IsFalse(HasAct(btnSpan)); c.Up(1); Assert.AreEqual(0, clicks.Count); Assert.IsTrue(log.Exists(s => s.StartsWith("down:btnSpan", StringComparison.Ordinal))); Assert.IsTrue(log.Exists(s => s.StartsWith("up:btnSpan", StringComparison.Ordinal))); }
     [Test] public void ButtonTwoOnlyEvents() { c.Move(230, 40); c.Down(2); c.Up(2); Assert.AreEqual(0, clicks.Count); }
     [Test] public void ButtonOutOfRangeIgnored() { c.Move(230, 40); Assert.DoesNotThrow(() => { c.Down(7); c.Up(7); c.Down(-3); c.Up(-3); }); Assert.AreEqual(0, clicks.Count); }
     [Test] public void SecondDownRestartsPress() { c.Move(230, 40); c.Down(0); c.Move(330, 40); c.Down(0); c.Up(0); Assert.AreEqual(1, clicks.Count); }
@@ -141,7 +141,7 @@ public class PointerControllerTests
     [Test] public void HandlerRemovingPressedElementBlocksClick() { btnSpan.AddEventListener("pointerdown", ev => btnSpan.Remove()); c.Move(230, 40); Assert.DoesNotThrow(() => { c.Down(0); c.Up(0); }); Assert.AreEqual(0, clicks.Count); }
     [Test] public void ChainHoverAfterMoves() { c.Move(5, 5); AssertChainHover(spanA); c.Move(35, 5); AssertChainHover(spanB); c.Move(230, 40); AssertChainHover(btnSpan); c.Move(-5, -5); AssertChainHover(null); }
     [Test] public void SeededFuzzHoverChainInvariant() {
-        var rng = new Random(1234);
+        var rng = new SeededRandom(1234);
         for (int i = 0; i < 3000; i++) {
             int op = rng.Next(6);
             float x = rng.Next(-50, 950); float y = rng.Next(-50, 550);

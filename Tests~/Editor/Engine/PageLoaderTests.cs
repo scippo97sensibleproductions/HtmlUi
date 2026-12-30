@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using NUnit.Framework;
@@ -11,7 +12,7 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Reading pages and their stylesheets through an in-memory loader.</summary>
 [TestFixture]
-public sealed class PageLoaderTests
+internal sealed class PageLoaderTests
 {
     /// <summary>Load.</summary>
     private static LoadedDocument Load(MemoryLoader loader, string path) => new PageLoader(loader).Load(path);
@@ -38,13 +39,13 @@ public sealed class PageLoaderTests
         var loader = new RefusingLoader().Add("t.html", "<!doctype html><html><head><title>t</title><link rel=stylesheet href='../other/a.css'></head><body>x</body></html>");
         var loaded = new PageLoader(loader).Load("t.html");
         bool reported = false;
-        foreach (var item in loaded.Document.Diagnostics.Items) reported |= item.Code == "LOAD001" && item.Message.Contains("../other/a.css");
+        foreach (var item in loaded.Document.Diagnostics.Items) reported |= item.Code == "LOAD001" && item.Message.Contains("../other/a.css", StringComparison.Ordinal);
         Assert.IsTrue(reported);
     }
 
     /// <summary>Order link and style follow document order.</summary>
     [Test]
-    public void Order_LinkAndStyle_FollowDocumentOrder()
+    public void OrderLinkAndStyleFollowDocumentOrder()
     {
         var loader = new MemoryLoader()
             .Add("index.html", """
@@ -67,7 +68,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Non stylesheet link is ignored.</summary>
     [Test]
-    public void NonStylesheetLink_IsIgnored()
+    public void NonStylesheetLinkIsIgnored()
     {
         var loader = new MemoryLoader()
             .Add("index.html", """
@@ -84,7 +85,7 @@ public sealed class PageLoaderTests
     [TestCase("sub/page.html", "../root.css", "root.css")]
     [TestCase("sub/page.html", "./style.css", "sub/style.css")]
     [TestCase("sub/deep/page.html", "../../top.css", "top.css")]
-    public void RelativePaths_FromSubFolders(string page, string href, string resolved)
+    public void RelativePathsFromSubFolders(string page, string href, string resolved)
     {
         var loader = new MemoryLoader()
             .Add(page, $"<html><head><link rel=\"stylesheet\" href=\"{href}\"></head><body></body></html>")
@@ -96,7 +97,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Leading slash is root.</summary>
     [Test]
-    public void LeadingSlash_IsRoot()
+    public void LeadingSlashIsRoot()
     {
         var loader = new MemoryLoader()
             .Add("sub/page.html", """
@@ -109,7 +110,7 @@ public sealed class PageLoaderTests
 
     /// <summary>URL in external stylesheet is relative to that stylesheet.</summary>
     [Test]
-    public void Url_InExternalStylesheet_IsRelativeToThatStylesheet()
+    public void UrlInExternalStylesheetIsRelativeToThatStylesheet()
     {
         var loader = new MemoryLoader()
             .Add("pages/index.html", """
@@ -122,7 +123,7 @@ public sealed class PageLoaderTests
 
     /// <summary>URL in style element is relative to the page.</summary>
     [Test]
-    public void Url_InStyleElement_IsRelativeToThePage()
+    public void UrlInStyleElementIsRelativeToThePage()
     {
         var loader = new MemoryLoader()
             .Add("pages/index.html", """
@@ -134,7 +135,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Missing page shows not found document.</summary>
     [Test]
-    public void MissingPage_ShowsNotFoundDocument()
+    public void MissingPageShowsNotFoundDocument()
     {
         LoadedDocument loaded = Load(new MemoryLoader(), "gone.html");
         Assert.That(loaded.Document.Body.TextContent, Does.Contain("gone.html"));
@@ -149,7 +150,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Missing page path is escaped.</summary>
     [Test]
-    public void MissingPage_PathIsEscaped()
+    public void MissingPagePathIsEscaped()
     {
         LoadedDocument loaded = Load(new MemoryLoader(), "<script>x</script>");
         Assert.That(loaded.Document.Body.TextContent, Does.Contain("<script>x</script>"));
@@ -158,7 +159,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Missing stylesheet reports link location.</summary>
     [Test]
-    public void MissingStylesheet_ReportsLinkLocation()
+    public void MissingStylesheetReportsLinkLocation()
     {
         var loader = new MemoryLoader()
             .Add("sub/page.html", """
@@ -184,7 +185,7 @@ public sealed class PageLoaderTests
     [TestCase("<link rel=\"stylesheet\">")]
     [TestCase("<link rel=\"stylesheet\" href=\"\">")]
     [TestCase("<link rel=\"stylesheet\" href=\"   \">")]
-    public void LinkWithoutHref_ReportsError(string link)
+    public void LinkWithoutHrefReportsError(string link)
     {
         var loader = new MemoryLoader()
             .Add("index.html", $"<html><head>{link}</head><body></body></html>");
@@ -197,7 +198,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Web stylesheet warns and is not loaded.</summary>
     [Test]
-    public void WebStylesheet_WarnsAndIsNotLoaded()
+    public void WebStylesheetWarnsAndIsNotLoaded()
     {
         var loader = new MemoryLoader()
             .Add("index.html", """
@@ -215,7 +216,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Media on link warns but still applies.</summary>
     [Test]
-    public void MediaOnLink_WarnsButStillApplies()
+    public void MediaOnLinkWarnsButStillApplies()
     {
         var loader = new MemoryLoader()
             .Add("index.html", """
@@ -232,7 +233,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Media on style warns but still applies.</summary>
     [Test]
-    public void MediaOnStyle_WarnsButStillApplies()
+    public void MediaOnStyleWarnsButStillApplies()
     {
         var loader = new MemoryLoader()
             .Add("index.html", """
@@ -246,7 +247,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Same address twice is read once but applied twice.</summary>
     [Test]
-    public void SameAddressTwice_IsReadOnceButAppliedTwice()
+    public void SameAddressTwiceIsReadOnceButAppliedTwice()
     {
         var loader = new CountingLoader()
             .Add("index.html", """
@@ -263,7 +264,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Style error keeps page line numbers.</summary>
     [Test]
-    public void StyleError_KeepsPageLineNumbers()
+    public void StyleErrorKeepsPageLineNumbers()
     {
         var loader = new MemoryLoader()
             .Add("index.html", """
@@ -281,7 +282,7 @@ public sealed class PageLoaderTests
 
     /// <summary>External CSS error uses stylesheet source and line.</summary>
     [Test]
-    public void ExternalCssError_UsesStylesheetSourceAndLine()
+    public void ExternalCssErrorUsesStylesheetSourceAndLine()
     {
         var loader = new MemoryLoader()
             .Add("index.html", """
@@ -296,7 +297,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Relative href from root page stays at root.</summary>
     [Test]
-    public void RelativeHref_FromRootPage_StaysAtRoot()
+    public void RelativeHrefFromRootPageStaysAtRoot()
     {
         var loader = new MemoryLoader()
             .Add("index.html", """
@@ -310,7 +311,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Dot segments are folded in order.</summary>
     [Test]
-    public void DotSegments_AreFoldedInOrder()
+    public void DotSegmentsAreFoldedInOrder()
     {
         var loader = new MemoryLoader();
         Assert.That(loader.Resolve("a/b/page.html", "../c/./d.css"), Is.EqualTo("a/c/d.css"));
@@ -322,7 +323,7 @@ public sealed class PageLoaderTests
 
     /// <summary>Binary resource round trips.</summary>
     [Test]
-    public void BinaryResource_RoundTrips()
+    public void BinaryResourceRoundTrips()
     {
         var loader = new MemoryLoader().Add("data.bin", new byte[] { 0, 1, 255 });
         Assert.That(loader.TryReadBytes("data.bin", out byte[] bytes), Is.True);
@@ -333,9 +334,9 @@ public sealed class PageLoaderTests
 
     /// <summary>Seeded fuzz: page Variants Complete - never throws and stays bounded.</summary>
     [Test]
-    public void SeededFuzz_PageVariants_Complete()
+    public void SeededFuzzPageVariantsComplete()
     {
-        var random = new Random(1234);
+        var random = new SeededRandom(1234);
         string[] fragments =
         [
             "<p>x</p>", "<link rel=\"stylesheet\" href=\"a.css\">", "<style>p{color:red}</style>",
@@ -359,14 +360,14 @@ public sealed class PageLoaderTests
 
     /// <summary>Load test thousands of stylesheets and rules complete.</summary>
     [Test]
-    public void LoadTest_ThousandsOfStylesheetsAndRules_Complete()
+    public void LoadTestThousandsOfStylesheetsAndRulesComplete()
     {
         var loader = new MemoryLoader();
         var page = new StringBuilder("<html><head>");
         for (int i = 0; i < 2000; i++)
         {
             string href = $"s{i % 50}.css";
-            page.Append($"<link rel=\"stylesheet\" href=\"{href}\">");
+            page.Append(CultureInfo.InvariantCulture, $"<link rel=\"stylesheet\" href=\"{href}\">");
             if (i % 100 == 0) page.Append("<style>p{color:red}</style>");
         }
         page.Append("</head><body></body></html>");
@@ -374,7 +375,7 @@ public sealed class PageLoaderTests
         for (int f = 0; f < 50; f++)
         {
             var css = new StringBuilder();
-            for (int r = 0; r < 40; r++) css.Append($"p{{color:red}}{Environment.NewLine}");
+            for (int r = 0; r < 40; r++) css.Append(CultureInfo.InvariantCulture, $"p{{color:red}}{Environment.NewLine}");
             loader.Add($"s{f}.css", css.ToString());
         }
         LoadedDocument loaded = Load(loader, "index.html");

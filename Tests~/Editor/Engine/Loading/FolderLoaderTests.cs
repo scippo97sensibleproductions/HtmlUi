@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Reading files below one folder.</summary>
-public sealed class FolderLoaderTests
+internal sealed class FolderLoaderTests
 {
     private string folder;
 

@@ -10,7 +10,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Text glyphs, decorations, shadows and replaced images.</summary>
 [TestFixture]
-public sealed class PaintTextImageTests
+internal sealed class PaintTextImageTests
 {
     /// <summary>Make fragment.</summary>
     private static TextFragment MakeFragment(FontFace face, string text, float x, float baselineY)
@@ -19,7 +19,7 @@ public sealed class PaintTextImageTests
         float pen = 0f;
         for (int i = 0; i < text.Length; i++)
         {
-            glyphs[i] = new ShapedGlyph { Face = face, Glyph = face.GlyphIndex(text[i]), X = pen, Advance = 8f, Cluster = i };
+            glyphs[i] = new ShapedGlyph(face, face.GlyphIndex(text[i]), pen, 8f, i);
             pen += face.Advance(face.GlyphIndex(text[i])) * 16f;
             if (pen <= glyphs[i].X) pen = glyphs[i].X + 8f;
         }
@@ -79,7 +79,7 @@ public sealed class PaintTextImageTests
         var root = DisplayTestHelpers.Box(0, 0, 100, 40);
         var frag = new TextFragment
         {
-            Shaped = new ShapedText { Glyphs = [new ShapedGlyph { Face = null, Glyph = 3, X = 0, Advance = 8 }], Width = 8 },
+            Shaped = new ShapedText { Glyphs = [new ShapedGlyph(null, 3, 0, 8, 0)], Width = 8 },
             Style = new ComputedStyle(),
             X = 10, BaselineY = 30, Width = 8, Top = 14, Height = 16,
         };
@@ -194,7 +194,7 @@ public sealed class PaintTextImageTests
         var list = DisplayTestHelpers.BuildList(root, ctx);
         bool found = false;
         foreach (var b in list.Batches)
-            if (b.Texture.Kind == TextureKind.Image && b.Texture.Url == "a.png") found = true;
+            if (b.Texture.Kind == TextureKind.Image && b.Texture.Address == "a.png") found = true;
         Assert.That(found, Is.True);
     }
 

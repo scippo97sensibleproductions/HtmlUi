@@ -34,5 +34,5 @@ internal static class DragRules
         return false;
     }
 
-    private static bool IsDraggable(Element element) => element.GetAttribute("draggable")?.Trim().ToLowerInvariant() == "true";
+    private static bool IsDraggable(Element element) => string.Equals(element.GetAttribute("draggable")?.Trim(), "true", System.StringComparison.OrdinalIgnoreCase);
 }

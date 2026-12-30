@@ -9,6 +9,7 @@ public static class TextFieldMetrics
     /// <summary>The left edge of the character at an index; the end of the text for one past the last.</summary>
     public static float XOf(LayoutBox field, int index)
     {
+        ArgumentNullException.ThrowIfNull(field);
         float end = field.Border.Left + field.Padding.Left;
         if (ShowsValue(field))
         {
@@ -25,6 +26,7 @@ public static class TextFieldMetrics
     /// <summary>The gap between two characters that is nearest to a place.</summary>
     public static int IndexAt(LayoutBox field, float x)
     {
+        ArgumentNullException.ThrowIfNull(field);
         if (!ShowsValue(field)) return 0;
         foreach (var fragment in field.FragmentList)
             foreach (var glyph in fragment.Shaped.Glyphs)
@@ -35,6 +37,7 @@ public static class TextFieldMetrics
     /// <summary>Top and height of the line of text; without text, a line of the font size in the middle.</summary>
     public static (float Top, float Height) LineOf(LayoutBox field)
     {
+        ArgumentNullException.ThrowIfNull(field);
         if (field.FragmentList.Count > 0) return (field.FragmentList[0].Top, field.FragmentList[0].Height);
         float top = field.Border.Top + field.Padding.Top, space = field.Height - top - field.Padding.Bottom - field.Border.Bottom;
         float height = Math.Min(field.Style.FontSize * 1.2f, Math.Max(space, 0f));

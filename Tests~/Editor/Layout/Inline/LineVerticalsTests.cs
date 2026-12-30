@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout.Inline;
 
 /// <summary>Heights and vertical-align offsets of one line, checked against InlineFont by hand.</summary>
-public sealed class LineVerticalsTests
+internal sealed class LineVerticalsTests
 {
     /// <summary>Empty baseline map: no box has a baseline.</summary>
     private static readonly Dictionary<LayoutBox, float> NoBaselines = new();
@@ -38,7 +38,7 @@ public sealed class LineVerticalsTests
     private static LayoutBox TextIn(string text) => TestBoxes.Text(text);
 
     /// <summary>Attach.</summary>
-    private void Attach(LayoutBox parent, params LayoutBox[] children)
+    private static void Attach(LayoutBox parent, params LayoutBox[] children)
     {
         foreach (LayoutBox child in children)
         {
@@ -390,7 +390,7 @@ public sealed class LineVerticalsTests
     [Test]
     public void SeededFuzzNeverThrows()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         for (int trial = 0; trial < 200; trial++)
         {
             var text = TextIn("abc");

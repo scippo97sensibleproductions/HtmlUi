@@ -11,7 +11,10 @@ public static class PageElements
 {
     /// <summary>The element with an id. Throws when there is none, and the message names the id that was probably meant.</summary>
     public static Element Get(this UiPage page, string id)
-        => page.Document.GetElementById(id) ?? throw new KeyNotFoundException(MissingMessage(page.Document, id));
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        return page.Document.GetElementById(id) ?? throw new KeyNotFoundException(MissingMessage(page.Document, id));
+    }
 
     /// <summary>
     /// Appends a copy of what is inside a template element to a parent, for lists that code fills. The template must
@@ -19,6 +22,7 @@ public static class PageElements
     /// </summary>
     public static Element AddFromTemplate(this UiPage page, string templateId, Element parent)
     {
+        ArgumentNullException.ThrowIfNull(parent);
         var copy = page.CopyOfTemplate(templateId);
         parent.AppendChild(copy);
         return copy;

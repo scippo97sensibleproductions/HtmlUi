@@ -66,7 +66,7 @@ internal sealed class HtmlTokenizer
     }
 
     /// <summary>Builds a text token with entities decoded (&amp;amp; → &amp;); the position is where the run started.</summary>
-    private HtmlToken MakeText(string raw, int lineNo, int colNo)
+    private static HtmlToken MakeText(string raw, int lineNo, int colNo)
     {
         return new HtmlToken { Kind = HtmlTokenKind.Text, Text = HtmlEntities.Decode(raw), Line = lineNo, Column = colNo };
     }
@@ -124,14 +124,14 @@ internal sealed class HtmlTokenizer
         while (!Eof && Peek() != '>') Advance();
         bool cutOff = Eof;
         if (!Eof) Advance();
-        return new HtmlToken { Kind = HtmlTokenKind.EndTag, Tag = name.ToLowerInvariant(), Line = startLine, Column = startCol, IsCutOff = cutOff };
+        return new HtmlToken { Kind = HtmlTokenKind.EndTag, Tag = HtmlTags.ToLowerAscii(name), Line = startLine, Column = startCol, IsCutOff = cutOff };
     }
 
     /// <summary>Reads a start tag with its attributes; a trailing <c>/&gt;</c> sets SelfClosing and end-of-input marks it cut off.</summary>
     private HtmlToken ReadStartTag(int startLine, int startCol)
     {
         Advance();
-        string name = ReadTagName().ToLowerInvariant();
+        string name = HtmlTags.ToLowerAscii(ReadTagName());
         var token = new HtmlToken { Kind = HtmlTokenKind.StartTag, Tag = name, Line = startLine, Column = startCol };
         while (true)
         {
@@ -179,7 +179,7 @@ internal sealed class HtmlTokenizer
             if (!Eof) Advance();
             return;
         }
-        string attrName = nameSb.ToString().ToLowerInvariant();
+        string attrName = HtmlTags.ToLowerAscii(nameSb.ToString());
         SkipWhitespace();
         string value = "";
         if (!Eof && Peek() == '=')

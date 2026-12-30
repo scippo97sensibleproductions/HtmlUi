@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Dom;
 
 /// <summary>Every HTML001-007 diagnostic, with exact lines, plus fuzzing that malformed input never throws.</summary>
 [TestFixture]
-public class HtmlParserDiagnosticTests
+internal class HtmlParserDiagnosticTests
 {
     /// <summary>Parse.</summary>
     private static Document Parse(string html, out DiagnosticBag bag)
@@ -25,7 +25,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l001 unmatched end tag warns with line.</summary>
     [Test]
-    public void HTML001_UnmatchedEndTag_WarnsWithLine()
+    public void HTML001UnmatchedEndTagWarnsWithLine()
     {
         Parse("<body>\n<p>hi</p>\n</div>\n</body>", out var bag);
         var d = FindCode(bag, "HTML001");
@@ -36,7 +36,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l002 unclosed at end warns with open line.</summary>
     [Test]
-    public void HTML002_UnclosedAtEnd_WarnsWithOpenLine()
+    public void HTML002UnclosedAtEndWarnsWithOpenLine()
     {
         Parse("<body>\n<div>\n<span>text", out var bag);
         var lines = new System.Collections.Generic.List<int>();
@@ -48,7 +48,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l002 closed by parent warns with open line.</summary>
     [Test]
-    public void HTML002_ClosedByParent_WarnsWithOpenLine()
+    public void HTML002ClosedByParentWarnsWithOpenLine()
     {
         Parse("<body>\n<ul>\n<li>one\n</ul>\n</body>", out var bag);
         var d = FindCode(bag, "HTML002");
@@ -58,7 +58,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l003 self closing non void warns and stays open.</summary>
     [Test]
-    public void HTML003_SelfClosingNonVoid_WarnsAndStaysOpen()
+    public void HTML003SelfClosingNonVoidWarnsAndStaysOpen()
     {
         var doc = Parse("<body>\n<div id=\"t\"/>\n<p id=p>inside</p>\n</body>", out var bag);
         var d = FindCode(bag, "HTML003");
@@ -69,7 +69,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l004 unknown tag hint suggests nearest.</summary>
     [Test]
-    public void HTML004_UnknownTag_HintSuggestsNearest()
+    public void HTML004UnknownTagHintSuggestsNearest()
     {
         Parse("<body>\n<dv>x</dv>\n</body>", out var bag);
         var d = FindCode(bag, "HTML004");
@@ -80,7 +80,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l004 unknown tag far hint lists common tags.</summary>
     [Test]
-    public void HTML004_UnknownTagFar_HintListsCommonTags()
+    public void HTML004UnknownTagFarHintListsCommonTags()
     {
         Parse("<body>\n<zzzzqq>x</zzzzqq>\n</body>", out var bag);
         var d = FindCode(bag, "HTML004");
@@ -90,7 +90,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l005 duplicate id warns with both lines.</summary>
     [Test]
-    public void HTML005_DuplicateId_WarnsWithBothLines()
+    public void HTML005DuplicateIdWarnsWithBothLines()
     {
         Parse("<body>\n<div id=dup></div>\n\n<span id=dup></span>\n</body>", out var bag);
         var d = FindCode(bag, "HTML005");
@@ -101,7 +101,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l006 script is info with hint.</summary>
     [Test]
-    public void HTML006_Script_IsInfoWithHint()
+    public void HTML006ScriptIsInfoWithHint()
     {
         Parse("<body>\n<script>go()</script>\n</body>", out var bag);
         var d = FindCode(bag, "HTML006");
@@ -113,7 +113,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l007 event attribute is info with hint.</summary>
     [Test]
-    public void HTML007_EventAttribute_IsInfoWithHint()
+    public void HTML007EventAttributeIsInfoWithHint()
     {
         Parse("<body>\n<button id=b onclick='go()'>x</button>\n</body>", out var bag);
         var d = FindCode(bag, "HTML007");
@@ -124,7 +124,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>Clean page has no diagnostics.</summary>
     [Test]
-    public void CleanPage_HasNoDiagnostics()
+    public void CleanPageHasNoDiagnostics()
     {
         Parse("<!DOCTYPE html>\n<html>\n<head><title>T</title></head>\n<body><p id=t>Hi</p></body>\n</html>", out var bag);
         Assert.AreEqual(0, bag.Items.Count);
@@ -132,7 +132,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l004 recognised tag not supported message and hint.</summary>
     [Test]
-    public void HTML004_RecognisedTag_NotSupportedMessageAndHint()
+    public void HTML004RecognisedTagNotSupportedMessageAndHint()
     {
         Parse("<body>\n<svg></svg>\n</body>", out var bag);
         var d = FindCode(bag, "HTML004");
@@ -147,7 +147,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l002 reports real column of opening tag.</summary>
     [Test]
-    public void HTML002_ReportsRealColumnOfOpeningTag()
+    public void HTML002ReportsRealColumnOfOpeningTag()
     {
         Parse("<body>\n    <span>text", out var bag);
         var d = FindCode(bag, "HTML002");
@@ -182,7 +182,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>H t m l002 deep nesting warns once and flattens parse.</summary>
     [Test]
-    public void HTML002_DeepNesting_WarnsOnceAndFlattens_Parse()
+    public void HTML002DeepNestingWarnsOnceAndFlattensParse()
     {
         string html = "<body>" + Repeat("<div>", 20000) + "x" + Repeat("</div>", 20000) + "</body>";
         var bag = new DiagnosticBag();
@@ -191,14 +191,14 @@ public class HtmlParserDiagnosticTests
         Assert.IsNotNull(doc);
         int depthWarnings = 0;
         foreach (var item in bag.Items)
-            if (item.Code == "HTML002" && item.Message.Contains("nested deeper")) depthWarnings++;
+            if (item.Code == "HTML002" && item.Message.Contains("nested deeper", StringComparison.Ordinal)) depthWarnings++;
         Assert.AreEqual(1, depthWarnings);
         AssertDepthCapped(doc.Body);
     }
 
     /// <summary>H t m l002 deep nesting warns once and flattens inner HTML.</summary>
     [Test]
-    public void HTML002_DeepNesting_WarnsOnceAndFlattens_InnerHtml()
+    public void HTML002DeepNestingWarnsOnceAndFlattensInnerHtml()
     {
         var doc = Parse("<body><div id=host></div></body>", out _);
         var host = doc.GetElementById("host");
@@ -206,14 +206,14 @@ public class HtmlParserDiagnosticTests
         Assert.DoesNotThrow(() => host.InnerHtml = Repeat("<div>", 20000) + "x" + Repeat("</div>", 20000));
         int depthWarnings = 0;
         for (int i = before; i < doc.Diagnostics.Items.Count; i++)
-            if (doc.Diagnostics.Items[i].Code == "HTML002" && doc.Diagnostics.Items[i].Message.Contains("nested deeper")) depthWarnings++;
+            if (doc.Diagnostics.Items[i].Code == "HTML002" && doc.Diagnostics.Items[i].Message.Contains("nested deeper", StringComparison.Ordinal)) depthWarnings++;
         Assert.AreEqual(1, depthWarnings);
         AssertDepthCapped(host, 514);
     }
 
     /// <summary>Diagnostic to string includes location and code.</summary>
     [Test]
-    public void Diagnostic_ToStringIncludesLocationAndCode()
+    public void DiagnosticToStringIncludesLocationAndCode()
     {
         Parse("<body>\n</span>\n</body>", out var bag);
         var d = FindCode(bag, "HTML001");
@@ -226,12 +226,12 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>Seeded fuzz: random Mutations Never Throw - never throws and stays bounded.</summary>
     [Test]
-    public void Fuzz_RandomMutations_NeverThrow()
+    public void FuzzRandomMutationsNeverThrow()
     {
         string sample = "<!DOCTYPE html><html><head><title>Menu</title><style>.x{color:red}</style></head>" +
             "<body><ul id=list><li class=item>One</li><li>Two &amp; three</li></ul>" +
             "<p style='margin: 4px'>Text <b>bold</b></p><script>go()</script></body></html>";
-        var rng = new System.Random(20261223);
+        var rng = new SeededRandom(20261223);
         char[] alphabet = "<>/=\"' abcdef&;#-!".ToCharArray();
         for (int iter = 0; iter < 300; iter++)
         {
@@ -248,7 +248,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>Seeded fuzz: truncations And Empty Never Throw - never throws and stays bounded.</summary>
     [Test]
-    public void Fuzz_TruncationsAndEmpty_NeverThrow()
+    public void FuzzTruncationsAndEmptyNeverThrow()
     {
         string sample = "<html><head><title>T</title></head><body><div id=a><span>text</span></div></body></html>";
         for (int len = 0; len <= sample.Length; len += 7)
@@ -264,7 +264,7 @@ public class HtmlParserDiagnosticTests
 
     /// <summary>Null and empty inputs do not throw.</summary>
     [Test]
-    public void NullAndEmptyInputs_DoNotThrow()
+    public void NullAndEmptyInputsDoNotThrow()
     {
         var bag = new DiagnosticBag();
         var doc = HtmlParser.Parse(null, null, bag);
@@ -276,7 +276,7 @@ public class HtmlParserDiagnosticTests
     }
 
     /// <summary>Mutate.</summary>
-    private static string Mutate(string sample, System.Random rng, char[] alphabet)
+    private static string Mutate(string sample, SeededRandom rng, char[] alphabet)
     {
         var chars = new System.Collections.Generic.List<char>(sample.ToCharArray());
         int ops = 1 + rng.Next(6);
@@ -314,7 +314,7 @@ public class HtmlParserDiagnosticTests
     public void AHeadThatIsNotOpenCannotBeClosed()
     {
         var document = HtmlParser.Parse("<html><body><p>x</p></head></body></html>", "t.html", new DiagnosticBag());
-        Assert.IsTrue(document.Diagnostics.Items.Any(d => d.Code == "HTML001" && d.Message.Contains("head")));
+        Assert.IsTrue(document.Diagnostics.Items.Any(d => d.Code == "HTML001" && d.Message.Contains("head", StringComparison.Ordinal)));
     }
 
     /// <summary>A self closed script is reported like any other element.</summary>
@@ -328,7 +328,7 @@ public class HtmlParserDiagnosticTests
     /// <summary>H t m l009 a page that ends inside a token is reported.</summary>
     [TestCase("<body>\n<!-- note <p>a</p>", "comment")]
     [TestCase("<body>\n<p class=\"a>text</p>", "<p")]
-    public void HTML009_APageThatEndsInsideATokenIsReported(string html, string what)
+    public void HTML009APageThatEndsInsideATokenIsReported(string html, string what)
     {
         Parse(html, out var bag);
         var d = FindCode(bag, "HTML009");

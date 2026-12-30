@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout;
 
 /// <summary>Tests for flattening inline boxes into text plus items, with values worked out from the rules by hand.</summary>
-public sealed class InlineContentBuilderTests
+internal sealed class InlineContentBuilderTests
 {
     /// <summary>Document owning the shared &lt;br&gt; element.</summary>
     private static readonly Document BrOwner = new();
@@ -207,7 +207,7 @@ public sealed class InlineContentBuilderTests
     [Test]
     public void SeededFuzzCompletes()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         for (int trial = 0; trial < 200; trial++)
         {
             LayoutBox[] children = new LayoutBox[20];
@@ -248,7 +248,7 @@ public sealed class InlineContentBuilderTests
     }
 
     /// <summary>Random sample.</summary>
-    private static string RandomSample(Random random)
+    private static string RandomSample(SeededRandom random)
     {
         const string alphabet = "ab \t\n\r\f'2";
         char[] chars = new char[random.Next(0, 16)];

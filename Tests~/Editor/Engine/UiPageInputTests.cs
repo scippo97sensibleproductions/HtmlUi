@@ -8,8 +8,11 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Input on whole pages, from device px to events and focus.</summary>
-public sealed class UiPageInputTests
+internal sealed class UiPageInputTests
 {
+    private static readonly string[] ExpectedClickReachesListenersAndTheGame = new[] { "a" };
+    private static readonly string[] ExpectedSubmitClicksTheFocus = new[] { "b" };
+    private static readonly string[] ExpectedTabVisitsControlsInTheOrderOfThePage = new[] { "d", "a", "c", "d", "c" };
     private const string Css = "body { margin: 0 } button { position: absolute; width: 100px; height: 50px; border: 0; padding: 0 }"
         + " #a { left: 0; top: 0 } #b { left: 200px; top: 0 } #c { left: 0; top: 200px } .gone { display: none }";
 
@@ -23,7 +26,7 @@ public sealed class UiPageInputTests
         activated.Clear();
         var loader = new MemoryLoader().Add("t.html", $"<!doctype html><html><head><title>t</title><meta name=viewport content='width={width},height={height}'><style>{Css}{css}</style></head><body {bodyAttributes}>{body}</body></html>");
         var page = UiPage.Load("t.html", loader, new NoImages());
-        page.Activated += element => activated.Add(element.Id);
+        page.Activated += (_, args) => activated.Add(args.Element.Id);
         page.SetViewport(width, height);
         page.Update(0);
         return page;
@@ -63,7 +66,7 @@ public sealed class UiPageInputTests
     {
         var page = Open(Buttons + "<button id=d disabled style='left: 400px'>D</button>");
         var hovered = new List<string>();
-        page.HoverChanged += element => hovered.Add(element?.Id);
+        page.HoverChanged += (_, args) => hovered.Add(args.Element?.Id);
         page.PointerMove(10, 10);
         page.PointerMove(60, 30);
         page.PointerMove(210, 10);
@@ -91,8 +94,8 @@ public sealed class UiPageInputTests
         var heard = new List<string>();
         Get(page, "a").AddEventListener("click", e => heard.Add(e.Target.Id));
         Click(page, 90, 40);
-        Assert.AreEqual(new[] { "a" }, heard);
-        Assert.AreEqual(new[] { "a" }, activated);
+        Assert.AreEqual(ExpectedClickReachesListenersAndTheGame, heard);
+        Assert.AreEqual(ExpectedClickReachesListenersAndTheGame, activated);
     }
 
     [Test] public void PreventedClickActivatesNothing()
@@ -194,7 +197,7 @@ public sealed class UiPageInputTests
         Assert.IsFalse(page.Submit());
         page.Focus(Get(page, "b"), true);
         Assert.IsTrue(page.Submit());
-        Assert.AreEqual(new[] { "b" }, activated);
+        Assert.AreEqual(ExpectedSubmitClicksTheFocus, activated);
     }
 
     private const string Dialog = "<button id=a commandfor=d command=show-modal>A</button><button id=b>B</button>"
@@ -341,7 +344,7 @@ public sealed class UiPageInputTests
         page.Focus(Get(page, "a"));
         Assert.IsFalse(page.Navigate(NavDirection.Right));
         Click(page, 210, 10);
-        Assert.AreEqual(new[] { "b" }, activated.ToArray());
+        Assert.AreEqual(ExpectedSubmitClicksTheFocus, activated.ToArray());
         Assert.AreEqual("b", page.FocusedElement.Id);
     }
 
@@ -377,7 +380,7 @@ public sealed class UiPageInputTests
         for (int i = 0; i < 4; i++) { page.MoveFocus(); visited.Add(page.FocusedElement.Id); }
         page.MoveFocus(backwards: true);
         visited.Add(page.FocusedElement.Id);
-        Assert.AreEqual(new[] { "d", "a", "c", "d", "c" }, visited.ToArray());
+        Assert.AreEqual(ExpectedTabVisitsControlsInTheOrderOfThePage, visited.ToArray());
     }
 
     [Test] public void AutofocusIsHeardByListenersConnectedAfterPreparing()
@@ -388,9 +391,10 @@ public sealed class UiPageInputTests
         page.Prepare(0);
         Assert.IsNotNull(page.RootBox);
         Element focused = null;
-        page.FocusChanged += element => focused = element;
+        page.FocusChanged += (_, args) => focused = args.Element;
         Assert.IsTrue(page.Update(0));
-        Assert.AreEqual("a", focused?.Id);
+        Assert.IsNotNull(focused);
+        Assert.AreEqual("a", focused.Id);
         Assert.IsFalse(page.Update(0));
     }
 

@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout.Inline;
 
 [TestFixture]
-public class InlineBoxBoundsTests
+internal class InlineBoxBoundsTests
 {
     private const float Tol = 0.01f;
 
@@ -269,7 +269,7 @@ public class InlineBoxBoundsTests
     [Test]
     public void SeededFuzzNeverThrowsAndValuesStayFinite()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         for (int i = 0; i < 200; i++)
         {
             LayoutBox span = TestBoxes.Box(Display.Inline, null, TestBoxes.Text("f"));

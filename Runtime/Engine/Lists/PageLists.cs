@@ -16,7 +16,12 @@ public static class PageLists
     /// What is in the container now is removed.
     /// </summary>
     public static PageList<TItem, TKey> AddList<TItem, TKey>(this UiPage page, string templateId, Element container, Func<TItem, TKey> key, Action<Element, TItem> fill)
-        where TKey : notnull => Add(page, templateId, container, key, fill, null);
+        where TKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(container);
+        return Add(page, templateId, container, key, fill, null);
+    }
 
     /// <summary>
     /// Like <see cref="AddList"/>, but only the rows near the visible part exist, for lists of hundreds or thousands of
@@ -26,12 +31,14 @@ public static class PageLists
     public static PageList<TItem, TKey> AddVirtualList<TItem, TKey>(this UiPage page, string templateId, Element container, float rowHeight, Func<TItem, TKey> key, Action<Element, TItem> fill)
         where TKey : notnull
     {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(container);
         if (!float.IsFinite(rowHeight) || rowHeight <= 0f) throw new ArgumentOutOfRangeException(nameof(rowHeight), rowHeight, "A virtual list needs the height of its rows in px.");
         return Add(page, templateId, container, key, fill, new RowWindow(container, rowHeight, () => page.ViewportHeight));
     }
 
     /// <summary>The nearest element around another one whose rows are a list, or null.</summary>
-    internal static Element? ContainerAround(Element? element) => element?.ParentElement?.Closest(static at => Owners[at] != null);
+    internal static Element? ContainerAround(Element? element) => element?.ParentElement?.Closest(static at => Owners.Get(at) != null);
 
     private static PageList<TItem, TKey> Add<TItem, TKey>(UiPage page, string templateId, Element container, Func<TItem, TKey> key, Action<Element, TItem> fill, RowWindow? window)
         where TKey : notnull
@@ -39,9 +46,9 @@ public static class PageLists
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(fill);
         if (container.OwnerDocument != page.Document) throw new InvalidOperationException($"{RowWindow.Name(container)} belongs to another page. After a reload, get the element from the new page.");
-        if (Owners[container] != null) throw new InvalidOperationException($"{RowWindow.Name(container)} already has a list. Keep that one and call its Update.");
+        if (Owners.Get(container) != null) throw new InvalidOperationException($"{RowWindow.Name(container)} already has a list. Keep that one and call its Update.");
         var list = new PageList<TItem, TKey>(page, page.CopyOfTemplate(templateId), container, key, fill, window);
-        Owners[container] = list;
+        Owners.Set(container, list);
         container.TextContent = "";
         if (window != null) page.Follow(list);
         return list;

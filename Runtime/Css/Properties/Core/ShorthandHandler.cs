@@ -17,7 +17,7 @@ internal abstract class ShorthandHandler : PropertyHandler
     protected ShorthandHandler(string name, params LonghandHandler[] longhands) : base(name)
     {
         Longhands = longhands;
-        Affects = longhands.Aggregate(DirtyFlags.None, static (all, l) => all | l.Affects);
+        Affects = longhands.Aggregate(DirtyKind.None, static (all, l) => all | l.Affects);
         Inherited = longhands.All(static l => l.Inherited);
     }
 

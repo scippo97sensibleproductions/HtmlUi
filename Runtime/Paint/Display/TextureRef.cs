@@ -2,8 +2,8 @@
 
 namespace HtmlUi.Paint;
 
-/// <summary>Identifies a batch texture by kind plus id or URL; equality drives DisplayList batch merging.</summary>
-public readonly record struct TextureRef(TextureKind Kind, int Id, string? Url, bool Pixelated, bool Repeat)
+/// <summary>Identifies a batch texture by kind plus id or address; equality drives DisplayList batch merging.</summary>
+public readonly record struct TextureRef(TextureKind Kind, int Id, string? Address, bool Pixelated, bool Repeat)
 {
     /// <summary>No texture: solid colour from the vertex.</summary>
     public static TextureRef None => new(TextureKind.None, 0, null, false, false);
@@ -17,6 +17,6 @@ public readonly record struct TextureRef(TextureKind Kind, int Id, string? Url, 
     /// <summary>What was drawn into a layer of the same frame, see <see cref="DrawBatch.Layer"/>.</summary>
     public static TextureRef Layer(int layer) => new(TextureKind.Layer, layer, null, false, false);
 
-    /// <summary>A page image by URL, optionally pixelated or repeating.</summary>
-    public static TextureRef Image(string url, bool pixelated, bool repeat) => new(TextureKind.Image, 0, url, pixelated, repeat);
+    /// <summary>A page image by address, optionally pixelated or repeating.</summary>
+    public static TextureRef Image(string address, bool pixelated, bool repeat) => new(TextureKind.Image, 0, address, pixelated, repeat);
 }

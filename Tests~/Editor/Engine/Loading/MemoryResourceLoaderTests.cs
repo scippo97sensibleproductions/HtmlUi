@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>The in-memory loader: same path rules as files, text without a byte order mark.</summary>
-public sealed class MemoryResourceLoaderTests
+internal sealed class MemoryResourceLoaderTests
 {
     /// <summary>Text and bytes round-trip, with a leading slash or not.</summary>
     [Test]

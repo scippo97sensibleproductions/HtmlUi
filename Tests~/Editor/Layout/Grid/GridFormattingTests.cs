@@ -12,7 +12,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout.Grid;
 
 /// <summary>Sizes and places in a grid, through the whole engine. Most cases are compared with a browser in Conformance/Pages~/grid.</summary>
-public sealed class GridFormattingTests
+internal sealed class GridFormattingTests
 {
     private static UiPage Open(string css, string body)
     {
@@ -133,7 +133,7 @@ public sealed class GridFormattingTests
     /// <summary>Random tracks: with 1fr or auto among them they fill the width exactly, and none is below its minimum.</summary>
     [Test] public void RandomTracksFillTheWidth([Range(1, 6)] int seed)
     {
-        var random = new Random(seed);
+        var random = new SeededRandom(seed);
         string[] kinds = ["40px", "10%", "1fr", "2.5fr", "auto", "min-content", "max-content", "minmax(30px, 1fr)", "minmax(20px, 60px)", "minmax(auto, 50px)"];
         for (int round = 0; round < 15; round++)
         {

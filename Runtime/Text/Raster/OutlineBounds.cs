@@ -10,13 +10,13 @@ internal static class OutlineBounds
     public static bool TryGet(GlyphOutline outline, float pixelSize, float subpixelX, out int left, out int top, out int width, out int height)
     {
         left = 0; top = 0; width = 0; height = 0;
-        if (outline?.Contours is not { Length: > 0 } contours) return false;
+        if (outline?.Contours is not { Count: > 0 } contours) return false;
         if (pixelSize <= 0f || !float.IsFinite(pixelSize) || !float.IsFinite(subpixelX)) return false;
 
         float minX = float.PositiveInfinity, maxX = float.NegativeInfinity;
         float minY = float.PositiveInfinity, maxY = float.NegativeInfinity;
         bool any = false;
-        foreach (GlyphPoint[] contour in contours)
+        foreach (var contour in contours)
         {
             if (contour is null) continue;
             foreach (GlyphPoint p in contour)

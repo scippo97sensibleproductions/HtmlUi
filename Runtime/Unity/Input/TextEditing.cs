@@ -25,15 +25,18 @@ internal sealed class TextEditing(UiPage page, IHtmlUiKeyboard keyboard, IHtmlUi
         // A keyboard/clipboard that throws must not abort the frame mid-edit or leak a started keyboard:
         // isEditing is set only after Start succeeds, and every later call is contained.
         try { keyboard.Start(); }
-        catch (Exception) { return false; }
+        // A keyboard may throw any exception type; contain it (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { return false; }
         isEditing = true;
         KeyboardFrame frame;
         try { frame = keyboard.Read(); }
-        catch (Exception) { return false; }
+        // A keyboard may throw any exception type; contain it (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { return false; }
         if (!string.IsNullOrEmpty(frame.Text)) page.TypeText(frame.Text);
         if (repeat.Poll(frame.Held, time) is { } key) page.PressEditKey(key, frame.Select, frame.Word);
         try { Run(frame.Command); }
-        catch (Exception) { }
+        // A clipboard may throw any exception type; contain it so editing carries on (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
         return frame.IsFieldKeyHeld;
     }
 
@@ -43,8 +46,9 @@ internal sealed class TextEditing(UiPage page, IHtmlUiKeyboard keyboard, IHtmlUi
         if (!isEditing) return;
         isEditing = false;
         repeat.Reset();
-        try { keyboard.Stop(); }
-        catch (Exception) { }
+        try { keyboard.Halt(); }
+        // A keyboard may throw any exception type; contain it (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { }
     }
 
     /// <summary>Clipboard shortcuts: select-all, paste, copy, cut (delete after cut).</summary>

@@ -14,21 +14,21 @@ internal static class BorderProperties
     private static readonly LonghandHandler[] Widths = SideLonghands.Of(s => s.BorderWidth, (s, v) => s.BorderWidth = v,
         static (side, get, set) => new Longhand<float>($"border-{side}-width", get, set, TryParseWidth)
         {
-            Initial = "medium", Affects = DirtyFlags.Layout, Syntax = "<length> | thin | medium | thick", Mix = Mix.PositiveFloat,
+            Initial = "medium", Affects = DirtyKind.Layout, Syntax = "<length> | thin | medium | thick", Mix = Mix.PositiveFloat,
             Description = $"The thickness of the {side} border; it needs a border style to show.", Example = $"border-{side}-width: 2px",
         });
 
     private static readonly LonghandHandler[] Styles = SideLonghands.Of(s => s.BorderStyle, (s, v) => s.BorderStyle = v,
         static (side, get, set) => new Longhand<BorderStyle>($"border-{side}-style", get, set, LineStyles.TryParse)
         {
-            Initial = "none", Affects = DirtyFlags.Layout, Syntax = LineStyles.Syntax,
+            Initial = "none", Affects = DirtyKind.Layout, Syntax = LineStyles.Syntax,
             Description = $"Whether there is a {side} border.", Example = $"border-{side}-style: solid",
         });
 
     private static readonly LonghandHandler[] Colors = SideLonghands.Of(s => s.BorderColor, (s, v) => s.BorderColor = v,
         static (side, get, set) => new Longhand<Color4>($"border-{side}-color", get, set, Parse.Color)
         {
-            Initial = "currentcolor", Affects = DirtyFlags.Paint, Syntax = "<color>", Mix = Mix.Color,
+            Initial = "currentcolor", Affects = DirtyKind.Paint, Syntax = "<color>", Mix = Mix.Color,
             Description = $"The colour of the {side} border; without it the text colour.", Example = $"border-{side}-color: blue",
         });
 
@@ -39,25 +39,25 @@ internal static class BorderProperties
 
     private static readonly LonghandHandler OutlineWidth = new Longhand<float>("outline-width", s => s.OutlineWidth, (s, v) => s.OutlineWidth = v, TryParseWidth)
     {
-        Initial = "medium", Affects = DirtyFlags.Paint, Syntax = "<length> | thin | medium | thick", Mix = Mix.PositiveFloat,
+        Initial = "medium", Affects = DirtyKind.Paint, Syntax = "<length> | thin | medium | thick", Mix = Mix.PositiveFloat,
         Description = "The thickness of the frame around the outside of the box; it needs an outline style to show.", Example = "outline-width: 2px",
     };
 
     private static readonly LonghandHandler OutlineStyle = new Longhand<BorderStyle>("outline-style", s => s.OutlineStyle, (s, v) => s.OutlineStyle = v, LineStyles.TryParse)
     {
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = LineStyles.Syntax,
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = LineStyles.Syntax,
         Description = "Whether there is a frame around the outside of the box; it takes no space.", Example = "outline-style: solid",
     };
 
     private static readonly LonghandHandler OutlineColor = new Longhand<Color4>("outline-color", s => s.OutlineColor, (s, v) => s.OutlineColor = v, Parse.Color)
     {
-        Initial = "currentcolor", Affects = DirtyFlags.Paint, Syntax = "<color>", Mix = Mix.Color,
+        Initial = "currentcolor", Affects = DirtyKind.Paint, Syntax = "<color>", Mix = Mix.Color,
         Description = "The colour of the frame around the outside of the box.", Example = "outline-color: blue",
     };
 
     private static readonly LonghandHandler OutlineOffset = new Longhand<float>("outline-offset", s => s.OutlineOffset, (s, v) => s.OutlineOffset = v, Parse.Pixels)
     {
-        Initial = "0", Affects = DirtyFlags.Paint, Syntax = "<length>", Mix = Mix.Float,
+        Initial = "0", Affects = DirtyKind.Paint, Syntax = "<length>", Mix = Mix.Float,
         Description = "The gap between the box and its outline; negative values move the outline inside.", Example = "outline-offset: -2px",
     };
 
@@ -108,15 +108,15 @@ internal static class BorderProperties
     ];
 
     /// <summary>Builds one corner-radius longhand.</summary>
-    private static LonghandHandler Corner(string corner, Func<ComputedStyle, Length> get, Action<ComputedStyle, Length> set)
+    private static Longhand<Length> Corner(string corner, Func<ComputedStyle, Length> get, Action<ComputedStyle, Length> set)
         => new Longhand<Length>($"border-{corner}-radius", get, set, Parse.PositiveLength)
         {
-            Initial = "0", Affects = DirtyFlags.Paint, Syntax = "<length> | <percentage>", Mix = Mix.Length,
+            Initial = "0", Affects = DirtyKind.Paint, Syntax = "<length> | <percentage>", Mix = Mix.Length,
             Description = $"How round the {corner} corner is.", Example = $"border-{corner}-radius: 6px",
         };
 
     /// <summary>Builds the <c>border-&lt;side&gt;</c> shorthand from that side's three longhands.</summary>
-    private static PropertyHandler Side(string side, int index)
+    private static AnyOrderShorthand Side(string side, int index)
     {
         LonghandHandler[] parts = [Widths[index], Styles[index], Colors[index]];
         return new AnyOrderShorthand($"border-{side}", parts, parts)

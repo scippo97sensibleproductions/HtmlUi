@@ -17,6 +17,7 @@ public static class ImageDiff
             throw new ArgumentException("diffOut size must match.");
 
         int total = a.Width * a.Height;
+        var diffRgba = diffOut != null ? (byte[])diffOut.Rgba : null;
         double errorSum = 0;
         int different = 0;
         int maxError = 0;
@@ -32,21 +33,21 @@ public static class ImageDiff
             if (pixelMax > maxError) maxError = pixelMax;
             bool differs = pixelMax > tolerance;
             if (differs) different++;
-            if (diffOut != null)
+            if (diffRgba != null)
             {
                 if (differs)
                 {
-                    diffOut.Rgba[i] = 255;
-                    diffOut.Rgba[i + 1] = 0;
-                    diffOut.Rgba[i + 2] = 255;
-                    diffOut.Rgba[i + 3] = 255;
+                    diffRgba[i] = 255;
+                    diffRgba[i + 1] = 0;
+                    diffRgba[i + 2] = 255;
+                    diffRgba[i + 3] = 255;
                 }
                 else
                 {
-                    diffOut.Rgba[i] = (byte)(a.Rgba[i] * 3 / 4);
-                    diffOut.Rgba[i + 1] = (byte)(a.Rgba[i + 1] * 3 / 4);
-                    diffOut.Rgba[i + 2] = (byte)(a.Rgba[i + 2] * 3 / 4);
-                    diffOut.Rgba[i + 3] = 255;
+                    diffRgba[i] = (byte)(a.Rgba[i] * 3 / 4);
+                    diffRgba[i + 1] = (byte)(a.Rgba[i + 1] * 3 / 4);
+                    diffRgba[i + 2] = (byte)(a.Rgba[i + 2] * 3 / 4);
+                    diffRgba[i + 3] = 255;
                 }
             }
         }

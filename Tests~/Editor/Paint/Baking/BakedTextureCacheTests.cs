@@ -9,10 +9,10 @@ namespace HtmlUi.Tests.Paint.Baking;
 
 /// <summary>Cache identity, value keying and Trim retention.</summary>
 [TestFixture]
-public sealed class BakedTextureCacheTests
+internal sealed class BakedTextureCacheTests
 {
     /// <summary>Img.</summary>
-    private static GradientImage Img(float angle = 90, int c1 = 0x000000, int c2 = 0xFFFFFF) =>
+    private static LinearGradient Img(float angle = 90, int c1 = 0x000000, int c2 = 0xFFFFFF) =>
         new LinearGradient
         {
             AngleDeg = angle,
@@ -29,7 +29,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Cache hit same id.</summary>
     [Test]
-    public void CacheHit_SameId()
+    public void CacheHitSameId()
     {
         var c = new BakedTextureCache();
         int a = c.GetOrBake(Req(Img()));
@@ -40,7 +40,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Different inputs different ids.</summary>
     [Test]
-    public void DifferentInputs_DifferentIds()
+    public void DifferentInputsDifferentIds()
     {
         var c = new BakedTextureCache();
         int a = c.GetOrBake(Req(Img()));
@@ -52,7 +52,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Corner keyed.</summary>
     [Test]
-    public void Corner_Keyed()
+    public void CornerKeyed()
     {
         var c = new BakedTextureCache();
         var named = new LinearGradient { Corner = GradientCorner.TopRight, Stops = Img().Stops };
@@ -76,7 +76,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Trim keeps recently requested.</summary>
     [Test]
-    public void Trim_KeepsRecentlyRequested()
+    public void TrimKeepsRecentlyRequested()
     {
         var c = new BakedTextureCache(maxIdleBytes: 0);
         int a = c.GetOrBake(Req(Img()));
@@ -95,7 +95,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Trim twice drops unrequested.</summary>
     [Test]
-    public void Trim_Twice_DropsUnrequested()
+    public void TrimTwiceDropsUnrequested()
     {
         var c = new BakedTextureCache(maxIdleBytes: 0);
         int a = c.GetOrBake(Req(Img()));
@@ -133,7 +133,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Get unknown id returns null.</summary>
     [Test]
-    public void GetUnknownId_ReturnsNull()
+    public void GetUnknownIdReturnsNull()
     {
         var c = new BakedTextureCache();
         Assert.That(c.Get(9999), Is.Null);
@@ -142,7 +142,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Repeat flag stored and keyed.</summary>
     [Test]
-    public void RepeatFlag_StoredAndKeyed()
+    public void RepeatFlagStoredAndKeyed()
     {
         var c = new BakedTextureCache();
         int a = c.GetOrBake(Req(Img(), repeat: true));
@@ -154,7 +154,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Scale keyed size unchanged.</summary>
     [Test]
-    public void Scale_Keyed_SizeUnchanged()
+    public void ScaleKeyedSizeUnchanged()
     {
         var c = new BakedTextureCache();
         int a = c.GetOrBake(Req(Img()));
@@ -166,7 +166,7 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Mask keyed.</summary>
     [Test]
-    public void Mask_Keyed()
+    public void MaskKeyed()
     {
         var c = new BakedTextureCache();
         var mask = Img(90, 0x000000, 0x000000);
@@ -177,17 +177,17 @@ public sealed class BakedTextureCacheTests
 
     /// <summary>Null image does not throw.</summary>
     [Test]
-    public void NullImage_DoesNotThrow()
+    public void NullImageDoesNotThrow()
     {
         var c = new BakedTextureCache();
         int id = c.GetOrBake(new BakeRequest(null, null, 10, 10, 1f, false));
         Assert.That(c.Get(id), Is.Not.Null);
-        Assert.That(c.Get(id).Rgba.Length, Is.GreaterThan(0));
+        Assert.That(c.Get(id).Rgba.Count, Is.GreaterThan(0));
     }
 
     /// <summary>Texture fields set.</summary>
     [Test]
-    public void TextureFields_Set()
+    public void TextureFieldsSet()
     {
         var c = new BakedTextureCache();
         int id = c.GetOrBake(Req(Img(), w: 13, h: 7));
@@ -195,6 +195,6 @@ public sealed class BakedTextureCacheTests
         Assert.That(t.Id, Is.EqualTo(id));
         Assert.That(t.Width, Is.EqualTo(13));
         Assert.That(t.Height, Is.EqualTo(1));
-        Assert.That(t.Rgba.Length, Is.EqualTo(13 * 1 * 4));
+        Assert.That(t.Rgba.Count, Is.EqualTo(13 * 1 * 4));
     }
 }

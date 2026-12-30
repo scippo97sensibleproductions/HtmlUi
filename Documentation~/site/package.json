@@ -1,13 +1,14 @@
 {
   "name": "htmlui-site",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.7",
   "type": "module",
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
-    "predev": "node scripts/sync-docs.mjs",
+    "check-docs": "node scripts/check-docs.mjs",
+    "predev": "node scripts/sync-docs.mjs && node scripts/check-docs.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/sync-docs.mjs",
+    "prebuild": "node scripts/sync-docs.mjs && node scripts/check-docs.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "pretest": "node scripts/sync-docs.mjs",

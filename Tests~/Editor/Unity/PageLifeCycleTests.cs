@@ -5,7 +5,7 @@ namespace HtmlUi.Tests.Unity;
 
 /// <summary>Load and draw request decisions without Unity types.</summary>
 [TestFixture]
-public sealed class PageLifeCycleTests
+internal sealed class PageLifeCycleTests
 {
     /// <summary>A load is tried once for each request.</summary>
     [Test]

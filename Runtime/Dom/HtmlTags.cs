@@ -43,7 +43,20 @@ internal static class HtmlTags
     internal static string NormalizeTag(string tag)
     {
         if (string.IsNullOrWhiteSpace(tag)) return "";
-        return tag.Trim().ToLowerInvariant();
+        return ToLowerAscii(tag.Trim());
+    }
+
+    /// <summary>Folds A-Z to lower case without the locale; other characters stay as written (CA1308).</summary>
+    internal static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
     }
 
     internal static bool IsSupported(string tag) { return tag != null && SupportedSet.Contains(tag); }

@@ -104,7 +104,7 @@ internal static class PseudoClasses
         };
 
     /// <summary>Factory for :has: reads its relative selector list (leading combinator allowed).</summary>
-    private static SimpleSelector HasFactory(CssScanner scanner, int depth, DiagnosticBag? bag, string source)
+    private static HasSelector HasFactory(CssScanner scanner, int depth, DiagnosticBag? bag, string source)
     {
         SelectorListReader.ExpectParen(scanner, ":has");
         var chains = new SelectorListReader(scanner, depth + 1, bag, source).ReadHasList();

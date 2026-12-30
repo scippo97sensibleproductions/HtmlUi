@@ -58,18 +58,18 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
         if (rule is null)
             return;
         List<string> attempted = [];
-        FontSource[] sources = rule.Sources ?? [];
-        for (int i = 0; i < sources.Length; i++)
+        var sources = rule.Sources ?? [];
+        for (int i = 0; i < sources.Count; i++)
         {
             FontSource source = sources[i];
             if (source is null)
                 continue;
             FontFace? face = null;
             parseError = null;
-            if (!string.IsNullOrEmpty(source.Url))
+            if (!string.IsNullOrEmpty(source.Path))
             {
-                attempted.Add(source.Url);
-                face = LoadUrl(source.Url);
+                attempted.Add(source.Path);
+                face = LoadUrl(source.Path);
             }
             else if (!string.IsNullOrEmpty(source.Local))
             {
@@ -98,7 +98,8 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
             return cached;
         byte[]? bytes = null;
         try { if (loader.TryReadBytes(url, out byte[]? read)) bytes = read; }
-        catch (Exception) { bytes = null; }
+        // A loader may throw any exception type; contain it as a missing face (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { bytes = null; }
         if (bytes == null) return null;
         return ParseOnce(url, bytes);
     }
@@ -112,7 +113,8 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
             return cached;
         byte[]? bytes = null;
         try { if (localFonts.TryRead(name, out byte[]? read)) bytes = read; }
-        catch (Exception) { bytes = null; }
+        // A fonts provider may throw any exception type; contain it as a missing face (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { bytes = null; }
         if (bytes == null) return null;
         return ParseOnce(key, bytes);
     }

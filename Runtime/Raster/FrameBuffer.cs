@@ -19,8 +19,8 @@ internal sealed class FrameBuffer
     /// <summary>Creates a buffer prefilled with the premultiplied background.</summary>
     public FrameBuffer(int width, int height, Color4 background)
     {
-        if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
-        if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         Width = width;
         Height = height;
         // checked: a wrapping multiply must throw, never silently undersize the buffer.
@@ -57,7 +57,7 @@ internal sealed class FrameBuffer
     /// <summary>Un-premultiplies and rounds to 8-bit straight alpha.</summary>
     public void ResolveTo(RasterImage target)
     {
-        byte[] rgba = target.Rgba;
+        byte[] rgba = (byte[])target.Rgba;
         int count = Width * Height;
         for (int i = 0; i < count; i++)
         {

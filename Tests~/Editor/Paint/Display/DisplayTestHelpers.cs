@@ -56,7 +56,7 @@ internal static class DisplayTestHelpers
     public static RasterImage Render(DisplayList list, int w, int h, IRasterTextures textures = null)
     {
         var img = new RasterImage(w, h);
-        new SoftwareRasterizer().Render(list, textures, img, Color4.White);
+        SoftwareRasterizer.Render(list, textures, img, Color4.White);
         return img;
     }
 
@@ -98,7 +98,7 @@ internal static class DisplayTestHelpers
     };
 
     /// <summary>A texture provider backed by baked cache, atlas pages, or a fixed image.</summary>
-    public sealed class TestTextures : IRasterTextures
+    internal sealed class TestTextures : IRasterTextures
     {
         private readonly PaintContext _ctx;
         private readonly Func<TextureRef, RasterTexture> _extra;
@@ -124,7 +124,7 @@ internal static class DisplayTestHelpers
                 var t = _ctx.Baked.Get(texture.Id);
                 if (t is not null)
                 {
-                    result = RasterTexture.Rgba(t.Rgba, t.Width, t.Height, t.Repeat, false);
+                    result = RasterTexture.Rgba((byte[])t.Rgba, t.Width, t.Height, t.Repeat, false);
                     return result.IsValid;
                 }
                 return false;
@@ -134,7 +134,7 @@ internal static class DisplayTestHelpers
                 if (texture.Id >= 0 && texture.Id < _ctx.Atlas.Pages.Count)
                 {
                     var p = _ctx.Atlas.Pages[texture.Id];
-                    result = RasterTexture.Single(p.Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
+                    result = RasterTexture.Coverage((byte[])p.Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
                     return result.IsValid;
                 }
                 return false;
@@ -144,7 +144,7 @@ internal static class DisplayTestHelpers
     }
 
     /// <summary>Fixed intrinsic sizes for image metrics.</summary>
-    public sealed class FixedImages : IImageMetrics
+    internal sealed class FixedImages : IImageMetrics
     {
         /// <summary>Size table; unknown URLs report false.</summary>
         public readonly Dictionary<string, (float W, float H)> Sizes = new Dictionary<string, (float, float)>();
@@ -171,7 +171,7 @@ internal static class DisplayTestHelpers
             if (!System.IO.File.Exists(path)) return null;
             return FontFace.Load(System.IO.File.ReadAllBytes(path), "test");
         }
-        catch (Exception) { return null; }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or FormatException) { return null; }
     }
 
     /// <summary>Every visible box once, the one on top first.</summary>

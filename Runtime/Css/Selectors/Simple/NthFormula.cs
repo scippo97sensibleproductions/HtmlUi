@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -24,9 +25,10 @@ internal readonly partial record struct NthFormula(int A, int B)
     {
         formula = default;
         if (raw == null) return false;
-        string t = raw.Trim().ToLowerInvariant();
-        if (t == "odd") { formula = new(2, 1); return true; }
-        if (t == "even") { formula = new(2, 0); return true; }
+        string t = raw.Trim();
+        if (t.Equals("odd", StringComparison.OrdinalIgnoreCase)) { formula = new(2, 1); return true; }
+        if (t.Equals("even", StringComparison.OrdinalIgnoreCase)) { formula = new(2, 0); return true; }
+        t = ToLowerAscii(t);
         var m = AnPlusB().Match(t);
         if (m.Success)
         {
@@ -42,6 +44,19 @@ internal readonly partial record struct NthFormula(int A, int B)
             return true;
         }
         return false;
+    }
+
+    // The formula's letters are ASCII ("n"); fold A-Z by hand so the text never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
     }
 
     /// <summary>The coefficient: empty/<c>+</c> is 1, <c>-</c> is -1, otherwise the written integer.</summary>

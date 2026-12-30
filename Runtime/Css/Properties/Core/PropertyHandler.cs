@@ -11,7 +11,7 @@ internal abstract class PropertyHandler(string name)
     public string Name { get; } = name;
 
     /// <summary>What has to be redone when the value changes (paint-only for colour/transform, layout for sizes).</summary>
-    public DirtyFlags Affects { get; init; }
+    public DirtyKind Affects { get; init; }
 
     /// <summary>True when children inherit this property.</summary>
     public bool Inherited { get; init; }

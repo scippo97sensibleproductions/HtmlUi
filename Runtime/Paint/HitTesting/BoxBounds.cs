@@ -9,8 +9,10 @@ namespace HtmlUi.Paint;
 public static class BoxBounds
 {
     /// <summary>The smallest upright rectangle around each visible border box, in paint order.</summary>
-    public static void Collect(PaintOrder order, List<(LayoutBox Box, PageRect Bounds)> output)
+    public static void Collect(PaintOrder order, ICollection<(LayoutBox Box, PageRect Bounds)> output)
     {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(output);
         output.Clear();
         foreach (var step in order.Sequence.Steps)
             if (step.Phase == PaintPhase.Content) output.Add((step.Box, Around(step)));
@@ -19,6 +21,7 @@ public static class BoxBounds
     /// <summary>The smallest upright rectangle around a border box; false when the box is not visible.</summary>
     public static bool TryGetBounds(PaintOrder order, LayoutBox box, out PageRect bounds)
     {
+        ArgumentNullException.ThrowIfNull(order);
         bounds = default;
         foreach (var step in order.Sequence.Steps)
         {
@@ -32,6 +35,7 @@ public static class BoxBounds
     /// <summary>Turns a point of the page into px from the border box of a box; false when the box is not visible.</summary>
     public static bool TryGetLocal(PaintOrder order, LayoutBox box, float x, float y, out float localX, out float localY)
     {
+        ArgumentNullException.ThrowIfNull(order);
         (localX, localY) = (0f, 0f);
         foreach (var step in order.Sequence.Steps)
         {

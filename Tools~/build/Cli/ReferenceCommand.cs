@@ -9,12 +9,12 @@ using HtmlUi.Css;
 namespace HtmlUi.Cli;
 
 /// <summary>Writes the reference of every supported CSS property.</summary>
-internal sealed class ReferenceCommand
+internal static class ReferenceCommand
 {
     private const int MinGroupSize = 3;
 
     /// <summary>Builds the markdown and writes it to the requested file.</summary>
-    public int Run(CommandLine line)
+    public static int Run(CommandLine line)
     {
         string text = Build();
         string full = Path.GetFullPath(line.OutputPath, Directory.GetCurrentDirectory());
@@ -110,7 +110,7 @@ internal sealed class ReferenceCommand
     /// <summary>Text before the first dash (the whole name when there is none).</summary>
     private static string PrefixOf(string name)
     {
-        int dash = name.IndexOf('-');
+        int dash = name.IndexOf('-', System.StringComparison.Ordinal);
         return dash > 0 ? name[..dash] : name;
     }
 }

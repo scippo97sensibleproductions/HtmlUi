@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using HtmlUi.Dom;
 
 namespace HtmlUi.Paint;
@@ -10,14 +11,17 @@ public static class ElementSelection
     private static readonly ElementData<Holder> Selections = new();
 
     /// <summary>Caret and selection, or null while nobody edits the element.</summary>
-    public static TextSelection? GetSelection(this Element element) => Selections[element]?.Selection;
+    public static TextSelection? GetSelection(this Element element) => Selections.Get(element)?.Selection;
 
     /// <summary>Shows a caret and a selection, or none. The page is only painted again when that is something new.</summary>
     public static void SetSelection(this Element element, TextSelection? selection)
     {
+        ArgumentNullException.ThrowIfNull(element);
         if (element.GetSelection() == selection) return;
-        (Selections[element] ??= new Holder()).Selection = selection;
-        element.OwnerDocument.Invalidate(DirtyFlags.Paint);
+        var holder = Selections.Get(element);
+        if (holder == null) Selections.Set(element, holder = new Holder());
+        holder.Selection = selection;
+        element.OwnerDocument.Invalidate(DirtyKind.Paint);
     }
 
     /// <summary>Mutable holder so the slot can be updated in place.</summary>

@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Paint;
 
 /// <summary>Where a popup goes on a page of 1000 x 600.</summary>
-public sealed class PopupPlacementTests
+internal sealed class PopupPlacementTests
 {
     private static PageRect Place(PageRect anchor, float width, float height, float shift = 0f, float below = 0f, float above = 0f)
         => PopupPlacement.Beside(anchor, width, height, shift, below, above, 1000f, 600f);

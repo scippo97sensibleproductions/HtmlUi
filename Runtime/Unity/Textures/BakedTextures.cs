@@ -34,14 +34,14 @@ internal sealed class BakedTextures : IDisposable
             wrapMode = baked.Repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp,
         };
         int expected = baked.Width * baked.Height * 4;
-        if (baked.Rgba.Length >= expected)
+        if (baked.Rgba.Count >= expected)
         {
-            tex.LoadRawTextureData(baked.Rgba);
+            tex.LoadRawTextureData(baked.Rgba is byte[] raw ? raw : [.. baked.Rgba]);
         }
         else
         {
             byte[] padded = new byte[expected];
-            Array.Copy(baked.Rgba, padded, Math.Min(baked.Rgba.Length, expected));
+            for (int i = 0; i < baked.Rgba.Count; i++) padded[i] = baked.Rgba[i];
             tex.LoadRawTextureData(padded);
         }
         // Free the CPU copy: the managed Rgba in the cache remains the re-upload source.

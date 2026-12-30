@@ -10,10 +10,10 @@ using HtmlUi.Engine;
 namespace HtmlUi.Cli;
 
 /// <summary>Collects the texts of all pages into a translation file and keeps the translations that are already there.</summary>
-internal sealed partial class TextsCommand
+internal static partial class TextsCommand
 {
     /// <summary>Writes the file; texts nobody uses any more go to the end as comments, so no work is lost.</summary>
-    public int Run(CommandLine line)
+    public static int Run(CommandLine line)
     {
         string cwd = Directory.GetCurrentDirectory();
         string root = Path.GetFullPath(line.Page, cwd), output = Path.GetFullPath(line.OutputPath, cwd);

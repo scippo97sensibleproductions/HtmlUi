@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Cascade;
 
 /// <summary>The built-in stylesheet parses clean and covers every tag in section 6.</summary>
-public sealed class UserAgentStylesheetTests
+internal sealed class UserAgentStylesheetTests
 {
     private const int MaxRules = 128;
 
@@ -65,7 +65,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>The built-in sheet parses clean with a sane rule count.</summary>
     [Test]
-    public void Text_ParsesWithZeroDiagnostics()
+    public void TextParsesWithZeroDiagnostics()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -76,7 +76,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>Only plain style rules: no keyframes, font-faces or media.</summary>
     [Test]
-    public void Stylesheet_ContainsOnlyStyleRules()
+    public void StylesheetContainsOnlyStyleRules()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -88,7 +88,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>head/title/meta/link/style/script/template are display:none.</summary>
     [TestCaseSource(nameof(DisplayNoneTags))]
-    public void HiddenTags_MatchDisplayNone(string tag)
+    public void HiddenTagsMatchDisplayNone(string tag)
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -98,7 +98,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>Container tags are display:block.</summary>
     [TestCaseSource(nameof(BlockTags))]
-    public void BlockTags_MatchDisplayBlock(string tag)
+    public void BlockTagsMatchDisplayBlock(string tag)
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -108,7 +108,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>[hidden] is display:none.</summary>
     [Test]
-    public void HiddenDiv_MatchesDisplayNone()
+    public void HiddenDivMatchesDisplayNone()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -120,7 +120,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>A closed dialog is display:none; an open one is positioned absolute.</summary>
     [Test]
-    public void ClosedDialog_MatchesDisplayNone_OpenOneDoesNot()
+    public void ClosedDialogMatchesDisplayNoneOpenOneDoesNot()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -137,7 +137,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>h1–h6 step down in em sizes, all bold.</summary>
     [Test]
-    public void HeadingSizes_StepDownFromH1ToH6()
+    public void HeadingSizesStepDownFromH1ToH6()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -153,7 +153,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>body margin 8px, paragraph margin 1em 0.</summary>
     [Test]
-    public void BodyAndParagraph_Margins()
+    public void BodyAndParagraphMargins()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -180,7 +180,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>a[href] is blue, underlined, pointer; a without href is unstyled.</summary>
     [Test]
-    public void AnchorWithHref_IsBlueUnderlinedAndPointable_AWithoutHrefIsNot()
+    public void AnchorWithHrefIsBlueUnderlinedAndPointableAWithoutHrefIsNot()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -226,7 +226,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>Lists indent 40px; nested lists lose their vertical margins.</summary>
     [Test]
-    public void Lists_IndentAndNestedListsAreTight()
+    public void ListsIndentAndNestedListsAreTight()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -257,7 +257,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>Checkable inputs are 13px, checked turns blue, radios round, hidden none.</summary>
     [Test]
-    public void CheckableBoxes_ShrinkAndCheckTurnsBlue()
+    public void CheckableBoxesShrinkAndCheckTurnsBlue()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -290,7 +290,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>The focus-visible outline uses :where (zero specificity) with a 2px outline.</summary>
     [Test]
-    public void FocusVisibleRule_UsesZeroSpecificityWhere()
+    public void FocusVisibleRuleUsesZeroSpecificityWhere()
     {
         string text = UserAgentStylesheet.Text;
         int open = text.IndexOf(":where(:focus-visible)", StringComparison.Ordinal);
@@ -301,7 +301,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>No rule repeats a property/value pair.</summary>
     [Test]
-    public void EveryDeclarationPair_IsUniqueWithinItsRule()
+    public void EveryDeclarationPairIsUniqueWithinItsRule()
     {
         var bag = new DiagnosticBag();
         var sheet = ParseUa(bag);
@@ -318,9 +318,9 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>Truncated/mutated sheet text never throws and stays bounded.</summary>
     [Test]
-    public void Fuzz_TruncatedAndMutatedText_NeverThrowsAndStaysBounded()
+    public void FuzzTruncatedAndMutatedTextNeverThrowsAndStaysBounded()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         string text = UserAgentStylesheet.Text;
         for (int trial = 0; trial < 200; trial++)
         {
@@ -339,7 +339,7 @@ public sealed class UserAgentStylesheetTests
 
     /// <summary>Repeated parsing of the sheet completes clean.</summary>
     [Test]
-    public void Load_RepeatedParse_Completes()
+    public void LoadRepeatedParseCompletes()
     {
         for (int i = 0; i < 200; i++)
         {

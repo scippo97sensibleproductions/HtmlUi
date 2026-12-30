@@ -1,4 +1,6 @@
 #nullable enable
+using System;
+
 namespace HtmlUi.Css;
 
 /// <summary>Reads one attribute selector inside brackets.</summary>
@@ -11,7 +13,7 @@ internal static class AttributeSelectorReader
         s.SkipWsAndComments();
         string name = s.ReadIdent();
         if (name.Length == 0) throw SelectorSyntaxException.At(s, "bad attribute selector", "write an attribute name inside [ ]");
-        name = name.ToLowerInvariant();
+        name = ToLowerAscii(name);
         s.SkipWsAndComments();
         if (!s.Eof && s.Cur == ']') { s.Advance(); return new AttributeSelector(name, AttributeOperator.Exists, "", false); }
         char op = '=';
@@ -33,9 +35,9 @@ internal static class AttributeSelectorReader
         bool ignoreCase = false;
         if (!s.Eof && s.Cur != ']')
         {
-            string m = s.ReadIdent().ToLowerInvariant();
-            if (m == "i") ignoreCase = true;
-            else if (m == "s") ignoreCase = false;
+            string m = s.ReadIdent();
+            if (m.Equals("i", StringComparison.OrdinalIgnoreCase)) ignoreCase = true;
+            else if (m.Equals("s", StringComparison.OrdinalIgnoreCase)) ignoreCase = false;
             else throw SelectorSyntaxException.At(s, "bad attribute modifier", "use i or s after the value");
             s.SkipWsAndComments();
         }
@@ -51,6 +53,19 @@ internal static class AttributeSelectorReader
             _ => AttributeOperator.Contains,
         };
         return new AttributeSelector(name, kind, value, ignoreCase);
+    }
+
+    // Attribute names are ASCII keywords; fold A-Z by hand so the stored name never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
     }
 
     /// <summary>Reads the comparison value: a quoted string or one bare identifier.</summary>

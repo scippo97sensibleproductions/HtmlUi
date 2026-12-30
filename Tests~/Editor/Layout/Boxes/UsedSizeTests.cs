@@ -10,11 +10,11 @@ namespace HtmlUi.Tests.Layout.Boxes;
 /// where hostile style values must still yield finite results without throwing.
 /// </summary>
 [TestFixture]
-public class UsedSizeTests
+internal class UsedSizeTests
 {
     private const float Tol = 0.01f;
 
-    private readonly IBoxLayout Fake = new FakeBoxLayout(TestBoxes.Context());
+    private readonly FakeBoxLayout Fake = new FakeBoxLayout(TestBoxes.Context());
 
     /// <summary>Answers with one fixed content range, so shrink-to-fit is tested against hand-computed space.</summary>
     private sealed class FixedMeasure(SizeRange range) : IBoxLayout
@@ -363,7 +363,7 @@ public class UsedSizeTests
 
     [Test] public void FuzzNeverThrowsAndAlwaysFinite()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         float[] pool = { 0f, -1f, -1000f, 1f, 7f, 50f, 133.5f, 1e9f, float.NaN, float.PositiveInfinity, float.NegativeInfinity };
         float Pick() => pool[rng.Next(pool.Length)];
         Length PickLength() => rng.Next(3) switch

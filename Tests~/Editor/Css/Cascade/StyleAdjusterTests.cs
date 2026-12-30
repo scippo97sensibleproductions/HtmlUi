@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Cascade;
 
 /// <summary>Computed-value fix-ups that involve several properties of one element.</summary>
-public sealed class StyleAdjusterTests
+internal sealed class StyleAdjusterTests
 {
     /// <summary>Root style carrying the given border widths/styles.</summary>
     private static ComputedStyle RootWithBorder(Edges<float> widths, Edges<BorderStyle> styles)

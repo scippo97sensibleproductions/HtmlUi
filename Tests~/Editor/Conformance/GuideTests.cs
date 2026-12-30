@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,7 +12,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Conformance;
 
 /// <summary>The examples of the guide work as they are printed.</summary>
-public sealed class GuideTests
+internal sealed class GuideTests
 {
     /// <summary>Guide text, read from the repository.</summary>
     private static string Guide => File.ReadAllText(Path.Combine(BrowserPage.Folder, "../../../../Documentation~/guide.md"));
@@ -26,7 +27,7 @@ public sealed class GuideTests
     /// <summary>Loads and lays out the guide example with the given title.</summary>
     private static UiPage Open(string title)
     {
-        string html = Pages().Select(static p => (string)p.Arguments[0]).Single(p => p.Contains($"<title>{title}</title>"));
+        string html = Pages().Select(static p => (string)p.Arguments[0]).Single(p => p.Contains($"<title>{title}</title>", StringComparison.Ordinal));
         var page = UiPage.Load("t.html", new MemoryLoader().Add("t.html", html), new NoImages());
         page.SetViewport(1920, 1080);
         page.Update(0);
@@ -96,6 +97,26 @@ public sealed class GuideTests
         var codes = Directory.EnumerateFiles(sources, "*.cs", SearchOption.AllDirectories)
             .SelectMany(static f => Regex.Matches(File.ReadAllText(f), "\"([A-Z]{3,5}\\d{3})\"")).Select(static m => m.Groups[1].Value).Distinct();
         string guide = Guide;
-        Assert.IsEmpty(codes.Where(c => !guide.Contains(c)));
+        Assert.IsEmpty(codes.Where(c => !guide.Contains(c, StringComparison.Ordinal)));
+    }
+
+    /// <summary>Every diagnostic code in Runtime/ also appears on the site's Diagnostics page (which GuideTests cannot see).</summary>
+    [Test] public void EveryMessageCodeIsOnTheSite()
+    {
+        string sources = Path.Combine(BrowserPage.Folder, "../../../../Runtime");
+        var codes = Directory.EnumerateFiles(sources, "*.cs", SearchOption.AllDirectories)
+            .SelectMany(static f => Regex.Matches(File.ReadAllText(f), "\"([A-Z]{3,5}\\d{3})\"")).Select(static m => m.Groups[1].Value).Distinct();
+        string site = File.ReadAllText(Path.Combine(BrowserPage.Folder, "../../../../Documentation~/site/src/pages/Diagnostics.tsx"));
+        Assert.IsEmpty(codes.Where(c => !site.Contains($"'{c}'", StringComparison.Ordinal)));
+    }
+
+    /// <summary>The site's package version matches the product version.</summary>
+    [Test] public void SiteVersionMatchesProductVersion()
+    {
+        string root = Path.Combine(BrowserPage.Folder, "../../../../package.json");
+        string site = Path.Combine(BrowserPage.Folder, "../../../../Documentation~/site/package.json");
+        string rootVersion = Regex.Match(File.ReadAllText(root), "\"version\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value;
+        string siteVersion = Regex.Match(File.ReadAllText(site), "\"version\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value;
+        Assert.AreEqual(rootVersion, siteVersion);
     }
 }

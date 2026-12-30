@@ -20,7 +20,7 @@ internal static class EffectProperties
         s => s.Masks, (s, v) => s.Masks = v, TryParseMaskImages)
     {
         Comparer = MasksComparer,
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <gradient>",
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <gradient>",
         Description = "One gradient that lets the background show where it is opaque and hides it where it is transparent. Pictures cannot be masks.", Example = "mask-image: linear-gradient(black, transparent)",
     };
 
@@ -28,7 +28,7 @@ internal static class EffectProperties
         s => s.ClipPath, (s, v) => s.ClipPath = v, TryParseClipPath)
     {
         Comparer = ClipPathValueComparer.Instance,
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | polygon(<length-percentage> <length-percentage>, <length-percentage> <length-percentage>, <length-percentage> <length-percentage>, ...)",
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | polygon(<length-percentage> <length-percentage>, <length-percentage> <length-percentage>, <length-percentage> <length-percentage>, ...)",
         Description = "Cuts the element and everything inside it to a polygon; percentages use the border box.", Example = "clip-path: polygon(50% 0, 100% 100%, 0 100%)",
     };
 
@@ -36,14 +36,14 @@ internal static class EffectProperties
         s => s.BoxShadows, (s, v) => s.BoxShadows = v, TryParseBoxShadows)
     {
         Comparer = ShadowsComparer,
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <shadow>[, <shadow>]*", Mix = ShadowMix.Mix,
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <shadow>[, <shadow>]*", Mix = ShadowMix.Mix,
         Description = "Soft shadows cast by the box border, drawn outside or inside the box.", Example = "box-shadow: 4px 8px 2px red",
     };
 
     private static readonly LonghandHandler ObjectFitHandler = new Longhand<ObjectFit>("object-fit",
         s => s.ObjectFit, (s, v) => s.ObjectFit = v, Fits.TryParse)
     {
-        Initial = "fill", Affects = DirtyFlags.Paint, Syntax = Fits.Syntax,
+        Initial = "fill", Affects = DirtyKind.Paint, Syntax = Fits.Syntax,
         Description = "How an image is squeezed or cropped to fill its box.", Example = "object-fit: cover",
     };
 
@@ -51,7 +51,7 @@ internal static class EffectProperties
         s => s.ImagePixelated, (s, v) => s.ImagePixelated = v, TryParseImageRendering)
     {
         Inherited = true,
-        Initial = "auto", Affects = DirtyFlags.Paint, Syntax = "auto | pixelated | crisp-edges",
+        Initial = "auto", Affects = DirtyKind.Paint, Syntax = "auto | pixelated | crisp-edges",
         Description = "Whether scaled images keep sharp square pixels or are smoothed.", Example = "image-rendering: pixelated",
     };
 

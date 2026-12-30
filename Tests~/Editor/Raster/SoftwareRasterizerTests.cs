@@ -8,7 +8,7 @@ namespace HtmlUi.Tests.Raster;
 
 /// <summary>Geometry, coverage and blending behaviour of the software renderer.</summary>
 [TestFixture]
-public class SoftwareRasterizerTests
+internal class SoftwareRasterizerTests
 {
     /// <summary>Pixel aligned solid quad is exact with no bleeding.</summary>
     [Test]
@@ -39,9 +39,9 @@ public class SoftwareRasterizerTests
             var dl = list;
             for (int i = 0; i < dl.VertexCount; i++)
             {
-                var v = dl.Vertices[i];
+                var v = dl.VertexAt(i);
                 v.HX = 1.5f; v.HY = 4f;
-                dl.Vertices[i] = v;
+                dl.SetVertexAt(i, v);
             }
         }, null, Color4.White);
         var left = img.GetPixel(0, 4);
@@ -106,9 +106,9 @@ public class SoftwareRasterizerTests
             RasterTestHelpers.AddQuad(list, 2, 2, 18, 18, 10, 10, 8, 8, new Color4(1f, 0f, 0f, 1f));
             for (int i = 0; i < list.VertexCount; i++)
             {
-                var v = list.Vertices[i];
+                var v = list.VertexAt(i);
                 v.RTL = 8f; v.RTR = 0f; v.RBR = 0f; v.RBL = 0f;
-                list.Vertices[i] = v;
+                list.SetVertexAt(i, v);
             }
         }, null, Color4.White);
         Assert.AreEqual(0, img.GetPixel(16, 3).G);
@@ -126,9 +126,9 @@ public class SoftwareRasterizerTests
             var dl = list;
             for (int i = dl.VertexCount - 4; i < dl.VertexCount; i++)
             {
-                var v = dl.Vertices[i];
+                var v = dl.VertexAt(i);
                 v.BT = 3f; v.BR = 3f; v.BB = 3f; v.BL = 3f;
-                dl.Vertices[i] = v;
+                dl.SetVertexAt(i, v);
             }
         }, null, Color4.White);
         Assert.AreEqual(255, img.GetPixel(10, 3).R);
@@ -149,10 +149,10 @@ public class SoftwareRasterizerTests
             RasterTestHelpers.AddQuad(list, -1, -1, 41, 21, 20, 10, 21, 11, new Color4(1f, 0f, 0f, 1f), PaintMode.Border);
             for (int i = 0; i < list.VertexCount; i++)
             {
-                var v = list.Vertices[i];
+                var v = list.VertexAt(i);
                 v.HX = 20f; v.HY = 10f;
                 v.BT = 0f; v.BR = 0f; v.BB = 0f; v.BL = 10f;
-                list.Vertices[i] = v;
+                list.SetVertexAt(i, v);
             }
         }, null, Color4.White);
         for (int x = 0; x < 10; x++)
@@ -171,10 +171,10 @@ public class SoftwareRasterizerTests
             var dl = list;
             for (int i = dl.VertexCount - 4; i < dl.VertexCount; i++)
             {
-                var v = dl.Vertices[i];
+                var v = dl.VertexAt(i);
                 v.HX = 6f; v.HY = 6f;
                 v.BT = 4f; v.BR = 4f; v.BB = 5f; v.BL = 5f;
-                dl.Vertices[i] = v;
+                dl.SetVertexAt(i, v);
             }
         }, null, Color4.White);
         var underBox = img.GetPixel(14, 14);
@@ -193,10 +193,10 @@ public class SoftwareRasterizerTests
             var dl = list;
             for (int i = dl.VertexCount - 4; i < dl.VertexCount; i++)
             {
-                var v = dl.Vertices[i];
+                var v = dl.VertexAt(i);
                 v.HX = 8f; v.HY = 8f;
                 v.BT = 0f; v.BR = 0f; v.BB = 5f; v.BL = 5f;
-                dl.Vertices[i] = v;
+                dl.SetVertexAt(i, v);
             }
         }, null, Color4.White);
         Assert.AreEqual(0, img.GetPixel(3, 10).G);
@@ -213,9 +213,9 @@ public class SoftwareRasterizerTests
             var dl = list;
             for (int i = 0; i < dl.VertexCount; i++)
             {
-                var v = dl.Vertices[i];
+                var v = dl.VertexAt(i);
                 v.CX = 0f; v.CY = 0f; v.CHX = 4f; v.CHY = 4f; v.CAX = 1f; v.CAY = 1f;
-                dl.Vertices[i] = v;
+                dl.SetVertexAt(i, v);
             }
         }, null, Color4.White);
         Assert.AreEqual(0, img.GetPixel(8, 8).G);
@@ -279,7 +279,7 @@ public class SoftwareRasterizerTests
     public void GlyphModeSamplesCoverage()
     {
         byte[] data = { 255, 0, 0, 255 };
-        var tex = RasterTexture.Single(data, 2, 2);
+        var tex = RasterTexture.Coverage(data, 2, 2);
         var provider = new RasterTestHelpers.FixedTextures(_ => tex);
         var rectex = TextureRef.GlyphPage(0);
         var img = RasterTestHelpers.RenderSingle(2, 2, list =>
@@ -331,7 +331,7 @@ public class SoftwareRasterizerTests
             int a = list.AddVertex(v);
             int b = list.AddVertex(RasterTestHelpers.SolidVertex(8, 0, 4, -4, 4, 4, new Color4(1f, 0f, 0f, 1f)));
             int c = list.AddVertex(RasterTestHelpers.SolidVertex(8, 8, 4, 4, 4, 4, new Color4(1f, 0f, 0f, 1f)));
-            list.Indices[0] = a; list.Indices[1] = b; list.Indices[2] = c;
+            list.SetIndexAt(0, a); list.SetIndexAt(1, b); list.SetIndexAt(2, c);
         }, null, Color4.White);
         Assert.AreEqual(255, empty.GetPixel(4, 4).G);
     }
@@ -432,7 +432,7 @@ public class SoftwareRasterizerTests
         }
         var img = new RasterImage(1920, 1080);
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        new SoftwareRasterizer().Render(list, null, img, Color4.White);
+        SoftwareRasterizer.Render(list, null, img, Color4.White);
         sw.Stop();
         Assert.Less(sw.Elapsed.TotalSeconds, 5.0, "200 full-width quads must render in under 5 seconds");
     }

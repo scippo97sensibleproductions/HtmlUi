@@ -15,9 +15,9 @@ public static class StylePlace
     private static readonly ElementData<Element> Originals = new();
 
     /// <summary>Styles a copy as if it stood where the original stands. The original must come first in the page.</summary>
-    public static void Share(Element copy, Element original) => Originals[copy] = original;
+    public static void Share(Element copy, Element original) => Originals.Set(copy, original);
 
     /// <summary>The element whose parent and siblings count for the styles: the element itself unless it is such a copy.</summary>
     internal static Element Of(Element element)
-        => Originals[element] is { IsAttachedToDocument: true, ParentElement: not null } original ? original : element;
+        => Originals.Get(element) is { IsAttachedToDocument: true, ParentElement: not null } original ? original : element;
 }

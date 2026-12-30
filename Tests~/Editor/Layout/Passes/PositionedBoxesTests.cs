@@ -8,7 +8,7 @@ namespace HtmlUi.Tests.Layout.Passes;
 
 /// <summary>Absolute and fixed placement against hand-computed blocks, through the fake leaf layout.</summary>
 [TestFixture]
-public class PositionedBoxesTests
+internal class PositionedBoxesTests
 {
     private const float Tol = 0.01f;
 
@@ -75,7 +75,7 @@ public class PositionedBoxesTests
 
     /// <summary>Left top position from containing block.</summary>
     [Test]
-    public void LeftTop_PositionFromContainingBlock()
+    public void LeftTopPositionFromContainingBlock()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.FromPx(20f), Length.Auto, Length.Auto, Length.FromPx(10f)); });
         var root = RootAt(0f, 0f, 800f, 600f, s => s.Position = Position.Relative, child);
@@ -87,7 +87,7 @@ public class PositionedBoxesTests
 
     /// <summary>Right bottom position from end edges.</summary>
     [Test]
-    public void RightBottom_PositionFromEndEdges()
+    public void RightBottomPositionFromEndEdges()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.Auto, Length.FromPx(15f), Length.FromPx(25f), Length.Auto); });
         var root = RootAt(0f, 0f, 800f, 600f, s => s.Position = Position.Relative, child);
@@ -98,7 +98,7 @@ public class PositionedBoxesTests
 
     /// <summary>All insets zero auto size stretches to padding box.</summary>
     [Test]
-    public void AllInsetsZero_AutoSizeStretchesToPaddingBox()
+    public void AllInsetsZeroAutoSizeStretchesToPaddingBox()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.Auto; s.Height = Length.Auto; s.Inset = new Edges<Length>(Length.Zero, Length.Zero, Length.Zero, Length.Zero); });
         var root = RootAt(100f, 50f, 400f, 300f, s => s.Position = Position.Relative, child);
@@ -110,7 +110,7 @@ public class PositionedBoxesTests
 
     /// <summary>Insets10 max width clamps stretched size.</summary>
     [Test]
-    public void Insets10MaxWidth_ClampsStretchedSize()
+    public void Insets10MaxWidthClampsStretchedSize()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.Auto; s.MaxWidth = Length.FromPx(120f); s.Inset = new Edges<Length>(Length.Auto, Length.FromPx(10f), Length.Auto, Length.FromPx(10f)); s.Height = Length.FromPx(40f); });
         var root = RootAt(0f, 0f, 800f, 600f, s => s.Position = Position.Relative, child);
@@ -122,7 +122,7 @@ public class PositionedBoxesTests
 
     /// <summary>Centred left right zero width100 auto margins.</summary>
     [Test]
-    public void Centred_LeftRightZeroWidth100AutoMargins()
+    public void CentredLeftRightZeroWidth100AutoMargins()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(100f); s.Inset = new Edges<Length>(Length.Auto, Length.Zero, Length.Auto, Length.Zero); s.Margin = new Edges<Length>(Length.Zero, Length.Auto, Length.Zero, Length.Auto); s.Height = Length.FromPx(40f); });
         var root = RootAt(0f, 0f, 800f, 600f, s => s.Position = Position.Relative, child);
@@ -135,7 +135,7 @@ public class PositionedBoxesTests
 
     /// <summary>One auto margin takes free space.</summary>
     [Test]
-    public void OneAutoMargin_TakesFreeSpace()
+    public void OneAutoMarginTakesFreeSpace()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(100f); s.Inset = new Edges<Length>(Length.Auto, Length.FromPx(20f), Length.Auto, Length.FromPx(20f)); s.Margin = new Edges<Length>(Length.Zero, Length.FromPx(10f), Length.Zero, Length.Auto); s.Height = Length.FromPx(40f); s.Inset = new Edges<Length>(Length.Auto, Length.FromPx(20f), Length.Auto, Length.FromPx(20f)); });
         var root = RootAt(0f, 0f, 800f, 600f, s => s.Position = Position.Relative, child);
@@ -148,7 +148,7 @@ public class PositionedBoxesTests
 
     /// <summary>Percent insets resolve against block size.</summary>
     [Test]
-    public void PercentInsets_ResolveAgainstBlockSize()
+    public void PercentInsetsResolveAgainstBlockSize()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.FromPercent(10f), Length.Auto, Length.Auto, Length.FromPercent(25f)); });
         var root = RootAt(40f, 60f, 400f, 200f, s => s.Position = Position.Relative, child);
@@ -162,7 +162,7 @@ public class PositionedBoxesTests
 
     /// <summary>Static position align zero half and one.</summary>
     [Test]
-    public void StaticPosition_AlignZeroHalfAndOne()
+    public void StaticPositionAlignZeroHalfAndOne()
     {
         for (int i = 0; i < 3; i++)
         {
@@ -179,7 +179,7 @@ public class PositionedBoxesTests
 
     /// <summary>Containing block nearest positioned ancestor two levels up.</summary>
     [Test]
-    public void ContainingBlock_NearestPositionedAncestorTwoLevelsUp()
+    public void ContainingBlockNearestPositionedAncestorTwoLevelsUp()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.FromPx(5f), Length.Auto, Length.Auto, Length.FromPx(7f)); });
         var mid = Make("div", s => { s.Position = Position.Static; }, child);
@@ -194,7 +194,7 @@ public class PositionedBoxesTests
 
     /// <summary>Absolute inside absolute uses inner padding box.</summary>
     [Test]
-    public void AbsoluteInsideAbsolute_UsesInnerPaddingBox()
+    public void AbsoluteInsideAbsoluteUsesInnerPaddingBox()
     {
         var inner = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(20f); s.Height = Length.FromPx(20f); s.Inset = new Edges<Length>(Length.Zero, Length.Auto, Length.Auto, Length.Zero); });
         var outer = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(200f); s.Height = Length.FromPx(200f); s.Inset = new Edges<Length>(Length.FromPx(50f), Length.Auto, Length.Auto, Length.FromPx(60f)); }, inner);
@@ -209,7 +209,7 @@ public class PositionedBoxesTests
 
     /// <summary>Fixed inside positioned uses viewport.</summary>
     [Test]
-    public void FixedInsidePositioned_UsesViewport()
+    public void FixedInsidePositionedUsesViewport()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Fixed; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.FromPx(10f), Length.Auto, Length.Auto, Length.FromPx(20f)); });
         var mid = Make("div", s => s.Position = Position.Relative, child);
@@ -224,7 +224,7 @@ public class PositionedBoxesTests
 
     /// <summary>Fixed inside transformed uses transformed box.</summary>
     [Test]
-    public void FixedInsideTransformed_UsesTransformedBox()
+    public void FixedInsideTransformedUsesTransformedBox()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Fixed; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.FromPx(10f), Length.Auto, Length.Auto, Length.FromPx(20f)); });
         var mid = Make("div", s => { s.Position = Position.Static; s.Transform = [new TranslateFunction(Length.FromPx(5f), Length.Zero)]; }, child);
@@ -239,7 +239,7 @@ public class PositionedBoxesTests
 
     /// <summary>No positioned ancestor uses viewport.</summary>
     [Test]
-    public void NoPositionedAncestor_UsesViewport()
+    public void NoPositionedAncestorUsesViewport()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.FromPx(15f), Length.Auto, Length.Auto, Length.FromPx(25f)); });
         var mid = Make("div", s => s.Position = Position.Static, child);
@@ -254,7 +254,7 @@ public class PositionedBoxesTests
 
     /// <summary>Replaced with all insets keeps its size.</summary>
     [Test]
-    public void ReplacedWithAllInsets_KeepsItsSize()
+    public void ReplacedWithAllInsetsKeepsItsSize()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(64f); s.Height = Length.FromPx(48f); s.Inset = new Edges<Length>(Length.Zero, Length.Zero, Length.Zero, Length.Zero); });
         child.Replaced = new ReplacedSize(64f, 48f, true);
@@ -269,7 +269,7 @@ public class PositionedBoxesTests
 
     /// <summary>Negative insets place outside.</summary>
     [Test]
-    public void NegativeInsets_PlaceOutside()
+    public void NegativeInsetsPlaceOutside()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.FromPx(-20f), Length.Auto, Length.Auto, Length.FromPx(-10f)); });
         var root = RootAt(0f, 0f, 800f, 600f, s => s.Position = Position.Relative, child);
@@ -280,7 +280,7 @@ public class PositionedBoxesTests
 
     /// <summary>Na n insets stay finite.</summary>
     [Test]
-    public void NaNInsets_StayFinite()
+    public void NaNInsetsStayFinite()
     {
         var child = TestBoxes.Box(Display.Block, s => { s.Position = Position.Absolute; s.Width = Length.FromPx(50f); s.Height = Length.FromPx(30f); s.Inset = new Edges<Length>(Length.FromPx(float.NaN), Length.Auto, Length.Auto, Length.FromPx(float.NaN)); });
         var root = RootAt(0f, 0f, 800f, 600f, s => s.Position = Position.Relative, child);
@@ -292,9 +292,9 @@ public class PositionedBoxesTests
 
     /// <summary>Seeded fuzz: insets Stay Finite And Complete - never throws and stays bounded.</summary>
     [Test]
-    public void Fuzz_SeededInsetsStayFiniteAndComplete()
+    public void FuzzSeededInsetsStayFiniteAndComplete()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         for (int i = 0; i < 200; i++)
         {
             float left = (float)(rng.NextDouble() * 2000.0 - 1000.0);
@@ -320,7 +320,7 @@ public class PositionedBoxesTests
 
     /// <summary>Load deep chain and many siblings complete.</summary>
     [Test]
-    public void Load_DeepChainAndManySiblingsComplete()
+    public void LoadDeepChainAndManySiblingsComplete()
     {
         var deepest = TestBoxes.Box(Display.Block, s => { s.Position = Position.Relative; s.Width = Length.FromPx(10f); s.Height = Length.FromPx(10f); });
         deepest.X = 0f; deepest.Y = 0f;

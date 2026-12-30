@@ -8,7 +8,7 @@ namespace HtmlUi.Engine;
 internal sealed class ClickActions(Document document, FocusController focus, SelectInput selects, Action<Element> focusLabelled)
 {
     /// <summary>Raised when a control was clicked or submitted and no listener prevented it.</summary>
-    public event Action<Element>? Activated;
+    public event EventHandler<ActivatedEventArgs>? Activated;
 
     /// <summary>True while a click is being processed; a handler that submits again must not recurse through here.</summary>
     private bool isClicking;
@@ -76,12 +76,12 @@ internal sealed class ClickActions(Document document, FocusController focus, Sel
             if (!labelled.DispatchEvent(new UiEvent("click"))) return;
             FormInput.Click(labelled);
             ElementCommands.Run(labelled);
-            Activated?.Invoke(labelled);
+            Activated?.Invoke(this, new ActivatedEventArgs(labelled));
             return;
         }
         if (control.HasAttribute("disabled")) return; // A listener may have disabled it.
         if (!selects.Click(control)) FormInput.Click(control);
         ElementCommands.Run(control);
-        Activated?.Invoke(control);
+        Activated?.Invoke(this, new ActivatedEventArgs(control));
     }
 }

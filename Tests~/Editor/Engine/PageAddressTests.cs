@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Page address resolution: schemed references stay, relative ones go to the loader.</summary>
 [TestFixture]
-public class PageAddressTests
+internal class PageAddressTests
 {
     /// <summary>Fake loader: joins base and reference with a slash and records the last call.</summary>
     private sealed class FakeLoader : IResourceLoader
@@ -107,7 +107,7 @@ public class PageAddressTests
     [Test]
     public void SeededFuzzNeverThrows()
     {
-        var rng = new Random(24680);
+        var rng = new SeededRandom(24680);
         string[] fragments = { "a", "/", ":", ".", "https", "data", "runtime", "C", "?", "#", " ", "" };
         var loader = new FakeLoader();
         for (int i = 0; i < 2000; i++)

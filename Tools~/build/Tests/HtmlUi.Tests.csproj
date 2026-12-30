@@ -16,9 +16,12 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="nunit" Version="3.14.0" />
+    <!-- Compile-checks the fenced examples in the docs (DocSnippets); test-only. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" PrivateAssets="all" />
+    <ProjectReference Include="$(HtmlUiTests)/Conformance/UnityStubs.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="$(HtmlUiTests)/**/*.cs" />
+    <Compile Include="$(HtmlUiTests)/**/*.cs" Exclude="$(HtmlUiTests)/Conformance/UnityStubs/**/*.cs;$(HtmlUiTests)/Conformance/UnityStubs.csproj;$(HtmlUiTests)/Conformance/obj/**/*.cs" />
     <Compile Include="$(HtmlUiSource)/Unity/HotReload/ChangeDebounce.cs" />
     <Compile Include="$(HtmlUiSource)/Unity/Input/NavigationRepeat.cs" />
     <Compile Include="$(HtmlUiSource)/Unity/Input/KeyRepeat.cs" />

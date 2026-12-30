@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Animation;
 
 /// <summary>Keyframe animations from stylesheet text to computed style.</summary>
-public sealed class KeyframeAnimationTests
+internal sealed class KeyframeAnimationTests
 {
     /// <summary>Shared test colours.</summary>
     private static readonly Color4 Red = new(1f, 0f, 0f, 1f), Blue = new(0f, 0f, 1f, 1f);
@@ -26,7 +26,7 @@ public sealed class KeyframeAnimationTests
     {
         var page = Page("animation: go 2s linear infinite", "@keyframes go { from { translate: 10px 100px } to { translate: 30px 0 } }");
         Assert.AreEqual(10f, page.Style().TranslateX.Px, 1e-4f);
-        Assert.AreEqual(DirtyFlags.Paint, page.At(0.5));
+        Assert.AreEqual(DirtyKind.Paint, page.At(0.5));
         Assert.AreEqual(15f, page.Style().TranslateX.Px, 1e-4f);
         Assert.AreEqual(75f, page.Style().TranslateY.Px, 1e-4f);
         page.At(2.5);
@@ -58,10 +58,10 @@ public sealed class KeyframeAnimationTests
     {
         var page = Page("color: red; animation: blink .5s steps(1) infinite", "@keyframes blink { 50% { color: blue } }");
         Assert.AreEqual(Red, page.Style().Color);
-        Assert.AreEqual(DirtyFlags.None, page.At(0.2));
-        Assert.AreEqual(DirtyFlags.Paint, page.At(0.25));
+        Assert.AreEqual(DirtyKind.None, page.At(0.2));
+        Assert.AreEqual(DirtyKind.Paint, page.At(0.25));
         Assert.AreEqual(Blue, page.Style().Color);
-        Assert.AreEqual(DirtyFlags.None, page.At(0.49));
+        Assert.AreEqual(DirtyKind.None, page.At(0.49));
         page.At(0.51);
         Assert.AreEqual(Red, page.Style().Color);
     }
@@ -79,7 +79,7 @@ public sealed class KeyframeAnimationTests
     [Test] public void StepsHoldStillBetweenJumps()
     {
         var page = Page("animation: trail .36s steps(3) infinite", "@keyframes trail { from { translate: -36px 0 } to { translate: -84px 0 } }");
-        Assert.AreEqual(DirtyFlags.None, page.At(0.11));
+        Assert.AreEqual(DirtyKind.None, page.At(0.11));
         Assert.AreEqual(-36f, page.Style().TranslateX.Px, 1e-4f);
         page.At(0.13);
         Assert.AreEqual(-52f, page.Style().TranslateX.Px, 1e-4f);
@@ -106,7 +106,7 @@ public sealed class KeyframeAnimationTests
     [Test] public void WidthAnimationNeedsLayout()
     {
         var page = Page("animation: grow 1s linear", "@keyframes grow { from { width: 0 } to { width: 100px } }");
-        Assert.AreEqual(DirtyFlags.Layout, page.At(0.5) & DirtyFlags.Layout);
+        Assert.AreEqual(DirtyKind.Layout, page.At(0.5) & DirtyKind.Layout);
         Assert.AreEqual(50f, page.Style().Width.Px, 1e-4f);
     }
 

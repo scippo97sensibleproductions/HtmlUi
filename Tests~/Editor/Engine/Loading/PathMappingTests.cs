@@ -6,10 +6,10 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Page-path mapping: inside-root rules, escapes, queries and external homes.</summary>
 [TestFixture]
-public sealed class PathMappingTests
+internal sealed class PathMappingTests
 {
     /// <summary>Path Combine.</summary>
-    private string Root => Path.Combine(Path.GetTempPath(), "htmlui-path-test", "ui");
+    private static string Root => Path.Combine(Path.GetTempPath(), "htmlui-path-test", "ui");
 
     /// <summary>Simple relative maps inside root.</summary>
     [Test]

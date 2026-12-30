@@ -323,7 +323,7 @@ internal sealed class QuadEmitter
     }
 
     /// <summary>Center/half-size of the shading box (explicit, or the shape rect).</summary>
-    private (float Cx, float Cy, float Hx, float Hy) ShapeBox(in QuadShape shape)
+    private static (float Cx, float Cy, float Hx, float Hy) ShapeBox(in QuadShape shape)
     {
         float cx = shape.BoxHx > 0f ? shape.BoxCx : shape.X + shape.W * 0.5f;
         float cy = shape.BoxHy > 0f ? shape.BoxCy : shape.Y + shape.H * 0.5f;
@@ -393,11 +393,11 @@ internal sealed class QuadEmitter
     }
 
     /// <summary>Texture u at a local x within the shape rect.</summary>
-    private float UAt(in QuadShape shape, float localX) =>
+    private static float UAt(in QuadShape shape, float localX) =>
         shape.U0 + (localX - shape.X) / (shape.W > 0f ? shape.W : 1f) * (shape.U1 - shape.U0);
 
     /// <summary>Texture v at a local y.</summary>
-    private float VAt(in QuadShape shape, float localY) =>
+    private static float VAt(in QuadShape shape, float localY) =>
         shape.V0 + (localY - shape.Y) / (shape.H > 0f ? shape.H : 1f) * (shape.V1 - shape.V0);
 
     /// <summary>Replaces non-finite vertex fields and clamps colours/radii so bad styles cannot poison the GPU.</summary>

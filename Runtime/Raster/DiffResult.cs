@@ -1,8 +1,10 @@
 #nullable enable
+using System;
+
 namespace HtmlUi.Raster;
 
 /// <summary>Result of an image comparison; percentages are 0..100, errors are 0..255.</summary>
-public readonly struct DiffResult
+public readonly struct DiffResult : IEquatable<DiffResult>
 {
     /// <summary>Share of pixels differing by more than the tolerance, 0..100.</summary>
     public double DifferentPixelPercent { get; }
@@ -20,4 +22,20 @@ public readonly struct DiffResult
         MeanAbsoluteError = meanAbsoluteError;
         MaxError = maxError;
     }
+
+    /// <summary>Field-wise equality.</summary>
+    public bool Equals(DiffResult other)
+        => DifferentPixelPercent.Equals(other.DifferentPixelPercent) && MeanAbsoluteError.Equals(other.MeanAbsoluteError) && MaxError == other.MaxError;
+
+    /// <summary>Field-wise equality.</summary>
+    public override bool Equals(object? obj) => obj is DiffResult other && Equals(other);
+
+    /// <summary>Hash from the fields.</summary>
+    public override int GetHashCode() => HashCode.Combine(DifferentPixelPercent, MeanAbsoluteError, MaxError);
+
+    /// <summary>Field-wise equality.</summary>
+    public static bool operator ==(DiffResult left, DiffResult right) => left.Equals(right);
+
+    /// <summary>Field-wise inequality.</summary>
+    public static bool operator !=(DiffResult left, DiffResult right) => !left.Equals(right);
 }

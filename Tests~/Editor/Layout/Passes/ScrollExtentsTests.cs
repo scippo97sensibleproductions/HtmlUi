@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Layout.Passes;
 
 /// <summary>Hand-built box trees checked against the CSS scroll size and scroll position rules.</summary>
 [TestFixture]
-public class ScrollExtentsTests
+internal class ScrollExtentsTests
 {
     private const float Tol = 0.01f;
 
@@ -22,7 +22,7 @@ public class ScrollExtentsTests
     }
 
     /// <summary>Apply.</summary>
-    private static void Apply(LayoutBox root) => new ScrollExtents().Apply(root);
+    private static void Apply(LayoutBox root) => ScrollExtents.Apply(root);
 
     /// <summary>Content smaller than box.</summary>
     [Test]
@@ -319,7 +319,7 @@ public class ScrollExtentsTests
     [Test]
     public void SeededFuzzNeverThrowsAndStaysFinite()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         for (int i = 0; i < 200; i++)
         {
             float Pick()

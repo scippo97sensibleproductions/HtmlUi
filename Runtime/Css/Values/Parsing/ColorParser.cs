@@ -12,11 +12,10 @@ internal static class ColorParser
         color = Color4.Transparent;
         if (string.IsNullOrWhiteSpace(text)) return false;
         string t = text.Trim();
-        string lower = t.ToLowerInvariant();
-        if (lower == "transparent") return true;
-        if (lower == "currentcolor") { color = context.CurrentColor; return true; }
+        if (t.Equals("transparent", StringComparison.OrdinalIgnoreCase)) return true;
+        if (t.Equals("currentcolor", StringComparison.OrdinalIgnoreCase)) { color = context.CurrentColor; return true; }
         if (t[0] == '#') return TryParseHex(t, out color);
-        if (NamedColors.All.TryGetValue(lower, out int rgb)) { color = Color4.FromHex(rgb); return true; }
+        if (TryGetNamed(t, out int rgb)) { color = Color4.FromHex(rgb); return true; }
         if (!ValueTokenizer.TryGetFunctionArgs(t, out string name, out string args)) return false;
         return name switch
         {
@@ -121,7 +120,7 @@ internal static class ColorParser
     {
         value01 = 0f;
         string t = token.Trim();
-        if (t.EndsWith("%", StringComparison.Ordinal))
+        if (t.EndsWith('%'))
         {
             if (!ValueTokenizer.TryParseWholeNumber(t[..^1], out float percent)) return false;
             value01 = Clamp01(percent / 100f);
@@ -137,7 +136,7 @@ internal static class ColorParser
     {
         alpha = 1f;
         string t = token.Trim();
-        if (t.EndsWith("%", StringComparison.Ordinal))
+        if (t.EndsWith('%'))
         {
             if (!ValueTokenizer.TryParseWholeNumber(t[..^1], out float percent)) return false;
             alpha = Clamp01(percent / 100f);
@@ -157,10 +156,25 @@ internal static class ColorParser
     {
         value = 0f;
         string t = token.Trim();
-        if (!t.EndsWith("%", StringComparison.Ordinal)) return false;
+        if (!t.EndsWith('%')) return false;
         if (!ValueTokenizer.TryParseWholeNumber(t[..^1], out float percent)) return false;
         value = Clamp01(percent / 100f);
         return true;
+    }
+
+    // Colour names are ASCII keywords; fold A-Z by hand so the lookup key is canonical without a locale (CA1308).
+    private static bool TryGetNamed(string name, out int rgb)
+    {
+        rgb = 0;
+        if (NamedColors.All.TryGetValue(name, out int value)) { rgb = value; return true; }
+        bool hasUpper = false;
+        foreach (char c in name)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return false;
+        var chars = name.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return NamedColors.All.TryGetValue(new string(chars), out rgb);
     }
 
     /// <summary>Clamps to 0..1.</summary>

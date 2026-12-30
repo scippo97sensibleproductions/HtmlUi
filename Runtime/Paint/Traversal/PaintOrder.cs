@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using HtmlUi.Layout;
 
 namespace HtmlUi.Paint;
@@ -26,6 +27,7 @@ public sealed class PaintOrder
     /// <summary>Works out the order again, after a layout, a scroll or a changed style.</summary>
     public void Build(LayoutBox root)
     {
+        ArgumentNullException.ThrowIfNull(root);
         Root = root;
         traversal.Build(root, Sequence);
         foreach (var above in root.TopLayer)

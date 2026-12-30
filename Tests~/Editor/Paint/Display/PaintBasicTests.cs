@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Basic box painting: backgrounds, borders, shadows, opacity and visibility.</summary>
 [TestFixture]
-public sealed class PaintBasicTests
+internal sealed class PaintBasicTests
 {
     /// <summary>Solid background fills border box.</summary>
     [Test]

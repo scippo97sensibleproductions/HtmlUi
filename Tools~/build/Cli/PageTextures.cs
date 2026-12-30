@@ -39,7 +39,7 @@ internal sealed class PageTextures : IRasterTextures
             case TextureKind.Baked:
                 return TryBaked(texture.Id, out result);
             case TextureKind.Image:
-                return texture.Url is { } url && TryImage(url, texture.Repeat, texture.Pixelated, out result);
+                return texture.Address is { } url && TryImage(url, texture.Repeat, texture.Pixelated, out result);
             default:
                 return false;
         }
@@ -51,7 +51,7 @@ internal sealed class PageTextures : IRasterTextures
         result = default;
         if (pageIndex < 0 || pageIndex >= atlas.Pages.Count) return false;
         AtlasPage page = atlas.Pages[pageIndex];
-        result = RasterTexture.Single(page.Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
+        result = RasterTexture.Coverage((byte[])page.Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
         return result.IsValid;
     }
 
@@ -61,7 +61,7 @@ internal sealed class PageTextures : IRasterTextures
         result = default;
         BakedTexture? texture = baked.Get(id);
         if (texture == null) return false;
-        result = new RasterTexture(texture.Rgba, texture.Width, texture.Height, 4, texture.Repeat, false);
+        result = new RasterTexture((byte[])texture.Rgba, texture.Width, texture.Height, 4, texture.Repeat, false);
         return result.IsValid;
     }
 
@@ -71,12 +71,12 @@ internal sealed class PageTextures : IRasterTextures
         result = default;
         if (RuntimeImage.TryGetName(url, out _))
         {
-            result = new RasterTexture(checker.Data, checker.Width, checker.Height, 4, repeat, pixelated);
+            result = new RasterTexture((byte[])checker.Data, checker.Width, checker.Height, 4, repeat, pixelated);
             return true;
         }
         RasterImage? image = images.Get(url);
         if (image == null) return false;
-        result = new RasterTexture(image.Rgba, image.Width, image.Height, 4, repeat, pixelated);
+        result = new RasterTexture((byte[])image.Rgba, image.Width, image.Height, 4, repeat, pixelated);
         return result.IsValid;
     }
 

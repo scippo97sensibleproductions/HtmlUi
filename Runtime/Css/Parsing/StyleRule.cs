@@ -1,4 +1,6 @@
 #nullable enable
+using System.Collections.Generic;
+
 namespace HtmlUi.Css;
 
 /// <summary>One parsed style rule; Order breaks cascade ties after specificity.</summary>
@@ -8,7 +10,7 @@ public sealed record StyleRule
     public required SelectorList Selectors { get; init; }
 
     /// <summary>Declarations as written, in order.</summary>
-    public Declaration[] Declarations { get; init; } = [];
+    public IReadOnlyList<Declaration> Declarations { get; init; } = [];
 
     /// <summary>Condition from an enclosing @media, or null when unconditional.</summary>
     public MediaCondition? Media { get; init; }

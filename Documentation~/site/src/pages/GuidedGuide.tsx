@@ -546,9 +546,9 @@ e.SetAttribute("value", "0.7");  e.RemoveAttribute("disabled");
 e.SetStyle("--progress", "0.4");
 e.OnClick(() => { });
 e.AddEventListener("change", ev => { });`,
-    Events: `page.FocusChanged  += el => { };  // focus sound
-page.HoverChanged  += el => { };  // mouse over control / null
-page.Activated     += el => { };  // any click
+    Events: `page.FocusChanged  += (_, e) => { };  // e.Element: new focus / null, focus sound
+page.HoverChanged  += (_, e) => { };  // e.Element: mouse over control / null
+page.Activated     += (_, e) => { };  // e.Element was clicked
 page.Focus(e);  page.ReducedMotion = true;
 page.Cursor;      // "pointer" etc. — the game shows it
 page.IsDragging;      // a slider, scrollbar or draggable follows the mouse

@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Raster;
 
 /// <summary>Direct checks of the shading functions against the architecture contract formulas.</summary>
 [TestFixture]
-public class PixelShaderTests
+internal class PixelShaderTests
 {
     static PaintVertex BaseVertex(PaintMode mode)
     {

@@ -11,7 +11,7 @@ namespace HtmlUi.Tests.Css.Selectors;
 
 /// <summary>Compares the matcher with a reference that tries every combination, on random trees and selectors.</summary>
 [TestFixture]
-public class RandomMatcherTests
+internal class RandomMatcherTests
 {
     private static readonly string[] Compounds = ["a", "b", ".x", ".y", "*"];
     private static readonly string[] Links = [" ", " > ", " + ", " ~ "];
@@ -20,7 +20,7 @@ public class RandomMatcherTests
     [Test]
     public void SelectorsMatchLikeTheReference()
     {
-        var random = new Random(20261223);
+        var random = new SeededRandom(20261223);
         int matches = 0;
         for (int trial = 0; trial < 3000; trial++)
         {
@@ -39,7 +39,7 @@ public class RandomMatcherTests
     [Test]
     public void HasMatchesLikeTheReference()
     {
-        var random = new Random(777);
+        var random = new SeededRandom(777);
         int matches = 0;
         for (int trial = 0; trial < 1000; trial++)
         {
@@ -62,7 +62,7 @@ public class RandomMatcherTests
     [TestCase(":nth-last-of-type(-n+2)")]
     public void QueriesAgreeWithSingleTests(string selector)
     {
-        elements = RandomTree(new Random(5));
+        elements = RandomTree(new SeededRandom(5));
         var list = Parse(selector);
         // Both forms in one list share the query's position cache.
         CollectionAssert.AreEqual(
@@ -77,11 +77,11 @@ public class RandomMatcherTests
         var html = string.Concat(Enumerable.Repeat("<div>", 200)) + string.Concat(Enumerable.Repeat("</div>", 200));
         var document = HtmlParser.Parse(html, "t.html", new DiagnosticBag());
         const string Selector = "div:has(div div div div div div div p)";
-        document.QuerySelectorAll(Selector).Count();
+        _ = document.QuerySelectorAll(Selector).Count;
         var watch = Stopwatch.StartNew();
-        Assert.AreEqual(0, document.QuerySelectorAll(Selector).Count());
+        Assert.AreEqual(0, document.QuerySelectorAll(Selector).Count);
         Assert.Less(watch.ElapsedMilliseconds, 200);
-        Assert.AreEqual(192, document.QuerySelectorAll("div:has(div div div div div div div div)").Count());
+        Assert.AreEqual(192, document.QuerySelectorAll("div:has(div div div div div div div div)").Count);
     }
 
     /// <summary>Nth over many siblings stays fast.</summary>
@@ -91,7 +91,7 @@ public class RandomMatcherTests
         var html = new StringBuilder("<ul>").Insert(4, "<li>x</li>", 5000).Append("</ul>");
         var document = HtmlParser.Parse(html.ToString(), "t.html", new DiagnosticBag());
         var watch = Stopwatch.StartNew();
-        Assert.AreEqual(2500, document.QuerySelectorAll("li:nth-child(2n+1)").Count());
+        Assert.AreEqual(2500, document.QuerySelectorAll("li:nth-child(2n+1)").Count);
         Assert.Less(watch.ElapsedMilliseconds, 200);
     }
 
@@ -107,7 +107,7 @@ public class RandomMatcherTests
     }
 
     /// <summary>Random a/b tree with x/y classes; returns all elements.</summary>
-    private static List<Element> RandomTree(Random random)
+    private static List<Element> RandomTree(SeededRandom random)
     {
         var document = HtmlParser.Parse("", "t.html", new DiagnosticBag());
         var all = new List<Element>();
@@ -122,7 +122,7 @@ public class RandomMatcherTests
     }
 
     /// <summary>Random compound/combinator chain of a length.</summary>
-    private static (string[] Parts, string[] Links) RandomChain(Random random, int length)
+    private static (string[] Parts, string[] Links) RandomChain(SeededRandom random, int length)
         => ([.. Enumerable.Range(0, length).Select(_ => Compounds[random.Next(Compounds.Length)])],
             [.. Enumerable.Range(0, length).Select(_ => Links[random.Next(Links.Length)])]);
 

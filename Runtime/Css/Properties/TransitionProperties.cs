@@ -15,7 +15,7 @@ internal static class TransitionProperties
     private static readonly LonghandHandler Property = new Longhand<ImmutableArray<string>>("transition-property",
         s => s.TransitionLists.Properties, SetProperties, ParseTransitionProperties)
     {
-        Initial = "all", Affects = DirtyFlags.Paint, Syntax = "none | all | <custom-ident>#",
+        Initial = "all", Affects = DirtyKind.Paint, Syntax = "none | all | <custom-ident>#",
         Description = "Which properties change smoothly instead of at once.", Example = "transition-property: opacity",
         Comparer = PropertiesComparer,
     };
@@ -23,7 +23,7 @@ internal static class TransitionProperties
     private static readonly LonghandHandler Duration = new Longhand<ImmutableArray<float>>("transition-duration",
         s => s.TransitionLists.Durations, SetDurations, AnimationSpecParser.ParseDurations)
     {
-        Initial = "0s", Affects = DirtyFlags.Paint, Syntax = "<time>#",
+        Initial = "0s", Affects = DirtyKind.Paint, Syntax = "<time>#",
         Description = "How long each smooth change takes.", Example = "transition-duration: 0.3s",
         Comparer = FloatsComparer,
     };
@@ -31,7 +31,7 @@ internal static class TransitionProperties
     private static readonly LonghandHandler Delay = new Longhand<ImmutableArray<float>>("transition-delay",
         s => s.TransitionLists.Delays, SetDelays, AnimationSpecParser.ParseDelays)
     {
-        Initial = "0s", Affects = DirtyFlags.Paint, Syntax = "<time>#",
+        Initial = "0s", Affects = DirtyKind.Paint, Syntax = "<time>#",
         Description = "How long to wait before each smooth change starts; a negative value starts partway through.", Example = "transition-delay: -0.1s",
         Comparer = FloatsComparer,
     };
@@ -39,7 +39,7 @@ internal static class TransitionProperties
     private static readonly LonghandHandler TimingFunction = new Longhand<ImmutableArray<Easing>>("transition-timing-function",
         s => s.TransitionLists.Easings, SetEasings, AnimationSpecParser.ParseEasings)
     {
-        Initial = "ease", Affects = DirtyFlags.Paint, Syntax = "<easing-function>#",
+        Initial = "ease", Affects = DirtyKind.Paint, Syntax = "<easing-function>#",
         Description = "The pace of each smooth change from start to finish.", Example = "transition-timing-function: linear",
         Comparer = EasingsComparer,
     };
@@ -105,8 +105,20 @@ internal static class TransitionProperties
             return true;
         }
         if (!AnimationSpecParser.IsIdentifierLike(t)) return false;
-        property = t.ToLowerInvariant();
+        property = ToLowerAscii(t);
         return true;
     }
 
+    // Property names are ASCII keywords; fold A-Z by hand so the stored name never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
+    }
 }

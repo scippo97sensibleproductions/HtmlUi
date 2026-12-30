@@ -10,6 +10,19 @@ internal sealed class CompoundSelectorReader(CssScanner s, int depth, Diagnostic
 {
     private const int MaxNest = 32;
 
+    // Tag and pseudo names are ASCII keywords; fold A-Z by hand so the stored name never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
+    }
+
     /// <summary>Reads the compound and the pseudo-element it ends with, if any.</summary>
     internal (CompoundSelector Compound, PseudoElement PseudoElement) Read()
     {
@@ -35,7 +48,7 @@ internal sealed class CompoundSelectorReader(CssScanner s, int depth, Diagnostic
                 s.Advance();
                 bool dbl = false;
                 if (!s.Eof && s.Cur == ':') { dbl = true; s.Advance(); }
-                string name = ReadIdentRequired("pseudo-class name").ToLowerInvariant();
+                string name = ToLowerAscii(ReadIdentRequired("pseudo-class name"));
                 if (dbl || name is "before" or "after" or "first-line" or "first-letter")
                 {
                     if (name == "before") pe = PseudoElement.Before;
@@ -59,7 +72,7 @@ internal sealed class CompoundSelectorReader(CssScanner s, int depth, Diagnostic
             if (IsIdentStart(c))
             {
                 if (seenPart) throw At("type selector must come first", "move the type selector to the front of the compound");
-                string tag = s.ReadIdent().ToLowerInvariant();
+                string tag = ToLowerAscii(s.ReadIdent());
                 if (tag.Length == 0) throw At("expected a selector", "write a selector such as div, .class or #id");
                 parts.Add(new TagSelector(tag));
                 seenPart = true;

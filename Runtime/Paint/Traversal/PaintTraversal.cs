@@ -141,7 +141,7 @@ internal sealed class PaintTraversal
     }
 
     /// <summary>Children's starting state: own clips, own scroll applied, escapes reset at containing blocks.</summary>
-    private PaintState Inside(LayoutBox box, in PaintStep content, in PaintState state, float opacity)
+    private static PaintState Inside(LayoutBox box, in PaintStep content, in PaintState state, float opacity)
     {
         int clip = content.Clip;
         int polygonClip = content.PolygonClip;

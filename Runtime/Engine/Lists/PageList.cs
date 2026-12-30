@@ -86,7 +86,8 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
         if (heir >= 0) pinned.Add(heir);
         window?.Follow(Count);
         try { Render(); }
-        catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); return; }
+        // The fill callback may throw any exception type; contain it (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { page.Document.ReportListenerThrow("fill", container, ex); return; }
         if (heir >= 0) HandFocusOver(heir, lost!.Value);
     }
 
@@ -150,7 +151,8 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
         if (focused != shownFocus) pinned.Clear();
         if (!window.Follow(Count) && focused == shownFocus && !isOld) return false;
         try { Render(); }
-        catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); return true; }
+        // The fill callback may throw any exception type; contain it (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { page.Document.ReportListenerThrow("fill", container, ex); return true; }
         return true;
     }
 
@@ -164,7 +166,8 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
         if (isNew)
         {
             try { Render(); }
-            catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); }
+            // The fill callback may throw any exception type; contain it (control-flow exceptions excluded).
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { page.Document.ReportListenerThrow("fill", container, ex); }
         }
         return isNew;
     }
@@ -288,7 +291,8 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
         {
             Row row;
             try { row = rows.GetValueOrDefault(identities[index]) ?? Build(items[index]); }
-            catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); continue; }
+            // The fill callback may throw any exception type; contain it (control-flow exceptions excluded).
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { page.Document.ReportListenerThrow("fill", container, ex); continue; }
             if (RowControls.Any(row.Element)) return index;
         }
         return -1;
@@ -321,7 +325,8 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
     private bool HasControl(int index)
     {
         try { return RowControls.Any(Build(items[index]).Element); }
-        catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); return false; }
+        // The fill callback may throw any exception type; contain it (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { page.Document.ReportListenerThrow("fill", container, ex); return false; }
     }
 
     /// <summary>Focuses the same control in another row. A list that the player scrolled away from the focus stays where it is.</summary>

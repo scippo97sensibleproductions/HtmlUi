@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Traversal rules: sibling order, clip restoration, stacking contexts and empty clips.</summary>
 [TestFixture]
-public sealed class PaintWalkTests
+internal sealed class PaintWalkTests
 {
     /// <summary>Opaque red.</summary>
     private static readonly Color4 Red = new(1f, 0f, 0f, 1f);
@@ -18,7 +18,7 @@ public sealed class PaintWalkTests
 
     /// <summary>Siblings after a box with children are painted once each.</summary>
     [Test]
-    public void Siblings_after_a_box_with_children_are_painted_once_each()
+    public void SiblingsAfterABoxWithChildrenArePaintedOnceEach()
     {
         LayoutBox root = Box(0, 0, 100, 100);
         LayoutBox first = Box(0, 0, 10, 10, s => s.BackgroundColor = Red, root);
@@ -30,7 +30,7 @@ public sealed class PaintWalkTests
 
     /// <summary>Hit order lists every box once.</summary>
     [Test]
-    public void Hit_order_lists_every_box_once()
+    public void HitOrderListsEveryBoxOnce()
     {
         LayoutBox root = Box(0, 0, 100, 100);
         LayoutBox first = Box(0, 0, 10, 10, null, root);
@@ -44,7 +44,7 @@ public sealed class PaintWalkTests
 
     /// <summary>Clip still applies to the sibling after an escaping box.</summary>
     [Test]
-    public void Clip_still_applies_to_the_sibling_after_an_escaping_box()
+    public void ClipStillAppliesToTheSiblingAfterAnEscapingBox()
     {
         LayoutBox root = Box(0, 0, 100, 100, s => s.Position = Position.Relative);
         LayoutBox clip = Box(0, 0, 20, 20, s => s.OverflowX = s.OverflowY = Overflow.Hidden, root);
@@ -55,7 +55,7 @@ public sealed class PaintWalkTests
 
     /// <summary>Z index competes across parents of one stacking context.</summary>
     [Test]
-    public void Z_index_competes_across_parents_of_one_stacking_context()
+    public void ZIndexCompetesAcrossParentsOfOneStackingContext()
     {
         LayoutBox root = Box(0, 0, 100, 100);
         LayoutBox a = Box(0, 0, 50, 50, null, root);
@@ -66,7 +66,7 @@ public sealed class PaintWalkTests
 
     /// <summary>Children of a collapsed box with hidden overflow are invisible.</summary>
     [Test]
-    public void Children_of_a_collapsed_box_with_hidden_overflow_are_invisible()
+    public void ChildrenOfACollapsedBoxWithHiddenOverflowAreInvisible()
     {
         LayoutBox root = Box(0, 0, 100, 100);
         LayoutBox clip = Box(0, 0, 50, 0, s => s.OverflowX = s.OverflowY = Overflow.Hidden, root);
@@ -76,7 +76,7 @@ public sealed class PaintWalkTests
 
     /// <summary>Scale zero hides the box.</summary>
     [Test]
-    public void Scale_zero_hides_the_box()
+    public void ScaleZeroHidesTheBox()
     {
         LayoutBox root = Box(0, 0, 100, 100);
         Box(0, 0, 50, 50, s => { s.ScaleX = 0f; s.ScaleY = 0f; s.BackgroundColor = Red; }, root);

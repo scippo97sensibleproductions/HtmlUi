@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine.Lists;
 
 /// <summary>A virtual list looks and reacts like a complete one, with few rows.</summary>
-public sealed class VirtualListTests
+internal sealed class VirtualListTests
 {
     /// <summary>10 visible rows, 4 spare ones on both sides, both ends, the focus and its neighbours.</summary>
     private const int MaxRows = 24;

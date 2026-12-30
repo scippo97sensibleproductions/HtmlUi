@@ -95,21 +95,21 @@ public sealed class UiPage
     public bool ReducedMotion { get => frame.ReducedMotion; set => frame.ReducedMotion = value; }
 
     /// <summary>Raised when the focus moves, with null when nothing has it any more.</summary>
-    public event Action<Element?> FocusChanged
+    public event EventHandler<FocusChangedEventArgs> FocusChanged
     {
         add => input.FocusChanged += value;
         remove => input.FocusChanged -= value;
     }
 
     /// <summary>Raised when the pointer comes over another control that can be used, with null when it is over none.</summary>
-    public event Action<Element?> HoverChanged
+    public event EventHandler<HoverChangedEventArgs> HoverChanged
     {
         add => input.HoverChanged += value;
         remove => input.HoverChanged -= value;
     }
 
     /// <summary>Raised when a control was clicked or submitted and no listener prevented it.</summary>
-    public event Action<Element> Activated
+    public event EventHandler<ActivatedEventArgs> Activated
     {
         add => input.Activated += value;
         remove => input.Activated -= value;
@@ -147,21 +147,21 @@ public sealed class UiPage
     /// <summary>Runs the pipeline once, then re-runs focus/hover follow-ups while listeners change the page.</summary>
     private bool Refresh(double timeSeconds)
     {
-        bool documentChanged = Document.Dirty != DirtyFlags.None || inputPending;
+        bool documentChanged = Document.Dirty != DirtyKind.None || inputPending;
         inputPending = false;
         documentChanged |= FollowLists(isLaidOut: false);
         bool changed = UpdateFrame(timeSeconds);
         input.Field?.Update(timeSeconds);
-        if (!changed && !documentChanged && Document.Dirty == DirtyFlags.None) return false;
+        if (!changed && !documentChanged && Document.Dirty == DirtyKind.None) return false;
         if (documentChanged) input.Refresh();
         else input.RefreshHover();
         // Focus and hover that follow a change belong to the same frame, also when their listeners change the page again.
-        for (int pass = 0; pass < MaxPasses && Document.Dirty != DirtyFlags.None; pass++)
+        for (int pass = 0; pass < MaxPasses && Document.Dirty != DirtyKind.None; pass++)
         {
             UpdateFrame(timeSeconds);
             input.Refresh();
         }
-        if (Document.Dirty != DirtyFlags.None)
+        if (Document.Dirty != DirtyKind.None)
         {
             UpdateFrame(timeSeconds);
             inputPending = true; // The next update brings focus and hover in line.
@@ -196,7 +196,7 @@ public sealed class UiPage
     internal bool LayOutRows()
     {
         if (lastUpdate is not { } time) return false;
-        if (Document.Dirty != DirtyFlags.None) redrawPending |= inputPending |= UpdateFrame(time);
+        if (Document.Dirty != DirtyKind.None) redrawPending |= inputPending |= UpdateFrame(time);
         return true;
     }
 
@@ -339,7 +339,7 @@ public sealed class UiPage
     public bool Focus(Element element, bool visible = true)
     {
         CheckThread();
-        if (lastUpdate is { } time && Document.Dirty != DirtyFlags.None) redrawPending |= Refresh(time);
+        if (lastUpdate is { } time && Document.Dirty != DirtyKind.None) redrawPending |= Refresh(time);
         return input.Focus(element, visible);
     }
 

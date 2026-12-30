@@ -3,6 +3,11 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>14.0</LangVersion>
+    <!-- All .NET analyzers (CA rules) at latest: every stable rule enabled as a warning.
+         Triage rule by rule toward errors; no rule may be disabled or suppressed to silence it.
+         No global.json pin: the active SDK's bundled analyzers apply. -->
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <!-- Unity assembly definitions do not see references of references; build under the same rule. -->
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <Nullable>disable</Nullable>

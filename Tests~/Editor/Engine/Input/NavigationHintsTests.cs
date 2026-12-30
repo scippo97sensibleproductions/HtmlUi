@@ -8,14 +8,27 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Explicit directional hints stored as attributes on an element.</summary>
 [TestFixture]
-public sealed class NavigationHintsTests
+internal sealed class NavigationHintsTests
 {
     /// <summary>By id.</summary>
     private static Element ById(Document doc, string id) => doc.GetElementById(id);
 
+    // Direction names are ASCII; fold A-Z by hand so the attribute name never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
+    }
+
     /// <summary>Try get right hash id resolves.</summary>
     [Test]
-    public void TryGet_Right_HashIdResolves()
+    public void TryGetRightHashIdResolves()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-right="#b">A</button><button id="b">B</button></body></html>
@@ -27,7 +40,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get right bare id resolves.</summary>
     [Test]
-    public void TryGet_Right_BareIdResolves()
+    public void TryGetRightBareIdResolves()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-right="b">A</button><button id="b">B</button></body></html>
@@ -39,7 +52,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get left resolves left hint only.</summary>
     [Test]
-    public void TryGet_Left_ResolvesLeftHintOnly()
+    public void TryGetLeftResolvesLeftHintOnly()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-left="#l" data-nav-right="#r">A</button><button id="l">L</button><button id="r">R</button></body></html>
@@ -55,7 +68,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get up and down resolve.</summary>
     [Test]
-    public void TryGet_UpAndDown_Resolve()
+    public void TryGetUpAndDownResolve()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-up="#u" data-nav-down="#d">A</button><button id="u">U</button><button id="d">D</button></body></html>
@@ -69,7 +82,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get none stops movement.</summary>
     [Test]
-    public void TryGet_NoneStopsMovement()
+    public void TryGetNoneStopsMovement()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-right="none">A</button><button id="b">B</button></body></html>
@@ -81,7 +94,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get none is case insensitive and trimmed.</summary>
     [Test]
-    public void TryGet_NoneIsCaseInsensitiveAndTrimmed()
+    public void TryGetNoneIsCaseInsensitiveAndTrimmed()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-down="  NONE  ">A</button></body></html>
@@ -93,7 +106,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get missing attribute falls back.</summary>
     [Test]
-    public void TryGet_MissingAttributeFallsBack()
+    public void TryGetMissingAttributeFallsBack()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a">A</button></body></html>
@@ -105,7 +118,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get blank attribute falls back.</summary>
     [Test]
-    public void TryGet_BlankAttributeFallsBack()
+    public void TryGetBlankAttributeFallsBack()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-right="   ">A</button><button id="b">B</button></body></html>
@@ -117,7 +130,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get unknown id falls back.</summary>
     [Test]
-    public void TryGet_UnknownIdFallsBack()
+    public void TryGetUnknownIdFallsBack()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-right="#missing">A</button><button id="b">B</button></body></html>
@@ -129,7 +142,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get hash only falls back.</summary>
     [Test]
-    public void TryGet_HashOnlyFallsBack()
+    public void TryGetHashOnlyFallsBack()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-right="#">A</button></body></html>
@@ -141,7 +154,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get whitespace around id is trimmed.</summary>
     [Test]
-    public void TryGet_WhitespaceAroundIdIsTrimmed()
+    public void TryGetWhitespaceAroundIdIsTrimmed()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-right="  #b  ">A</button><button id="b">B</button></body></html>
@@ -153,7 +166,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get null element falls back.</summary>
     [Test]
-    public void TryGet_NullElementFallsBack()
+    public void TryGetNullElementFallsBack()
     {
         Assert.That(NavigationHints.TryGet(null, NavDirection.Right, out Element target), Is.False);
         Assert.That(target, Is.Null);
@@ -161,7 +174,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get invalid direction falls back.</summary>
     [Test]
-    public void TryGet_InvalidDirectionFallsBack()
+    public void TryGetInvalidDirectionFallsBack()
     {
         Document doc = HtmlParser.Parse("""
             <html><body><button id="a" data-nav-right="#b">A</button><button id="b">B</button></body></html>
@@ -173,7 +186,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get detached element with unknown id falls back.</summary>
     [Test]
-    public void TryGet_DetachedElementWithUnknownIdFallsBack()
+    public void TryGetDetachedElementWithUnknownIdFallsBack()
     {
         var doc = new Document();
         Element a = doc.CreateElement("button");
@@ -184,7 +197,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Try get detached element with none still stops.</summary>
     [Test]
-    public void TryGet_DetachedElementWithNoneStillStops()
+    public void TryGetDetachedElementWithNoneStillStops()
     {
         var doc = new Document();
         Element a = doc.CreateElement("button");
@@ -195,9 +208,9 @@ public sealed class NavigationHintsTests
 
     /// <summary>Seeded fuzz: try Get Never Throws And Obeys Contract - never throws and stays bounded.</summary>
     [Test]
-    public void TryGet_SeededFuzz_NeverThrowsAndObeysContract()
+    public void TryGetSeededFuzzNeverThrowsAndObeysContract()
     {
-        var random = new Random(8675309);
+        var random = new SeededRandom(8675309);
         string[] values =
         [
             "", " ", "#b", "b", "none", "NONE", "#missing", "  #b ", "#", "##", "#b extra", "B", "none ", " noNe",
@@ -205,7 +218,7 @@ public sealed class NavigationHintsTests
         for (int trial = 0; trial < 300; trial++)
         {
             string value = values[random.Next(values.Length)];
-            string escaped = value.Replace("\"", "&quot;");
+            string escaped = value.Replace("\"", "&quot;", StringComparison.Ordinal);
             Document doc = HtmlParser.Parse(
                 $"""
                 <html><body><button id="a" data-nav-right="{escaped}" data-nav-down="{escaped}" data-nav-left="{escaped}" data-nav-up="{escaped}">A</button><button id="b">B</button></body></html>
@@ -221,7 +234,7 @@ public sealed class NavigationHintsTests
                 }
                 else if (target is null)
                 {
-                    Assert.That(string.Equals(a.GetAttribute("data-nav-" + dir.ToString().ToLowerInvariant())?.Trim(), "none", StringComparison.OrdinalIgnoreCase), Is.True,
+                    Assert.That(string.Equals(a.GetAttribute("data-nav-" + ToLowerAscii(dir.ToString()))?.Trim(), "none", StringComparison.OrdinalIgnoreCase), Is.True,
                         $"trial {trial} dir {dir} value '{value}'");
                 }
                 else
@@ -234,7 +247,7 @@ public sealed class NavigationHintsTests
 
     /// <summary>Load test thousands of hinted elements completes.</summary>
     [Test]
-    public void LoadTest_ThousandsOfHintedElements_Completes()
+    public void LoadTestThousandsOfHintedElementsCompletes()
     {
         var parts = new List<string> { "<html><body>" };
         for (int i = 0; i < 5000; i++)

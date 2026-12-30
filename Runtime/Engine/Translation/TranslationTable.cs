@@ -49,6 +49,7 @@ public sealed class TranslationTable
     /// <summary>The text as it stands in a file: on one line, without spaces around it.</summary>
     public static string KeyOf(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         var key = new StringBuilder(text.Length);
         foreach (char c in text)
         {

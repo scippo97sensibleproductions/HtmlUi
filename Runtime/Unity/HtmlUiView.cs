@@ -129,7 +129,7 @@ public sealed class HtmlUiView : MonoBehaviour
     {
         bool sizeChanged = runtime.Register(name, texture, everyFrame);
         if (sizeChanged && host?.Current?.Document != null)
-            host.Current.Document.Invalidate(DirtyFlags.Layout);
+            host.Current.Document.Invalidate(DirtyKind.Layout);
     }
 
     /// <summary>Marks a runtime texture changed so the next frame redraws.</summary>
@@ -140,7 +140,7 @@ public sealed class HtmlUiView : MonoBehaviour
     {
         bool had = runtime.Unregister(name);
         if (had && host?.Current?.Document != null)
-            host.Current.Document.Invalidate(DirtyFlags.Layout);
+            host.Current.Document.Invalidate(DirtyKind.Layout);
     }
 
     /// <summary>Reloads the current page from disk and raises Loaded again.</summary>

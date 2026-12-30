@@ -10,8 +10,12 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Cli;
 
 /// <summary>The htmlui preview states: showing, classing, opening and checking without editing the page.</summary>
-public sealed class CliStatesTests
+internal sealed class CliStatesTests
 {
+    private static readonly string[] ExpectedCheckFiresEventsAndFollowsTheRadioGroup = new[] { "change agree", "change tab-other" };
+    private static readonly string[] ExpectedRepeatedFlagsCollectInOrder = new[] { "a", "b", "c" };
+    private static readonly string[] ExpectedRepeatedFlagsCollectInOrder2 = new[] { "d" };
+    private static readonly string[] ExpectedRepeatedFlagsCollectInOrder3 = new[] { "e", "f" };
     /// <summary>Loads a page from memory, like the engine tests do.</summary>
     private static UiPage Open(string body, string styles = "")
     {
@@ -78,7 +82,7 @@ public sealed class CliStatesTests
         Assert.IsTrue(Get(page, "agree").HasAttribute("checked"));
         Assert.IsTrue(Get(page, "tab-other").HasAttribute("checked"));
         Assert.IsFalse(Get(page, "tab-rules").HasAttribute("checked"), "The radio group moved to the checked one.");
-        CollectionAssert.AreEquivalent(new[] { "change agree", "change tab-other" }, heard);
+        CollectionAssert.AreEquivalent(ExpectedCheckFiresEventsAndFollowsTheRadioGroup, heard);
     }
 
     [Test] public void UnknownNamesAreReportedWithTheFlag()
@@ -111,9 +115,9 @@ public sealed class CliStatesTests
     {
         var line = Parse("render", "t.html", "-o", "o.png", "--show", "a,b", "--show", "c", "--class", "x:one,y:two",
             "--open", "d", "--check", "e", "--check", "f");
-        CollectionAssert.AreEqual(new[] { "a", "b", "c" }, line.States.Shows);
-        CollectionAssert.AreEqual(new[] { "d" }, line.States.Opens);
-        CollectionAssert.AreEqual(new[] { "e", "f" }, line.States.Checks);
+        CollectionAssert.AreEqual(ExpectedRepeatedFlagsCollectInOrder, line.States.Shows);
+        CollectionAssert.AreEqual(ExpectedRepeatedFlagsCollectInOrder2, line.States.Opens);
+        CollectionAssert.AreEqual(ExpectedRepeatedFlagsCollectInOrder3, line.States.Checks);
         Assert.AreEqual(("x", "one"), line.States.Classes[0]);
         Assert.AreEqual(("y", "two"), line.States.Classes[1]);
         Assert.IsTrue(line.States.HasAny);
@@ -125,7 +129,7 @@ public sealed class CliStatesTests
     {
         string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"htmlui-check-{System.Guid.NewGuid():N}.html");
         System.IO.File.WriteAllText(file, "<!doctype html><html><head><title>t</title><style>p { colr: red }</style></head><body><p>hi</p></body></html>");
-        try { Assert.AreEqual(1, new CheckCommand().Run(Parse("check", file))); }
+        try { Assert.AreEqual(1, CheckCommand.Run(Parse("check", file))); }
         finally { System.IO.File.Delete(file); }
     }
 }

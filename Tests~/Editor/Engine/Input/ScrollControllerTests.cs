@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Engine;
 
     /// <summary>Hand-built box trees proving wheel hunting, clamping and least-scroll reveal.</summary>
     [TestFixture]
-    public sealed class ScrollControllerTests
+    internal sealed class ScrollControllerTests
     {
         /// <summary>Page.</summary>
         private static Document Page(string html = "<html><body><div id=\"a\">x</div></body></html>")
@@ -236,14 +236,14 @@ namespace HtmlUi.Tests.Engine;
             Assert.AreEqual(2, count);
             Assert.AreEqual("scroll", seenType);
             Assert.IsFalse(seenBubbles);
-            Assert.AreEqual(DirtyFlags.Paint, doc.Dirty);
+            Assert.AreEqual(DirtyKind.Paint, doc.Dirty);
             // At max on both axes a further wheel changes nothing.
             Assert.IsTrue(ctl.Wheel(box, 1000f, 1000f));
             count = 0;
             doc.ClearDirty();
             Assert.IsFalse(ctl.Wheel(box, 10f, 10f));
             Assert.AreEqual(0, count);
-            Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+            Assert.AreEqual(DirtyKind.None, doc.Dirty);
         }
 
         /// <summary>Scroll into view reveal below moves least.</summary>
@@ -288,7 +288,7 @@ namespace HtmlUi.Tests.Engine;
             doc.ClearDirty();
             Assert.IsFalse(ctl.ScrollIntoView(child));
             Assert.AreEqual(100f, anc.ScrollY);
-            Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+            Assert.AreEqual(DirtyKind.None, doc.Dirty);
         }
 
         /// <summary>Scroll into view larger than view aligns start edge.</summary>
@@ -427,7 +427,7 @@ namespace HtmlUi.Tests.Engine;
             doc.ClearDirty();
             Assert.IsFalse(ctl.ScrollIntoView(child));
             Assert.AreEqual(0, count);
-            Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+            Assert.AreEqual(DirtyKind.None, doc.Dirty);
         }
 
         /// <summary>Scroll into view fires event on change.</summary>
@@ -445,7 +445,7 @@ namespace HtmlUi.Tests.Engine;
             doc.ClearDirty();
             Assert.IsTrue(ctl.ScrollIntoView(child));
             Assert.AreEqual(1, count);
-            Assert.AreEqual(DirtyFlags.Paint, doc.Dirty);
+            Assert.AreEqual(DirtyKind.Paint, doc.Dirty);
         }
 
         /// <summary>Scroll into view skips box itself.</summary>
@@ -467,7 +467,7 @@ namespace HtmlUi.Tests.Engine;
         {
             var doc = Page();
             var ctl = new ScrollController(doc);
-            var rng = new Random(12345);
+            var rng = new SeededRandom(12345);
             for (int i = 0; i < 500; i++)
             {
                 float w = 50f + rng.Next(0, 200);

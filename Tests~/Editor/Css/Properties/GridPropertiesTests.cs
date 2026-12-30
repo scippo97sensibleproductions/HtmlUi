@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace HtmlUi.Tests.Css.Properties;
 
-public sealed class GridPropertiesTests
+internal sealed class GridPropertiesTests
 {
     private static GridTrackSize Px(float px) => GridTrackSize.Of(Length.FromPx(px));
 

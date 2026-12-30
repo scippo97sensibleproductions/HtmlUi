@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Layout.Formatting;
 
 /// <summary>Block stacking with collapsing margins, checked against hand-worked CSS values.</summary>
 [TestFixture]
-public class BlockFormattingTests
+internal class BlockFormattingTests
 {
     private const float Tol = 0.01f;
 
@@ -35,7 +35,7 @@ public class BlockFormattingTests
     }
 
     /// <summary>Container.</summary>
-    private LayoutBox Container(ComputedStyle style, params LayoutBox[] children)
+    private static LayoutBox Container(ComputedStyle style, params LayoutBox[] children)
     {
         LayoutBox container = TestBoxes.Box(Display.Block, s => { }, children);
         container.Style = style ?? new ComputedStyle { Display = Display.Block };
@@ -496,7 +496,7 @@ public class BlockFormattingTests
     [Test]
     public void SeededRandomListsKeepChildrenOrdered()
     {
-        var rng = new Random(42);
+        var rng = new SeededRandom(42);
         for (int trial = 0; trial < 100; trial++)
         {
             int count = rng.Next(1, 25);

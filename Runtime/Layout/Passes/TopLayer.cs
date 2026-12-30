@@ -29,7 +29,7 @@ internal sealed class TopLayer(BoxTreeBuilder builder, IBoxLayout boxes)
         if (size.Width < anchor.Width && picker.Style.Width.IsAuto)
             boxes.Layout(picker, input with { ForcedWidth = BoxSizer.ClampWidth(picker, Math.Min(anchor.Width, width), width) });
         new PositionedBoxes(boxes).Apply(picker);
-        new ScrollExtents().Apply(picker);
+        ScrollExtents.Apply(picker);
         select.SetPickerBox(picker);
         return new TopLayerBox(picker, anchor, width, height);
     }

@@ -7,11 +7,11 @@ namespace HtmlUi.Tests.Css.Parsing;
 
 /// <summary>CSS escape decoding and scanner range behaviour; expected values are derived from the CSS tokenisation rules.</summary>
 [TestFixture]
-public class CssScannerTests
+internal class CssScannerTests
 {
     /// <summary>Hex escape two digits then space consumes the one space.</summary>
     [Test]
-    public void HexEscape_TwoDigitsThenSpace_ConsumesTheOneSpace()
+    public void HexEscapeTwoDigitsThenSpaceConsumesTheOneSpace()
     {
         // Rule: \41 is U+0041 'A'; the one following whitespace (space) is consumed, then 'b' is literal.
         Assert.AreEqual("Ab", CssScanner.DecodeEscapes("\\41 b"));
@@ -19,7 +19,7 @@ public class CssScannerTests
 
     /// <summary>Hex escape six digits leaves seventh digit alone.</summary>
     [Test]
-    public void HexEscape_SixDigits_LeavesSeventhDigitAlone()
+    public void HexEscapeSixDigitsLeavesSeventhDigitAlone()
     {
         // Rule: at most 6 hex digits are consumed; \000041 is U+0041 'A' and the 'b' is literal.
         Assert.AreEqual("Ab", CssScanner.DecodeEscapes("\\000041b"));
@@ -27,7 +27,7 @@ public class CssScannerTests
 
     /// <summary>Hex escape astral plane makes one code point.</summary>
     [Test]
-    public void HexEscape_AstralPlane_MakesOneCodePoint()
+    public void HexEscapeAstralPlaneMakesOneCodePoint()
     {
         // Rule: \1F600 is U+1F600, one code point stored as a surrogate pair in UTF-16.
         string actual = CssScanner.DecodeEscapes("\\1F600");
@@ -37,7 +37,7 @@ public class CssScannerTests
 
     /// <summary>Hex escape zero surrogate and too large are replacement char.</summary>
     [Test]
-    public void HexEscape_ZeroSurrogateAndTooLarge_AreReplacementChar()
+    public void HexEscapeZeroSurrogateAndTooLargeAreReplacementChar()
     {
         // Rule: zero, surrogates and values above U+10FFFF are parse errors replaced by U+FFFD.
         Assert.AreEqual("\uFFFD", CssScanner.DecodeEscapes("\\0"));
@@ -47,7 +47,7 @@ public class CssScannerTests
 
     /// <summary>Backslash line break vanishes for lf and cr lf.</summary>
     [Test]
-    public void BackslashLineBreak_Vanishes_ForLfAndCrLf()
+    public void BackslashLineBreakVanishesForLfAndCrLf()
     {
         // Rule: a backslash before a line break is a line continuation; \r\n counts as one line break.
         Assert.AreEqual("ab", CssScanner.DecodeEscapes("a\\\nb"));
@@ -56,7 +56,7 @@ public class CssScannerTests
 
     /// <summary>Trailing backslash becomes replacement char.</summary>
     [Test]
-    public void TrailingBackslash_BecomesReplacementChar()
+    public void TrailingBackslashBecomesReplacementChar()
     {
         // Rule: a backslash at end of input is replaced by U+FFFD.
         Assert.AreEqual("a\uFFFD", CssScanner.DecodeEscapes("a\\"));
@@ -64,7 +64,7 @@ public class CssScannerTests
 
     /// <summary>Read ident escaped digit then digits.</summary>
     [Test]
-    public void ReadIdent_EscapedDigit_ThenDigits()
+    public void ReadIdentEscapedDigitThenDigits()
     {
         // Rule: \31 is '1' (space consumed), then '2' and '3' are literal identifier characters.
         var scanner = new CssScanner("\\31 23", 1);
@@ -73,7 +73,7 @@ public class CssScannerTests
 
     /// <summary>Read ident caret dash digit is not ident start.</summary>
     [Test]
-    public void ReadIdent_CaretDashDigit_IsNotIdentStart()
+    public void ReadIdentCaretDashDigitIsNotIdentStart()
     {
         // Rule: '-' followed by a digit is not an identifier start.
         var scanner = new CssScanner("-5", 1);
@@ -82,7 +82,7 @@ public class CssScannerTests
 
     /// <summary>Read ident double dash is ident.</summary>
     [Test]
-    public void ReadIdent_DoubleDash_IsIdent()
+    public void ReadIdentDoubleDashIsIdent()
     {
         // Rule: '--x' starts an identifier (custom property name form) and reads whole.
         var scanner = new CssScanner("--x", 1);
@@ -91,7 +91,7 @@ public class CssScannerTests
 
     /// <summary>Mark reset restores pos line col over line break.</summary>
     [Test]
-    public void MarkReset_RestoresPosLineColOverLineBreak()
+    public void MarkResetRestoresPosLineColOverLineBreak()
     {
         // Rule: Mark/Reset restore the exact cursor; Advance over '\n' bumps Line and resets Col to 1.
         var scanner = new CssScanner("a\nb", 1);
@@ -112,7 +112,7 @@ public class CssScannerTests
 
     /// <summary>Consume until stops skips parens strings and comments.</summary>
     [Test]
-    public void ConsumeUntil_Stops_SkipsParensStringsAndComments()
+    public void ConsumeUntilStopsSkipsParensStringsAndComments()
     {
         // The ';' inside url(...) is nested, inside "x;y" is a string, inside /* ; */ is a comment;
         // the depth-0 ';' after the comment is the stop.
@@ -125,7 +125,7 @@ public class CssScannerTests
 
     /// <summary>Consume until unclosed paren reports bracket mark.</summary>
     [Test]
-    public void ConsumeUntil_UnclosedParen_ReportsBracketMark()
+    public void ConsumeUntilUnclosedParenReportsBracketMark()
     {
         // The '(' at index 3 ("rgb(") is never closed, so EOF reports Stop '(' and Unclosed at that bracket.
         var scanner = new CssScanner("rgb(1, 2; a", 1);
@@ -136,7 +136,7 @@ public class CssScannerTests
 
     /// <summary>Consume until open string stops at unescaped line break.</summary>
     [Test]
-    public void ConsumeUntil_OpenString_StopsAtUnescapedLineBreak()
+    public void ConsumeUntilOpenStringStopsAtUnescapedLineBreak()
     {
         // An unescaped line break inside a string ends the string (unclosed) at the quote; ';' after it is not consumed as string.
         var scanner = new CssScanner("\"abc\n;", 1);
@@ -148,7 +148,7 @@ public class CssScannerTests
 
     /// <summary>Hex escape cr lf one whitespace consumed.</summary>
     [Test]
-    public void HexEscape_CrLfOneWhitespaceConsumed()
+    public void HexEscapeCrLfOneWhitespaceConsumed()
     {
         // Rule: the one whitespace after a hex escape may be \r\n, which counts as one whitespace.
         Assert.AreEqual("Ab", CssScanner.DecodeEscapes("\\41\r\nb"));
@@ -156,7 +156,7 @@ public class CssScannerTests
 
     /// <summary>Backslash form feed vanishes.</summary>
     [Test]
-    public void BackslashFormFeed_Vanishes()
+    public void BackslashFormFeedVanishes()
     {
         // Rule: \f is a line break too, so a backslash before it is a line continuation.
         Assert.AreEqual("ab", CssScanner.DecodeEscapes("a\\\fb"));
@@ -164,11 +164,11 @@ public class CssScannerTests
 
     /// <summary>Seeded fuzz: decode Escapes Never Throws And Is Bounded - never throws and stays bounded.</summary>
     [Test]
-    public void DecodeEscapes_SeededFuzz_NeverThrowsAndIsBounded()
+    public void DecodeEscapesSeededFuzzNeverThrowsAndIsBounded()
     {
         // Seeded random fragments of escapes, line breaks and hex digits must decode without throwing,
         // and each escape can add at most one code point, so output stays within input length plus newlines removed.
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         string[] pieces = { "\\", "\\41", "\\D800", "\\0", "\\n", "\\r\\n", "\n", "\\", "a", "9", "\\110000", "\\1F600", " " };
         for (int trial = 0; trial < 2000; trial++)
         {
@@ -177,14 +177,14 @@ public class CssScannerTests
             for (int i = 0; i < count; i++) input.Append(pieces[random.Next(pieces.Length)]);
             string text = input.ToString();
             string decoded = CssScanner.DecodeEscapes(text);
-            Assert.AreEqual(text.IndexOf('\\') < 0 ? text : decoded, text.IndexOf('\\') < 0 ? text : decoded);
+            Assert.AreEqual(text.IndexOf('\\', StringComparison.Ordinal) < 0 ? text : decoded, text.IndexOf('\\', StringComparison.Ordinal) < 0 ? text : decoded);
             Assert.IsTrue(decoded.Length <= text.Length + 16);
         }
     }
 
     /// <summary>Decode escapes load thousands of escapes complete.</summary>
     [Test]
-    public void DecodeEscapes_Load_ThousandsOfEscapesComplete()
+    public void DecodeEscapesLoadThousandsOfEscapesComplete()
     {
         // Load: a long run of \41 escapes must decode to that many 'A' characters and complete.
         var input = new StringBuilder();

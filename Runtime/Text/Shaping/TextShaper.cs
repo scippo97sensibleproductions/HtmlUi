@@ -8,7 +8,7 @@ namespace HtmlUi.Text;
 public static class TextShaper
 {
     /// <summary>Shapes text[start..start+length] with the stack at the given size and spacing.</summary>
-    public static ShapedText Shape(string text, int start, int length, FontStack? stack, float fontSize, float letterSpacing, float wordSpacing)
+    public static ShapedText Shape(string text, int start, int length, FontChain? stack, float fontSize, float letterSpacing, float wordSpacing)
     {
         if (text is null || length <= 0 || stack is null) return Empty();
         start = Math.Clamp(start, 0, text.Length);
@@ -31,7 +31,7 @@ public static class TextShaper
                 float kern = havePrev && ReferenceEquals(prevFace, face) ? face.Kerning(prevGlyph, glyph) : 0f;
                 pen += kern * fontSize;
                 float advance = face.Advance(glyph) * fontSize;
-                glyphs.Add(new ShapedGlyph { Face = face, Glyph = glyph, X = pen, Advance = advance, Cluster = i });
+                glyphs.Add(new ShapedGlyph(face, glyph, pen, advance, i));
                 pen += advance;
                 prevFace = face;
                 prevGlyph = glyph;

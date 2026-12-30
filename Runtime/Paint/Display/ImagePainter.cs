@@ -12,10 +12,10 @@ internal static class ImagePainter
 {
     /// <summary>Paints the image quad covering the part of the fitted rect inside the content box.</summary>
     public static void Paint(QuadEmitter emit, in PaintStep step,
-        string url, float naturalW, float naturalH)
+        string address, float naturalW, float naturalH)
     {
         var (box, _, world, opacity, _, _) = step;
-        if (string.IsNullOrEmpty(url)) return;
+        if (string.IsNullOrEmpty(address)) return;
         var (cx0, cy0) = BoxGeometry.ContentOrigin(box);
         var (cw, ch) = BoxGeometry.ContentSize(box);
         if (cw <= 0f || ch <= 0f) return;
@@ -27,7 +27,7 @@ internal static class ImagePainter
             X = rect.X, Y = rect.Y, W = rect.W, H = rect.H,
             Mode = PaintMode.Texture,
             Color = BoxGeometry.WithOpacity(Color4.White, opacity),
-            Texture = TextureRef.Image(url, box.Style.ImagePixelated, repeat: false),
+            Texture = TextureRef.Image(address, box.Style.ImagePixelated, repeat: false),
             U0 = u0, V0 = v0, U1 = u1, V1 = v1,
         };
         emit.Emit(shape, step);

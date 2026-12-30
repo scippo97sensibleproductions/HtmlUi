@@ -10,9 +10,9 @@ public static class RuntimeImage
     private const string Prefix = "runtime:";
 
     /// <summary>The name after runtime:, or false for the address of a file.</summary>
-    public static bool TryGetName(string? url, [NotNullWhen(true)] out string? name)
+    public static bool TryGetName(string? address, [NotNullWhen(true)] out string? name)
     {
-        name = url != null && url.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) ? url[Prefix.Length..] : null;
+        name = address != null && address.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) ? address[Prefix.Length..] : null;
         return !string.IsNullOrEmpty(name);
     }
 }

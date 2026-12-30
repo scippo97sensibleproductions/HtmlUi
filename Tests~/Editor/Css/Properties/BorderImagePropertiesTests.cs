@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Properties;
 
 /// <summary>The border-image values, worked out from the CSS rules by hand.</summary>
-public sealed class BorderImagePropertiesTests
+internal sealed class BorderImagePropertiesTests
 {
     private static BorderImage Image(string name, string value) => PropertyCases.Apply(name, value).BorderImage;
 

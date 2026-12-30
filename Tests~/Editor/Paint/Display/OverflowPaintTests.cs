@@ -8,7 +8,7 @@ using static HtmlUi.Tests.Paint.Display.DisplayTestHelpers;
 namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Overflow cuts what is inside a box, never the box's own border, shadow and outline.</summary>
-public sealed class OverflowPaintTests
+internal sealed class OverflowPaintTests
 {
     private static readonly Color4 Blue = new(0f, 0f, 1f, 1f);
     private static readonly Color4 Red = new(1f, 0f, 0f, 1f);

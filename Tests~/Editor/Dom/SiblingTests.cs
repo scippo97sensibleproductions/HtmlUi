@@ -6,11 +6,11 @@ using NUnit.Framework;
 
 namespace HtmlUi.Tests.Dom;
 
-public sealed class SiblingTests
+internal sealed class SiblingTests
 {
     /// <summary>Siblings skip text and follow changes.</summary>
     [Test]
-    public void Siblings_skip_text_and_follow_changes()
+    public void SiblingsSkipTextAndFollowChanges()
     {
         Document page = HtmlParser.Parse("<p id=a></p>x<p id=b></p>y<p id=c></p>", "t", null);
         Element a = page.GetElementById("a"), b = page.GetElementById("b"), c = page.GetElementById("c");
@@ -25,7 +25,7 @@ public sealed class SiblingTests
 
     /// <summary>Wide trees walk and register repeated ids quickly.</summary>
     [Test]
-    public void Wide_trees_walk_and_register_repeated_ids_quickly()
+    public void WideTreesWalkAndRegisterRepeatedIdsQuickly()
     {
         var clock = Stopwatch.StartNew();
         Document page = HtmlParser.Parse(new StringBuilder().Insert(0, "<i id=x></i>", 20000).ToString(), "t", null);
@@ -39,7 +39,7 @@ public sealed class SiblingTests
 
     /// <summary>Page end tags in a fragment do no harm.</summary>
     [Test]
-    public void Page_end_tags_in_a_fragment_do_no_harm()
+    public void PageEndTagsInAFragmentDoNoHarm()
     {
         Document page = HtmlParser.Parse("<div id=d></div>", "t", null);
         page.GetElementById("d").InnerHtml = "<b>1</b></head></body></html><i>2</i>";

@@ -12,13 +12,13 @@ public sealed class DisplayList
     private readonly List<DrawBatch> batches = [];
 
     /// <summary>The buffers themselves, because a graphics card takes them over without a copy. Read them, up to the counts.</summary>
-    public PaintVertex[] Vertices => vertices;
+    public IReadOnlyList<PaintVertex> Vertices => vertices;
 
     /// <summary>Number of valid vertices.</summary>
     public int VertexCount { get; private set; }
 
     /// <summary>Triangle indices over <see cref="Vertices"/>.</summary>
-    public int[] Indices => indices;
+    public IReadOnlyList<int> Indices => indices;
 
     /// <summary>Number of valid indices (three per triangle).</summary>
     public int IndexCount { get; private set; }
@@ -31,6 +31,27 @@ public sealed class DisplayList
 
     /// <summary>Goes up with every rebuild, so that a renderer knows whether it already holds this content. Counts cannot tell: a moved or recoloured shape keeps them.</summary>
     public int Version { get; private set; }
+
+    /// <summary>The vertex at an index in the buffer.</summary>
+    public PaintVertex VertexAt(int index) => vertices[index];
+
+    /// <summary>Writes the vertex at an index in the buffer.</summary>
+    public void SetVertexAt(int index, PaintVertex vertex) => vertices[index] = vertex;
+
+    /// <summary>A reference to the vertex at an index in the buffer, for in-place edits.</summary>
+    public ref PaintVertex VertexRefAt(int index) => ref vertices[index];
+
+    /// <summary>The raw vertex buffer, valid up to <see cref="VertexCount"/>; for renderers that take the array without copying.</summary>
+    public ReadOnlySpan<PaintVertex> VertexSpan => vertices.AsSpan(0, VertexCount);
+
+    /// <summary>The index at an index in the buffer.</summary>
+    public int IndexAt(int index) => indices[index];
+
+    /// <summary>Writes the index at an index in the buffer.</summary>
+    public void SetIndexAt(int index, int value) => indices[index] = value;
+
+    /// <summary>The raw index buffer, valid up to <see cref="IndexCount"/>; for renderers that take the array without copying.</summary>
+    public ReadOnlySpan<int> IndexSpan => indices.AsSpan(0, IndexCount);
 
     /// <summary>Resets counts but keeps array capacity, so a repaint after a small change does not allocate.</summary>
     public void Clear()

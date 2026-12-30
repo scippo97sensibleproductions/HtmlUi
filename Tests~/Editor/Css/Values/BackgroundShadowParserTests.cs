@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Css.Values;
 
 /// <summary>Guards background and shadow shorthand because layers paint in list order and a swap is costly to detect.</summary>
 [TestFixture]
-public sealed class BackgroundShadowParserTests
+internal sealed class BackgroundShadowParserTests
 {
     /// <summary>Ctx.</summary>
     private static ValueContext Ctx() => new ValueContext(16f, 16f, 800f, 600f, Color4.Black);
@@ -19,7 +19,7 @@ public sealed class BackgroundShadowParserTests
         Assert.IsTrue(BackgroundParser.TryParseImages("url(a.png), linear-gradient(red, blue)", Ctx(), out ImmutableArray<CssImage> images));
         Assert.AreEqual(2, images.Length);
         Assert.IsInstanceOf<UrlImage>(images[0]);
-        Assert.AreEqual("a.png", ((UrlImage)images[0]).Url);
+        Assert.AreEqual("a.png", ((UrlImage)images[0]).Address);
         Assert.IsInstanceOf<GradientImage>(images[1]);
     }
 
@@ -234,7 +234,7 @@ public sealed class BackgroundShadowParserTests
     [Test]
     public void FuzzNeverThrows()
     {
-        var rng = new Random(42);
+        var rng = new SeededRandom(42);
         string alphabet = "urlinsetpcx %0123456789#.,()/no-repeatcover";
         for (int i = 0; i < 200; i++)
         {

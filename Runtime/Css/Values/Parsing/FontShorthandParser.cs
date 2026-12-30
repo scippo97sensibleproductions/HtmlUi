@@ -55,16 +55,11 @@ internal static class FontShorthandParser
     {
         for (int i = start; i < end; i++)
         {
-            string lower = tokens[i].ToLowerInvariant();
-            switch (lower)
-            {
-                case "normal": break;
-                case "italic": case "oblique": italic = true; break;
-                default:
-                    if (!FontWeightParser.TryParse(lower, out int parsed)) return false;
-                    weight = parsed;
-                    break;
-            }
+            string token = tokens[i];
+            if (token.Equals("normal", System.StringComparison.OrdinalIgnoreCase)) continue;
+            if (token.Equals("italic", System.StringComparison.OrdinalIgnoreCase) || token.Equals("oblique", System.StringComparison.OrdinalIgnoreCase)) { italic = true; continue; }
+            if (!FontWeightParser.TryParse(token, out int parsed)) return false;
+            weight = parsed;
         }
         return true;
     }

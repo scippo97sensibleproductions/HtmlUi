@@ -11,7 +11,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Boxes of unchanged elements are used again. Whatever changed, the result has to be that of a new layout of the whole page.</summary>
-public sealed class LayoutReuseTests
+internal sealed class LayoutReuseTests
 {
     private const string Page = """
         <!doctype html><title>t</title><style>
@@ -56,7 +56,7 @@ public sealed class LayoutReuseTests
 
     private static void ChangeAndCompare(UiPage page, string[] classes, int seed)
     {
-        var random = new Random(seed);
+        var random = new SeededRandom(seed);
         double time = 0;
         page.SetViewport(500, 400);
         page.Update(time);
@@ -66,7 +66,7 @@ public sealed class LayoutReuseTests
             for (int i = random.Next(1, 4); i > 0; i--) steps.Add(Change(page, classes, random));
             page.Update(time += random.Next(3) * 0.2);
             string reused = Describe(page.RootBox);
-            page.Document.Invalidate(DirtyFlags.Layout);
+            page.Document.Invalidate(DirtyKind.Layout);
             page.Update(time);
             var differences = Describe(page.RootBox).Split('\n').Zip(reused.Split('\n')).Where(static pair => pair.First != pair.Second).Take(2);
             Assert.AreEqual("", string.Join("\n", differences.Select(static pair => $"new:    {pair.First}\nreused: {pair.Second}")), string.Join("\n", steps.TakeLast(6)));
@@ -75,7 +75,7 @@ public sealed class LayoutReuseTests
 
     /// <summary>Unchanged boxes stay.</summary>
     [Test]
-    public void Unchanged_boxes_stay()
+    public void UnchangedBoxesStay()
     {
         var page = Open();
         page.SetViewport(500, 400);
@@ -90,7 +90,7 @@ public sealed class LayoutReuseTests
     private static UiPage Open(string html = Page) => UiPage.Load("t.html", new MemoryLoader().Add("t.html", html), new NoImages());
 
     /// <summary>Change.</summary>
-    private static string Change(UiPage page, string[] classes, Random random)
+    private static string Change(UiPage page, string[] classes, SeededRandom random)
     {
         var elements = page.Document.Body.Subtree().Skip(1).ToList();
         if (elements.Count == 0) return "";
@@ -102,7 +102,7 @@ public sealed class LayoutReuseTests
                 element.TextContent = string.Concat(Enumerable.Repeat("word ", random.Next(6)));
                 return at + " text";
             case 1:
-                element.SetAttribute(element.TagName == "input" ? "value" : "width", random.Next(90).ToString());
+                element.SetAttribute(element.TagName == "input" ? "value" : "width", random.Next(90).ToString(System.Globalization.CultureInfo.InvariantCulture));
                 return at + " attribute";
             case 2:
                 element.SetStyle("width", random.Next(3) == 0 ? null : random.Next(100) + "%");

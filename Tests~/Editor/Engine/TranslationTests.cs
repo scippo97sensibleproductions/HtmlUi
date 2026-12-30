@@ -4,8 +4,10 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Translation files, and which texts of a page they reach.</summary>
-public sealed class TranslationTests
+internal sealed class TranslationTests
 {
+    private static readonly string[] ExpectedReadsOneTextPerLine = new[] { "EMPTY" };
+    private static readonly string[] ExpectedCollectsEveryReadableTextOnce = new[] { "PLAY", "Search lobbies" };
     private const string File = "\uFEFF# Italiano\r\nPLAY = GIOCA\r\nSearch lobbies = Cerca\nA = B = C\nEMPTY\n\nTwo lines = Due righe";
 
     /// <summary>Open.</summary>
@@ -21,7 +23,7 @@ public sealed class TranslationTests
     {
         TranslationTable table = TranslationTable.Parse(File);
         Assert.AreEqual(4, table.Texts.Count);
-        Assert.AreEqual(new[] { "EMPTY" }, table.BadLines);
+        Assert.AreEqual(ExpectedReadsOneTextPerLine, table.BadLines);
         Assert.AreEqual("GIOCA", table.Translate("PLAY"));
         Assert.AreEqual("B = C", table.Translate("A"));
     }
@@ -61,7 +63,7 @@ public sealed class TranslationTests
     public void CollectsEveryReadableTextOnce()
     {
         UiPage page = Open("<p>PLAY</p><p>PLAY</p><p>12:30</p><style>p{}</style><input placeholder='Search lobbies'><p data-keep-text>Name</p>");
-        CollectionAssert.AreEqual(new[] { "PLAY", "Search lobbies" }, PageTexts.Collect(page.Document));
+        CollectionAssert.AreEqual(ExpectedCollectsEveryReadableTextOnce, PageTexts.Collect(page.Document));
     }
 
     /// <summary>The text on an input button is translated but not what a player typed.</summary>

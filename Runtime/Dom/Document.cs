@@ -11,7 +11,7 @@ public sealed class Document : Node
     /// <summary>Most nested event dispatches allowed before a looping listener is cut off; see <see cref="EnterDispatch"/>.</summary>
     internal const int MaxDispatchDepth = 16;
 
-    private DirtyFlags dirty;
+    private DirtyKind dirty;
     private int dispatchDepth;
     private bool dispatchCutoffReported;
     private bool listenerThrowReported;
@@ -35,8 +35,8 @@ public sealed class Document : Node
     /// <summary>The <c>&lt;body&gt;</c> element, or null before parsing created one.</summary>
     public Element? Body { get; internal set; }
 
-    /// <summary>Work the frame pipeline still owes after the last change; see <see cref="DirtyFlags"/>.</summary>
-    public DirtyFlags Dirty => dirty;
+    /// <summary>Work the frame pipeline still owes after the last change; see <see cref="DirtyKind"/>.</summary>
+    public DirtyKind Dirty => dirty;
 
     /// <summary>Diagnostics sink for this document's parses and InnerHtml writes, so page problems surface.</summary>
     public DiagnosticBag Diagnostics { get; internal set; } = new DiagnosticBag();
@@ -45,17 +45,17 @@ public sealed class Document : Node
     public int LayoutVersion { get; private set; }
 
     /// <summary>Asks for the whole page to be brought up to date again. Changes of the tree do so by themselves, for their part of it.</summary>
-    public void Invalidate(DirtyFlags flags)
+    public void Invalidate(DirtyKind flags)
     {
-        if ((flags & (DirtyFlags.Layout | DirtyFlags.Structure)) != 0) LayoutVersion++;
+        if ((flags & (DirtyKind.Layout | DirtyKind.Structure)) != 0) LayoutVersion++;
         Raise(flags);
     }
 
     /// <summary>Raises the given dirty bits; bits only ever grow until ClearDirty.</summary>
-    internal void Raise(DirtyFlags flags) => dirty |= flags;
+    internal void Raise(DirtyKind flags) => dirty |= flags;
 
     /// <summary>Clears all dirty bits after the pipeline has consumed them.</summary>
-    public void ClearDirty() => dirty = DirtyFlags.None;
+    public void ClearDirty() => dirty = DirtyKind.None;
 
     /// <summary>Finds the first element with the given id in tree order.</summary>
     public Element? GetElementById(string id) => Ids.Find(id);

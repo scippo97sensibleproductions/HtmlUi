@@ -93,7 +93,7 @@ internal static class GridParser
     private static bool Breadth(string text, in ValueContext context, out GridTrackSize value)
     {
         value = default;
-        if (ValueTokenizer.TryReadDimension(text, out float number, out string unit) && unit.ToLowerInvariant() == "fr")
+        if (ValueTokenizer.TryReadDimension(text, out float number, out string unit) && unit.Equals("fr", System.StringComparison.OrdinalIgnoreCase))
         {
             value = GridTrackSize.Fraction(number);
             return number >= 0f;
@@ -108,7 +108,7 @@ internal static class GridParser
     {
         (count, kind, tracks) = (0, GridRepeat.None, []);
         if (!ValueTokenizer.TryGetFunctionArgs(text, out string name, out string args) || name != "repeat") return false;
-        int comma = args.IndexOf(',');
+        int comma = args.IndexOf(',', System.StringComparison.Ordinal);
         if (comma < 0 || !Tracks(args[(comma + 1)..], context, out tracks)) return false;
         string times = args[..comma];
         if (Parse.IsKeyword(times, "auto-fill")) kind = GridRepeat.Fill;

@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Animation;
 
 /// <summary>Iterations, direction, delay and fill mode.</summary>
-public sealed class AnimationTimingTests
+internal sealed class AnimationTimingTests
 {
     private const float None = -1f;
 

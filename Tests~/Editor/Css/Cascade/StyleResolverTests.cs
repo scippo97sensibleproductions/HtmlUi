@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using HtmlUi.Css;
 using HtmlUi.Dom;
 using NUnit.Framework;
@@ -7,7 +8,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Cascade;
 
 /// <summary>Computing one element's style from winners: keywords, shorthand slots, var() and reporting.</summary>
-public sealed class StyleResolverTests
+internal sealed class StyleResolverTests
 {
     private static CompiledDeclaration[] EmptyWinners() => new CompiledDeclaration[PropertyTable.Longhands.Length];
 
@@ -252,7 +253,7 @@ public sealed class StyleResolverTests
 
     [Test] public void SeededFuzzNeverThrows()
     {
-        var random = new Random(98765);
+        var random = new SeededRandom(98765);
         string[] values = ["0", "-1", "2.5", "abc", "var(--x)", "var(--x, 3)", "1e9", "NaN", "inherit", "initial", "unset", "", "row", "column"];
         for (int trial = 0; trial < 3000; trial++)
         {
@@ -266,7 +267,7 @@ public sealed class StyleResolverTests
                 winners[l.Index] = new CompiledDeclaration
                 {
                     Property = Handler(l.Name), Value = v,
-                    HasVariables = v.Contains("var("),
+                    HasVariables = v.Contains("var(", StringComparison.Ordinal),
                     Keyword = v switch { "inherit" => CssWideKeyword.Inherit, "initial" => CssWideKeyword.Initial, "unset" => CssWideKeyword.Unset, _ => CssWideKeyword.None },
                     Source = new Declaration { Property = l.Name, Value = v, Source = "fuzz.css", Line = 1, Column = 1 },
                 };
@@ -284,7 +285,7 @@ public sealed class StyleResolverTests
         Set(winners, "order", "var(--o)", hasVariables: true);
         for (int i = 0; i < 5000; i++)
         {
-            ComputedStyle style = resolver.Resolve(winners, new Dictionary<string, string> { ["--o"] = i.ToString() }, null);
+            ComputedStyle style = resolver.Resolve(winners, new Dictionary<string, string> { ["--o"] = i.ToString(CultureInfo.InvariantCulture) }, null);
             Assert.AreEqual(i, style.Order);
         }
     }

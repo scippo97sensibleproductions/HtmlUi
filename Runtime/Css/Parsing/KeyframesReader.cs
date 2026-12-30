@@ -120,10 +120,10 @@ internal sealed class KeyframesReader(CssScanner s, string source, DiagnosticBag
         var list = new List<float>();
         for (int i = 0; i < parts.Length; i++)
         {
-            string p = parts[i].Trim().ToLowerInvariant();
+            string p = parts[i].Trim();
             if (p.Length == 0) return false;
-            if (p == "from") { list.Add(0f); continue; }
-            if (p == "to") { list.Add(1f); continue; }
+            if (p.Equals("from", System.StringComparison.OrdinalIgnoreCase)) { list.Add(0f); continue; }
+            if (p.Equals("to", System.StringComparison.OrdinalIgnoreCase)) { list.Add(1f); continue; }
             if (ValueTokenizer.TryReadDimension(p, out float v, out string unit) && unit == "%" && v is >= 0f and <= 100f)
             {
                 list.Add(v / 100f);

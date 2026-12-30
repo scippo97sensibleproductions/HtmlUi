@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Cascade;
 
 /// <summary>Custom property inheritance: computed values, keyword handling and cycle safety.</summary>
-public sealed class VariableScopeTests
+internal sealed class VariableScopeTests
 {
     [Test] public void EmptyOwnReturnsInheritedItself()
     {
@@ -113,7 +113,7 @@ public sealed class VariableScopeTests
 
     [Test] public void SeededFuzzNeverThrowsAndAlwaysReturnsUsableScope()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         string[] fragments = ["var(--a)", "var(--b)", "var(--a, 1px)", "var(", ")", "--a", "calc(", "1px", "initial", "", "var(--missing)"];
         for (int trial = 0; trial < 2000; trial++)
         {

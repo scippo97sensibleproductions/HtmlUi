@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Affine composition and inversion against hand-computed values.</summary>
 [TestFixture]
-public sealed class AffineTests
+internal sealed class AffineTests
 {
     private static void Near(float a, float b) => Assert.That(a, Is.EqualTo(b).Within(0.001f));
 

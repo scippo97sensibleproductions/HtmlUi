@@ -146,7 +146,7 @@ internal sealed class GroupOpacity
         for (int i = group.FirstVertex; i < output.VertexCount; i++)
         {
             if (SkipLayered(ref i, ref next)) continue;
-            output.Vertices[i].A *= group.Opacity;
+            output.VertexRefAt(i).A *= group.Opacity;
         }
     }
 
@@ -157,7 +157,7 @@ internal sealed class GroupOpacity
         for (int i = group.FirstVertex; i < output.VertexCount; i++)
         {
             if (SkipLayered(ref i, ref next)) continue;
-            ref var vertex = ref output.Vertices[i];
+            ref var vertex = ref output.VertexRefAt(i);
             vertex.X += x;
             vertex.Y += y;
             if (vertex.Mode != (float)PaintMode.Layer) continue;

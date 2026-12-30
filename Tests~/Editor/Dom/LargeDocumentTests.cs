@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Dom;
 
 /// <summary>Deep nesting, many ids and large removals.</summary>
 [TestFixture]
-public class LargeDocumentTests
+internal class LargeDocumentTests
 {
     /// <summary>Stray end tags below the depth limit close nothing.</summary>
     [Test]
@@ -41,7 +41,7 @@ public class LargeDocumentTests
 
     /// <summary>Flattened end tags do not close real elements.</summary>
     [Test]
-    public void FlattenedEndTags_DoNotCloseRealElements()
+    public void FlattenedEndTagsDoNotCloseRealElements()
     {
         var sb = new StringBuilder("<body>");
         for (int i = 0; i < 600; i++) sb.Append("<div>");
@@ -72,7 +72,7 @@ public class LargeDocumentTests
 
     /// <summary>Parse many ids is fast.</summary>
     [Test]
-    public void ParseManyIds_IsFast()
+    public void ParseManyIdsIsFast()
     {
         var sb = new StringBuilder("<body>");
         for (int i = 0; i < 20000; i++) sb.Append("<div id=e").Append(i).Append("></div>");
@@ -87,7 +87,7 @@ public class LargeDocumentTests
 
     /// <summary>Unregister large subtree is fast.</summary>
     [Test]
-    public void UnregisterLargeSubtree_IsFast()
+    public void UnregisterLargeSubtreeIsFast()
     {
         var sb = new StringBuilder("<body><div id=host>");
         for (int i = 0; i < 5000; i++) sb.Append("<span id=s").Append(i).Append("></span>");
@@ -103,7 +103,7 @@ public class LargeDocumentTests
 
     /// <summary>Insert before self is no op.</summary>
     [Test]
-    public void InsertBeforeSelf_IsNoOp()
+    public void InsertBeforeSelfIsNoOp()
     {
         var doc = HtmlParser.Parse("<body><div id=a><span id=b></span></div></body>", "t.html", new DiagnosticBag());
         var a = doc.GetElementById("a");

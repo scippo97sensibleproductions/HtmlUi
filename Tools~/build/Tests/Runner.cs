@@ -40,7 +40,7 @@ internal static class Runner
         string text = $"{result.FullName}: {result.Message}";
         Console.WriteLine("FAIL " + text);
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
-            Console.WriteLine("::error title=Test failed::" + text.Replace("%", "%25").Replace("\r", "%0D").Replace("\n", "%0A"));
+            Console.WriteLine("::error title=Test failed::" + text.Replace("%", "%25", StringComparison.Ordinal).Replace("\r", "%0D", StringComparison.Ordinal).Replace("\n", "%0A", StringComparison.Ordinal));
     }
 
     /// <summary>Selects test cases by layer namespace and by a part of the full name.</summary>

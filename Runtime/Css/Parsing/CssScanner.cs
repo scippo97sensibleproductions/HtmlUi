@@ -124,7 +124,7 @@ internal sealed class CssScanner
                 continue;
             }
             if (IsCommentStart()) { ConsumeComment(); continue; }
-            if (paren + bracket + brace == 0 && stops.Contains(c)) return new(start, Pos, c, default, openString);
+            if (paren + bracket + brace == 0 && stops.Contains(c, StringComparison.Ordinal)) return new(start, Pos, c, default, openString);
             if (c == '\\') Advance();
             else if (c == '(') { if (paren++ == 0) openParen = Mark(); }
             else if (c == ')') paren = Math.Max(0, paren - 1);
@@ -246,7 +246,7 @@ internal sealed class CssScanner
     /// <summary>Decodes backslash escapes in string content; the one escape implementation.</summary>
     internal static string DecodeEscapes(string s)
     {
-        if (s.IndexOf('\\') < 0) return s;
+        if (s.IndexOf('\\', StringComparison.Ordinal) < 0) return s;
         var scanner = new CssScanner(s, 1);
         var sb = new StringBuilder(s.Length);
         while (!scanner.Eof)

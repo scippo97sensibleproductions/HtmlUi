@@ -11,7 +11,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>clip-path painting and hit testing: triangles, concave polygons, subtree and overflow.</summary>
 [TestFixture]
-public sealed class ClipPathPaintTests
+internal sealed class ClipPathPaintTests
 {
     /// <summary>Opaque red.</summary>
     private static readonly Color4 Red = new(1f, 0f, 0f, 1f);
@@ -380,6 +380,6 @@ public sealed class ClipPathPaintTests
         var s1 = PropertyCases.Apply("clip-path", "polygon(0 0, 100px 100px, 0 100px)");
         var s2 = PropertyCases.Apply("clip-path", "none");
         Assert.IsFalse(PropertyTable.Longhands.Single(l => l.Name == "clip-path").AreEqual(s1, s2), "a change is detected");
-        Assert.AreEqual(DirtyFlags.Paint, PropertyTable.Longhands.Single(l => l.Name == "clip-path").Affects);
+        Assert.AreEqual(DirtyKind.Paint, PropertyTable.Longhands.Single(l => l.Name == "clip-path").Affects);
     }
 }

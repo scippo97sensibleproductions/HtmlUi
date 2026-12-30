@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Css.Values;
 
 /// <summary>Guards colour formats because a misread channel shifts every painted pixel.</summary>
 [TestFixture]
-public sealed class ColorParserTests
+internal sealed class ColorParserTests
 {
     private static ValueContext Ctx() => new ValueContext(16f, 16f, 800f, 600f, new Color4(0.2f, 0.4f, 0.6f, 1f));
 
@@ -133,7 +133,7 @@ public sealed class ColorParserTests
     [Test]
     public void FuzzNeverThrows()
     {
-        var rng = new Random(99);
+        var rng = new SeededRandom(99);
         string alphabet = "#0123456789abcdefABCDEFrrggbbhsl(),.% /-";
         for (int i = 0; i < 200; i++)
         {

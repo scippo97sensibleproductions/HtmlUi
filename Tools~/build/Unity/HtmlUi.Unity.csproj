@@ -22,5 +22,12 @@
     <Reference Include="$(UnityManaged)/UnityEngine.ManagedKernelModule.dll"><Private>false</Private></Reference>
     <Reference Include="$(ScriptAssemblies)/Unity.InputSystem.dll"><Private>false</Private></Reference>
     <Reference Include="$(ScriptAssemblies)/Unity.InputSystem.ForUI.dll"><Private>false</Private></Reference>
+    <!-- Unity.InputSystem's own module references (its surface needs them to resolve). -->
+    <Reference Include="$(UnityManaged)/UnityEngine.TypeRegistryModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.JSONSerializeModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.XRModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.UIElementsModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.PhysicsModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(UnityManaged)/UnityEngine.Physics2DModule.dll"><Private>false</Private></Reference>
   </ItemGroup>
 </Project>

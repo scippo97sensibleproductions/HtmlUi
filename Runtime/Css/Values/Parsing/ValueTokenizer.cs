@@ -84,15 +84,28 @@ internal static class ValueTokenizer
         name = string.Empty;
         args = string.Empty;
         string t = token?.Trim() ?? "";
-        int open = t.IndexOf('(');
+        int open = t.IndexOf('(', StringComparison.Ordinal);
         if (open <= 0) return false;
         var reader = new StyleTextReader(t, open);
         while (reader.MoveNext())
             if (reader.Depth == 0 && reader.Current == ')' && reader.End != t.Length) return false;
         if (!reader.IsBalanced || t[^1] != ')') return false;
-        name = t[..open].Trim().ToLowerInvariant();
+        name = ToLowerAscii(t[..open].Trim());
         args = t[(open + 1)..^1];
         return true;
+    }
+
+    // Function names are ASCII keywords; fold A-Z by hand so no locale enters the name (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
     }
 
     /// <summary>Removes one pair of matching quotes and decodes the escapes between them.</summary>

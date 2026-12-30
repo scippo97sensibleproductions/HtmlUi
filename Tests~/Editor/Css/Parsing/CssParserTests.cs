@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Css.Parsing;
 
 /// <summary>Stylesheet parsing: rules, declarations, recovery and at-rules.</summary>
 [TestFixture]
-public class CssParserTests
+internal class CssParserTests
 {
     /// <summary>Parses CSS text as test.css starting at line 1.</summary>
     private static Stylesheet Parse(string css, DiagnosticBag bag)
@@ -33,13 +33,13 @@ public class CssParserTests
 
     /// <summary>One rule parses with declarations in source order.</summary>
     [Test]
-    public void SingleRule_ParsesDeclarationsInOrder()
+    public void SingleRuleParsesDeclarationsInOrder()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { color: red; margin: 0px; }", bag);
         Assert.AreEqual(1, sheet.Rules.Count);
         Assert.AreEqual(0, sheet.Rules[0].Order);
-        Assert.AreEqual(2, sheet.Rules[0].Declarations.Length);
+        Assert.AreEqual(2, sheet.Rules[0].Declarations.Count);
         Assert.AreEqual("color", sheet.Rules[0].Declarations[0].Property);
         Assert.AreEqual("red", sheet.Rules[0].Declarations[0].Value);
         Assert.AreEqual("margin", sheet.Rules[0].Declarations[1].Property);
@@ -49,29 +49,29 @@ public class CssParserTests
 
     /// <summary>!important is stripped into the flag, value stays clean.</summary>
     [Test]
-    public void Important_IsStrippedIntoFlag()
+    public void ImportantIsStrippedIntoFlag()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("p { color: blue !important; }", bag);
-        Assert.AreEqual(1, sheet.Rules[0].Declarations.Length);
+        Assert.AreEqual(1, sheet.Rules[0].Declarations.Count);
         Assert.IsTrue(sheet.Rules[0].Declarations[0].Important);
         Assert.AreEqual("blue", sheet.Rules[0].Declarations[0].Value);
     }
 
     /// <summary>! Important with space and mixed case still counts.</summary>
     [Test]
-    public void Important_WithSpaceAndMixedCase()
+    public void ImportantWithSpaceAndMixedCase()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("p { color: blue ! Important; }", bag);
-        Assert.AreEqual(1, sheet.Rules[0].Declarations.Length);
+        Assert.AreEqual(1, sheet.Rules[0].Declarations.Count);
         Assert.IsTrue(sheet.Rules[0].Declarations[0].Important);
         Assert.AreEqual("blue", sheet.Rules[0].Declarations[0].Value);
     }
 
     /// <summary>Property names lower-case except custom properties keep case.</summary>
     [Test]
-    public void PropertyNames_LowercasedExceptCustom()
+    public void PropertyNamesLowercasedExceptCustom()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { COLOR: red; --My-Var: 10px; }", bag);
@@ -82,7 +82,7 @@ public class CssParserTests
 
     /// <summary>Custom property values keep their raw inner spacing.</summary>
     [Test]
-    public void CustomPropertyValue_KeepsRawText()
+    public void CustomPropertyValueKeepsRawText()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { --x:  a  b  c ; }", bag);
@@ -91,7 +91,7 @@ public class CssParserTests
 
     /// <summary>Declaration line/column point at the property name.</summary>
     [Test]
-    public void DeclarationLocation_PointsAtPropertyName()
+    public void DeclarationLocationPointsAtPropertyName()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div {\n  color: red;\n}", bag);
@@ -101,7 +101,7 @@ public class CssParserTests
 
     /// <summary>Comments between any tokens are skipped.</summary>
     [Test]
-    public void Comments_AreSkippedEverywhere()
+    public void CommentsAreSkippedEverywhere()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("/* head */ div /* mid */ { /* in */ color /* x */ : /* y */ red; } /* tail */", bag);
@@ -112,44 +112,44 @@ public class CssParserTests
 
     /// <summary>Semicolons and braces inside strings do not end declarations.</summary>
     [Test]
-    public void Strings_WithSemicolonsAndBraces_AreKeptIntact()
+    public void StringsWithSemicolonsAndBracesAreKeptIntact()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { content: \";}\"; color: red; }", bag);
-        Assert.AreEqual(2, sheet.Rules[0].Declarations.Length);
+        Assert.AreEqual(2, sheet.Rules[0].Declarations.Count);
         Assert.AreEqual("\";}\"", sheet.Rules[0].Declarations[0].Value);
         Assert.AreEqual("red", sheet.Rules[0].Declarations[1].Value);
     }
 
     /// <summary>A declaration without ':' is dropped to the next ';'.</summary>
     [Test]
-    public void BadDeclaration_SkipsToNextSemicolon()
+    public void BadDeclarationSkipsToNextSemicolon()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { color red; margin: 1px; }", bag);
-        Assert.AreEqual(1, sheet.Rules[0].Declarations.Length);
+        Assert.AreEqual(1, sheet.Rules[0].Declarations.Count);
         Assert.AreEqual("margin", sheet.Rules[0].Declarations[0].Property);
         Assert.IsTrue(HasCode(bag, "CSS001"));
     }
 
     /// <summary>A broken trailing declaration keeps the earlier ones.</summary>
     [Test]
-    public void BadDeclaration_AtBlockEnd_KeepsEarlierDecls()
+    public void BadDeclarationAtBlockEndKeepsEarlierDecls()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { color: red; broken }", bag);
-        Assert.AreEqual(1, sheet.Rules[0].Declarations.Length);
+        Assert.AreEqual(1, sheet.Rules[0].Declarations.Count);
         Assert.AreEqual("color", sheet.Rules[0].Declarations[0].Property);
         Assert.IsTrue(HasCode(bag, "CSS001"));
     }
 
     /// <summary>An empty value is a CSS001, not a declaration.</summary>
     [Test]
-    public void EmptyValue_IsDiagnosticNotDeclaration()
+    public void EmptyValueIsDiagnosticNotDeclaration()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { color:; margin: 2px; }", bag);
-        Assert.AreEqual(1, sheet.Rules[0].Declarations.Length);
+        Assert.AreEqual(1, sheet.Rules[0].Declarations.Count);
         Assert.AreEqual("margin", sheet.Rules[0].Declarations[0].Property);
         Assert.IsTrue(HasCode(bag, "CSS001"));
     }
@@ -166,7 +166,7 @@ public class CssParserTests
 
     /// <summary>Unknown pseudo-class: CSS003 with the nearest-name hint.</summary>
     [Test]
-    public void UnknownPseudoClass_GivesCss003WithNearestHint()
+    public void UnknownPseudoClassGivesCss003WithNearestHint()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div:hober { color: red; }", bag);
@@ -178,7 +178,7 @@ public class CssParserTests
 
     /// <summary>A rule without a block is skipped; the sheet recovers.</summary>
     [Test]
-    public void MissingBlock_RecoversToNextRule()
+    public void MissingBlockRecoversToNextRule()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div; p { color: blue; } span { x: 1; }", bag);
@@ -192,7 +192,7 @@ public class CssParserTests
 
     /// <summary>A stray top-level '}' is reported and skipped.</summary>
     [Test]
-    public void StrayBrace_AtTopLevel_Recovers()
+    public void StrayBraceAtTopLevelRecovers()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("} div { color: red; }", bag);
@@ -202,7 +202,7 @@ public class CssParserTests
 
     /// <summary>Rule Order is a running index across the sheet.</summary>
     [Test]
-    public void Order_IsRunningIndexAcrossSheet()
+    public void OrderIsRunningIndexAcrossSheet()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("a { x: 1; } b { x: 2; } c { x: 3; }", bag);
@@ -213,17 +213,17 @@ public class CssParserTests
 
     /// <summary>A ';' inside parentheses does not split the value.</summary>
     [Test]
-    public void ValueWithParens_IsKeptWhole()
+    public void ValueWithParensIsKeptWhole()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { background: url(a;b.png); color: red; }", bag);
-        Assert.AreEqual(2, sheet.Rules[0].Declarations.Length);
+        Assert.AreEqual(2, sheet.Rules[0].Declarations.Count);
         Assert.AreEqual("url(a;b.png)", sheet.Rules[0].Declarations[0].Value);
     }
 
     /// <summary>Embedded styles can start at a later first line.</summary>
     [Test]
-    public void FirstLineOffset_ShiftsLines()
+    public void FirstLineOffsetShiftsLines()
     {
         var bag = new DiagnosticBag();
         var sheet = CssParser.Parse("div { color: red; }", "frag.css", 10, bag);
@@ -232,13 +232,13 @@ public class CssParserTests
 
     /// <summary>from/to/percent frames sort by offset.</summary>
     [Test]
-    public void Keyframes_FromToAndPercentages_SortedByOffset()
+    public void KeyframesFromToAndPercentagesSortedByOffset()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@keyframes spin { to { opacity: 1; } from { opacity: 0; } 50% { opacity: .5; } }", bag);
         Assert.IsTrue(sheet.Keyframes.ContainsKey("spin"));
         var frames = sheet.Keyframes["spin"].Frames;
-        Assert.AreEqual(3, frames.Length);
+        Assert.AreEqual(3, frames.Count);
         Assert.AreEqual(0f, frames[0].Offset);
         Assert.AreEqual(0.5f, frames[1].Offset);
         Assert.AreEqual(1f, frames[2].Offset);
@@ -246,12 +246,12 @@ public class CssParserTests
 
     /// <summary>A comma selector list shares its declarations per offset.</summary>
     [Test]
-    public void Keyframes_CommaListSharesDeclarations()
+    public void KeyframesCommaListSharesDeclarations()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }", bag);
         var frames = sheet.Keyframes["pulse"].Frames;
-        Assert.AreEqual(3, frames.Length);
+        Assert.AreEqual(3, frames.Count);
         Assert.AreEqual("opacity", frames[0].Declarations[0].Property);
         Assert.AreEqual("1", frames[0].Declarations[0].Value);
         Assert.AreEqual("1", frames[2].Declarations[0].Value);
@@ -259,18 +259,18 @@ public class CssParserTests
 
     /// <summary>A bad frame selector skips only that frame.</summary>
     [Test]
-    public void Keyframes_BadSelector_IsSkipped()
+    public void KeyframesBadSelectorIsSkipped()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@keyframes x { middle { opacity: 1; } to { opacity: 0; } }", bag);
-        Assert.AreEqual(1, sheet.Keyframes["x"].Frames.Length);
+        Assert.AreEqual(1, sheet.Keyframes["x"].Frames.Count);
         Assert.AreEqual(1f, sheet.Keyframes["x"].Frames[0].Offset);
         Assert.IsTrue(HasCode(bag, "CSS001"));
     }
 
     /// <summary>@font-face reads family, weight, style and url/local sources.</summary>
     [Test]
-    public void FontFace_UrlAndLocalSources()
+    public void FontFaceUrlAndLocalSources()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@font-face { font-family: \"My Font\"; font-weight: bold; font-style: italic; src: url(fonts/a.woff2) format(\"woff2\"), local(\"My Font\"); }", bag);
@@ -279,14 +279,14 @@ public class CssParserTests
         Assert.AreEqual("My Font", ff.Family);
         Assert.AreEqual(700, ff.Weight);
         Assert.IsTrue(ff.Italic);
-        Assert.AreEqual(2, ff.Sources.Length);
-        Assert.AreEqual("fonts/a.woff2", ff.Sources[0].Url);
+        Assert.AreEqual(2, ff.Sources.Count);
+        Assert.AreEqual("fonts/a.woff2", ff.Sources[0].Path);
         Assert.AreEqual("My Font", ff.Sources[1].Local);
     }
 
     /// <summary>Numeric weight reads, style defaults to non-italic.</summary>
     [Test]
-    public void FontFace_NumericWeightAndDefaults()
+    public void FontFaceNumericWeightAndDefaults()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@font-face { font-family: Plain; font-weight: 300; src: local(Plain); }", bag);
@@ -297,7 +297,7 @@ public class CssParserTests
 
     /// <summary>@font-face without a family is a CSS001 and no rule.</summary>
     [Test]
-    public void FontFace_MissingFamily_IsDiagnostic()
+    public void FontFaceMissingFamilyIsDiagnostic()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@font-face { src: url(x.ttf); }", bag);
@@ -307,7 +307,7 @@ public class CssParserTests
 
     /// <summary>(min-width) matches at the boundary, not below.</summary>
     [Test]
-    public void Media_MinWidth_EvaluatesBoundary()
+    public void MediaMinWidthEvaluatesBoundary()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media (min-width: 600px) { div { color: red; } }", bag);
@@ -319,7 +319,7 @@ public class CssParserTests
 
     /// <summary>screen and (max-width) and (min-height) all must hold.</summary>
     [Test]
-    public void Media_MaxWidthAndAnd()
+    public void MediaMaxWidthAndAnd()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media screen and (max-width: 800px) and (min-height: 300px) { div { color: red; } }", bag);
@@ -331,7 +331,7 @@ public class CssParserTests
 
     /// <summary>Comma-separated queries are an OR.</summary>
     [Test]
-    public void Media_CommaIsOr()
+    public void MediaCommaIsOr()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media (min-width: 1000px), (max-height: 200px) { div { color: red; } }", bag);
@@ -343,7 +343,7 @@ public class CssParserTests
 
     /// <summary>Leading 'not' negates the whole query.</summary>
     [Test]
-    public void Media_NotNegates()
+    public void MediaNotNegates()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media not (min-width: 600px) { div { color: red; } }", bag);
@@ -354,7 +354,7 @@ public class CssParserTests
 
     /// <summary>print never matches on screen; screen and all do.</summary>
     [Test]
-    public void Media_PrintNeverMatchesScreenAndAllDo()
+    public void MediaPrintNeverMatchesScreenAndAllDo()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media print { a { x: 1; } } @media screen { b { x: 2; } } @media all { c { x: 3; } }", bag);
@@ -365,7 +365,7 @@ public class CssParserTests
 
     /// <summary>Orientation follows width vs height; square is portrait.</summary>
     [Test]
-    public void Media_Orientation()
+    public void MediaOrientation()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media (orientation: landscape) { a { x: 1; } } @media (orientation: portrait) { b { x: 2; } }", bag);
@@ -377,7 +377,7 @@ public class CssParserTests
 
     /// <summary>reduced-motion defaults to false (no-preference).</summary>
     [Test]
-    public void Media_PrefersReducedMotion_IsFalse()
+    public void MediaPrefersReducedMotionIsFalse()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media (prefers-reduced-motion: reduce) { a { x: 1; } } @media (prefers-reduced-motion: no-preference) { b { x: 2; } }", bag);
@@ -387,7 +387,7 @@ public class CssParserTests
 
     /// <summary>Exact width/height match only at their values.</summary>
     [Test]
-    public void Media_ExactWidthHeight()
+    public void MediaExactWidthHeight()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media (width: 800px) and (height: 600px) { a { x: 1; } }", bag);
@@ -399,7 +399,7 @@ public class CssParserTests
 
     /// <summary>Nested @media conditions combine with AND.</summary>
     [Test]
-    public void Media_NestedCombinesWithAnd()
+    public void MediaNestedCombinesWithAnd()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media (min-width: 500px) { @media (max-width: 900px) { div { color: red; } } }", bag);
@@ -412,7 +412,7 @@ public class CssParserTests
 
     /// <summary>@import is CSS004 pointing at &lt;link&gt;; following rules still parse.</summary>
     [Test]
-    public void Import_WarnsCss004WithLinkHint()
+    public void ImportWarnsCss004WithLinkHint()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@import url(\"other.css\"); div { color: red; }", bag);
@@ -424,7 +424,7 @@ public class CssParserTests
 
     /// <summary>@charset is accepted silently.</summary>
     [Test]
-    public void Charset_IsIgnoredSilently()
+    public void CharsetIsIgnoredSilently()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@charset \"utf-8\"; div { color: red; }", bag);
@@ -434,7 +434,7 @@ public class CssParserTests
 
     /// <summary>Unsupported at-rules warn CSS004, unknown ones CSS002; both skip their block.</summary>
     [Test]
-    public void UnknownAtRule_GivesCss002AndSkipsBlock()
+    public void UnknownAtRuleGivesCss002AndSkipsBlock()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@supports (display: grid) { div { color: red; } } p { color: blue; }", bag);
@@ -448,7 +448,7 @@ public class CssParserTests
 
     /// <summary>A broken @media prelude never matches but parsing recovers.</summary>
     [Test]
-    public void BadMedia_PreludeRecovers()
+    public void BadMediaPreludeRecovers()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("@media (min-width) { div { color: red; } } p { color: blue; }", bag);
@@ -459,7 +459,7 @@ public class CssParserTests
 
     /// <summary>Null and empty input parse to an empty sheet.</summary>
     [Test]
-    public void NullAndEmptyInput_NeverThrow()
+    public void NullAndEmptyInputNeverThrow()
     {
         var bag = new DiagnosticBag();
         Assert.IsNotNull(CssParser.Parse(null, null, 1, bag));
@@ -469,7 +469,7 @@ public class CssParserTests
 
     /// <summary>An unclosed block still yields its parsed declarations.</summary>
     [Test]
-    public void UnclosedBlock_StillYieldsParsedDecls()
+    public void UnclosedBlockStillYieldsParsedDecls()
     {
         var bag = new DiagnosticBag();
         var sheet = Parse("div { color: red;", bag);
@@ -479,7 +479,7 @@ public class CssParserTests
 
     /// <summary>Recovery diagnostics carry the exact line/column.</summary>
     [Test]
-    public void Recovery_ExactLineAndColumn()
+    public void RecoveryExactLineAndColumn()
     {
         var bag = new DiagnosticBag();
         Parse("div {\n  color red;\n}\n", bag);

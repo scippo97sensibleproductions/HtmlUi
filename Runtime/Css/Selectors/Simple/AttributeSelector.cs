@@ -20,7 +20,7 @@ internal sealed class AttributeSelector(string name, AttributeOperator op, strin
             AttributeOperator.Dash => string.Equals(actual, value, Comparison()) || HasDashPrefix(actual, value),
             AttributeOperator.Prefix => value.Length > 0 && actual.StartsWith(value, Comparison()),
             AttributeOperator.Suffix => value.Length > 0 && actual.EndsWith(value, Comparison()),
-            AttributeOperator.Contains => value.Length > 0 && actual.IndexOf(value, Comparison()) >= 0,
+            AttributeOperator.Contains => value.Length > 0 && actual.Contains(value, Comparison()),
             _ => false,
         };
     }

@@ -10,31 +10,31 @@ internal static class TransformProperties
     private static readonly LonghandHandler Transform = new Longhand<ImmutableArray<TransformFunction>>("transform", s => s.Transform, (s, v) => s.Transform = v, TransformParser.TryParse)
     {
         Comparer = new ListComparer<TransformFunction>(Equals),
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <transform-list>", Mix = TransformMix.Blend,
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <transform-list>", Mix = TransformMix.Blend,
         Description = "Moves, turns or warps the box without changing where layout puts it.", Example = "transform: translate(8px, 16px) rotate(45deg)",
     };
 
     private static readonly LonghandHandler Translate = new Longhand<(Length, Length)>("translate", s => (s.TranslateX, s.TranslateY), (s, v) => (s.TranslateX, s.TranslateY) = v, TryParseTranslate)
     {
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <length-percentage> <length-percentage>?", Mix = (a, b, t) => (Mix.Length(a.Item1, b.Item1, t), Mix.Length(a.Item2, b.Item2, t)),
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <length-percentage> <length-percentage>?", Mix = (a, b, t) => (Mix.Length(a.Item1, b.Item1, t), Mix.Length(a.Item2, b.Item2, t)),
         Description = "Shifts the box by the given amount along each axis.", Example = "translate: 8px 16px",
     };
 
     private static readonly LonghandHandler Rotate = new Longhand<float>("rotate", s => s.Rotate, (s, v) => s.Rotate = v, TryParseRotate)
     {
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <angle>", Mix = Mix.Float,
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <angle>", Mix = Mix.Float,
         Description = "Turns the box by the given angle around its origin.", Example = "rotate: 45deg",
     };
 
     private static readonly LonghandHandler Scale = new Longhand<(float, float)>("scale", s => (s.ScaleX, s.ScaleY), (s, v) => (s.ScaleX, s.ScaleY) = v, TryParseScale)
     {
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <number-percentage>{1,2}", Mix = (a, b, t) => (Mix.Float(a.Item1, b.Item1, t), Mix.Float(a.Item2, b.Item2, t)),
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <number-percentage>{1,2}", Mix = (a, b, t) => (Mix.Float(a.Item1, b.Item1, t), Mix.Float(a.Item2, b.Item2, t)),
         Description = "Stretches or shrinks the box along each axis.", Example = "scale: 2 0.5",
     };
 
     private static readonly LonghandHandler TransformOrigin = new Longhand<(Length, Length)>("transform-origin", s => (s.TransformOriginX, s.TransformOriginY), (s, v) => (s.TransformOriginX, s.TransformOriginY) = v, TryParseOrigin)
     {
-        Initial = "50% 50%", Affects = DirtyFlags.Paint, Syntax = "<length-percentage>{1,2} | left | center | right | top | bottom", Mix = (a, b, t) => (Mix.Length(a.Item1, b.Item1, t), Mix.Length(a.Item2, b.Item2, t)),
+        Initial = "50% 50%", Affects = DirtyKind.Paint, Syntax = "<length-percentage>{1,2} | left | center | right | top | bottom", Mix = (a, b, t) => (Mix.Length(a.Item1, b.Item1, t), Mix.Length(a.Item2, b.Item2, t)),
         Description = "The point inside the box at which a transform turns or stretches it, like a pin through paper.", Example = "transform-origin: 0 0",
     };
 

@@ -1,4 +1,6 @@
 #nullable enable
+using System.Collections.Generic;
+
 namespace HtmlUi.Css;
 
 /// <summary>One @font-face declaration binding a family/weight/style to font sources.</summary>
@@ -14,8 +16,8 @@ public sealed record FontFaceRule
     public bool Italic { get; init; }
 
     /// <summary>Sources in order; the first that loads wins.</summary>
-    public FontSource[] Sources { get; init; } = [];
+    public IReadOnlyList<FontSource> Sources { get; init; } = [];
 
-    /// <summary>Folder of the stylesheet, so relative font URLs resolve against it.</summary>
+    /// <summary>Folder of the stylesheet, so relative font paths resolve against it.</summary>
     public string BasePath { get; init; } = "";
 }

@@ -9,8 +9,10 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>A select on a whole page: opening, moving, choosing and closing with every kind of input, and where its list appears.</summary>
-public sealed class SelectInputTests
+internal sealed class SelectInputTests
 {
+    private static readonly string[] ExpectedKeysOpenMoveAndChoose = new[] { "input s d", "change s d" };
+    private static readonly string[] ExpectedTheMouseOpensAndChooses = new[] { "input s b", "change s b" };
     private const string Css = "body { margin: 0 } select { position: absolute; left: 100px; top: 100px; width: 200px; height: 30px; border: 0; padding: 0 }"
         + " ::picker(select) { border: 0 } option { height: 20px; padding: 0 } button { position: absolute; left: 600px; top: 100px; width: 100px; height: 30px }";
 
@@ -72,7 +74,7 @@ public sealed class SelectInputTests
         Assert.IsFalse(IsOpen(page));
         Assert.AreEqual("s", page.FocusedElement.Id);
         Assert.AreEqual("d", Get(page, "s").GetAttribute("value"));
-        CollectionAssert.AreEqual(new[] { "input s d", "change s d" }, heard);
+        CollectionAssert.AreEqual(ExpectedKeysOpenMoveAndChoose, heard);
         Assert.IsEmpty(page.RootBox.TopLayer);
     }
 
@@ -105,7 +107,7 @@ public sealed class SelectInputTests
         Click(page, 110, 155);
         Assert.IsFalse(IsOpen(page));
         Assert.AreEqual("s", page.FocusedElement.Id);
-        CollectionAssert.AreEqual(new[] { "input s b", "change s b" }, heard);
+        CollectionAssert.AreEqual(ExpectedTheMouseOpensAndChooses, heard);
     }
 
     [Test] public void ADisabledOptionCannotBeClicked()

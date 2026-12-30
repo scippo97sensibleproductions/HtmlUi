@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace HtmlUi.Text;
 
@@ -9,22 +10,22 @@ internal static class OutlineFlattener
     private const float Tolerance = 0.1f;
 
     /// <summary>Sends every contour edge of an outline to the sink in device space.</summary>
-    public static void Flatten<TSink>(GlyphPoint[][] contours, float scale, float offsetX, float originY, TSink sink)
+    public static void Flatten<TSink>(IReadOnlyList<IReadOnlyList<GlyphPoint>> contours, float scale, float offsetX, float originY, TSink sink)
         where TSink : struct, IEdgeSink
     {
         if (contours is null) return;
-        foreach (GlyphPoint[] contour in contours)
+        foreach (var contour in contours)
         {
-            if (contour is null || contour.Length == 0) continue;
+            if (contour is null || contour.Count == 0) continue;
             FlattenContour(contour, scale, offsetX, originY, ref sink);
         }
     }
 
     /// <summary>Walks one contour, resolving a leading off-curve run before emitting segments.</summary>
-    private static void FlattenContour<TSink>(GlyphPoint[] pts, float scale, float offsetX, float originY, ref TSink sink)
+    private static void FlattenContour<TSink>(IReadOnlyList<GlyphPoint> pts, float scale, float offsetX, float originY, ref TSink sink)
         where TSink : struct, IEdgeSink
     {
-        int n = pts.Length;
+        int n = pts.Count;
         if (n == 0) return;
 
         float startEx, startEy;

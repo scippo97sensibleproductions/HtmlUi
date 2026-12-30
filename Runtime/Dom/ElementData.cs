@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 
 namespace HtmlUi.Dom;
 
@@ -8,25 +9,27 @@ namespace HtmlUi.Dom;
 /// </summary>
 public sealed class ElementData<T> where T : class
 {
-    public T? this[Element element]
+    /// <summary>Reads the value remembered for the element, or null when there is none.</summary>
+    public T? Get(Element element)
     {
-        get
+        ArgumentNullException.ThrowIfNull(element);
+        // An element has two or three entries, so looking through them beats a dictionary.
+        foreach (var (key, value) in element.Data)
+            if (ReferenceEquals(key, this)) return (T?)value;
+        return null;
+    }
+
+    /// <summary>Remembers a value for the element; null forgets it.</summary>
+    public void Set(Element element, T? value)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        var data = element.Data;
+        for (int i = 0; i < data.Length; i++)
         {
-            // An element has two or three entries, so looking through them beats a dictionary.
-            foreach (var (key, value) in element.Data)
-                if (ReferenceEquals(key, this)) return (T?)value;
-            return null;
+            if (!ReferenceEquals(data[i].Key, this)) continue;
+            data[i].Value = value;
+            return;
         }
-        set
-        {
-            var data = element.Data;
-            for (int i = 0; i < data.Length; i++)
-            {
-                if (!ReferenceEquals(data[i].Key, this)) continue;
-                data[i].Value = value;
-                return;
-            }
-            element.Data = [.. data, (this, value)];
-        }
+        element.Data = [.. data, (this, value)];
     }
 }

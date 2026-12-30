@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Css.Parsing;
 
 /// <summary>Feeds shuffled pieces of CSS to the parsers: they never throw or hang, and point at places inside the text.</summary>
 [TestFixture]
-public class DamagedCssTests
+internal class DamagedCssTests
 {
     private static readonly string[] Pieces =
     [
@@ -22,7 +22,7 @@ public class DamagedCssTests
     [Test]
     public void ShuffledPieces()
     {
-        var random = new Random(4711);
+        var random = new SeededRandom(4711);
         for (int trial = 0; trial < 2000; trial++)
         {
             string text = string.Concat(Enumerable.Range(0, random.Next(1, 40)).Select(_ => Pieces[random.Next(Pieces.Length)]));

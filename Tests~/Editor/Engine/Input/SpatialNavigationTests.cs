@@ -8,14 +8,14 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Picks the spatially nearest element in each direction.</summary>
 [TestFixture]
-public sealed class SpatialNavigationTests
+internal sealed class SpatialNavigationTests
 {
     /// <summary>R.</summary>
     private static PageRect R(float x, float y, float w, float h) => new(x, y, w, h);
 
     /// <summary>Nearest right chooses nearest and skips left.</summary>
     [Test]
-    public void Nearest_Right_ChoosesNearestAndSkipsLeft()
+    public void NearestRightChoosesNearestAndSkipsLeft()
     {
         // from centre (50,50); a is 0 ahead (gap 10), b is 100 ahead (gap 110).
         var from = R(0, 0, 100, 100);
@@ -25,7 +25,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest right asymmetric overlap wins over diagonal.</summary>
     [Test]
-    public void Nearest_Right_AsymmetricOverlapWinsOverDiagonal()
+    public void NearestRightAsymmetricOverlapWinsOverDiagonal()
     {
         // a (overlapping in y): along 60, across 0 -> 60. b (diagonal): along 30, across 100 -> 230.
         // The overlapping tile wins even though the diagonal one starts nearer.
@@ -36,7 +36,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest right big tile beats column of small tiles.</summary>
     [Test]
-    public void Nearest_Right_BigTileBeatsColumnOfSmallTiles()
+    public void NearestRightBigTileBeatsColumnOfSmallTiles()
     {
         // big tile: along 0, across 0 -> 0. Every small tile: across >= 100 -> >= 200.
         var from = R(200, 200, 100, 300);
@@ -46,7 +46,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest left chooses nearest left tile.</summary>
     [Test]
-    public void Nearest_Left_ChoosesNearestLeftTile()
+    public void NearestLeftChoosesNearestLeftTile()
     {
         // from centre x 250; near tile centre 150 (gap 0), far centre 50 (gap 100).
         var from = R(200, 0, 100, 100);
@@ -56,7 +56,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest down chooses nearest below.</summary>
     [Test]
-    public void Nearest_Down_ChoosesNearestBelow()
+    public void NearestDownChoosesNearestBelow()
     {
         var from = R(0, 0, 100, 50);
         PageRect[] c = [R(0, 150, 100, 50), R(0, 60, 100, 50), R(0, -100, 100, 50)];
@@ -66,7 +66,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest up chooses nearest above.</summary>
     [Test]
-    public void Nearest_Up_ChoosesNearestAbove()
+    public void NearestUpChoosesNearestAbove()
     {
         var from = R(0, 300, 100, 100);
         PageRect[] c = [R(0, 250, 100, 100), R(0, 0, 100, 100), R(0, 500, 100, 100)];
@@ -76,7 +76,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest right horizontal and vertical axes differ.</summary>
     [Test]
-    public void Nearest_Right_HorizontalAndVerticalAxesDiffer()
+    public void NearestRightHorizontalAndVerticalAxesDiffer()
     {
         // tall from: crossing to candidate 0 (far right, overlapping) scores 200; candidate 1 (offset vertically, near) scores along 10 -> wins right.
         // Same layout looking down: candidate 1 is overlapping in x and only 20 below; candidate 0 is 250 below; candidate 1 also wins, but via different gaps.
@@ -88,7 +88,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest down asymmetric gap uses x not y.</summary>
     [Test]
-    public void Nearest_Down_AsymmetricGapUsesXNotY()
+    public void NearestDownAsymmetricGapUsesXNotY()
     {
         // from occupies x 0..100, y 0..100.
         // a starts 10 right of from and 30 below: right score = along 10 + 2*30 = 70;
@@ -103,7 +103,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest tie smallest cross offset wins.</summary>
     [Test]
-    public void Nearest_Tie_SmallestCrossOffsetWins()
+    public void NearestTieSmallestCrossOffsetWins()
     {
         // Both along 0, across 0 (touching/overlap). Centre y offsets: idx0 +50, idx1 -10 => idx1.
         var from = R(0, 0, 100, 100);
@@ -113,7 +113,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest tie lower index wins.</summary>
     [Test]
-    public void Nearest_Tie_LowerIndexWins()
+    public void NearestTieLowerIndexWins()
     {
         // Identical centres offsets and scores; earliest listed wins.
         var from = R(0, 0, 100, 100);
@@ -123,7 +123,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest tie on score smaller across centre wins.</summary>
     [Test]
-    public void Nearest_TieOnScore_SmallerAcrossCentreWins()
+    public void NearestTieOnScoreSmallerAcrossCentreWins()
     {
         // a: along 0, across 10 -> 20. b: along 20, across 0 -> 20. Score tie.
         // a centre offset y = 60 (centre 110 vs 50); b offset 0 => b wins.
@@ -134,7 +134,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest one pixel rule below one is excluded.</summary>
     [Test]
-    public void Nearest_OnePixelRule_BelowOneIsExcluded()
+    public void NearestOnePixelRuleBelowOneIsExcluded()
     {
         var from = R(0, 0, 100, 100); // centre 50
         PageRect[] c = [R(100, 0, 1, 100)]; // centre 100.5 => +50.5, counts
@@ -146,7 +146,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest exact one pixel counts.</summary>
     [Test]
-    public void Nearest_ExactOnePixelCounts()
+    public void NearestExactOnePixelCounts()
     {
         var from = R(0, 0, 100, 100); // centre 50
         PageRect[] c = [R(50, 0, 2, 100)]; // centre 51 => exactly +1, counts
@@ -158,7 +158,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest same centre never returned.</summary>
     [Test]
-    public void Nearest_SameCentreNeverReturned()
+    public void NearestSameCentreNeverReturned()
     {
         var from = R(0, 0, 100, 100);
         PageRect[] c = [R(0, 0, 100, 100)];
@@ -170,7 +170,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest no candidates returns minus one.</summary>
     [Test]
-    public void Nearest_NoCandidates_ReturnsMinusOne()
+    public void NearestNoCandidatesReturnsMinusOne()
     {
         var from = R(0, 0, 100, 100);
         Assert.That(SpatialNavigation.Nearest(from, [], NavDirection.Right), Is.EqualTo(-1));
@@ -179,7 +179,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest na n and infinity are skipped.</summary>
     [Test]
-    public void Nearest_NaNAndInfinityAreSkipped()
+    public void NearestNaNAndInfinityAreSkipped()
     {
         var from = R(0, 0, 100, 100);
         PageRect[] c =
@@ -195,7 +195,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest non finite from returns minus one.</summary>
     [Test]
-    public void Nearest_NonFiniteFrom_ReturnsMinusOne()
+    public void NearestNonFiniteFromReturnsMinusOne()
     {
         PageRect[] c = [R(100, 0, 100, 100)];
         Assert.That(SpatialNavigation.Nearest(new PageRect(float.NaN, 0, 100, 100), c, NavDirection.Right), Is.EqualTo(-1));
@@ -204,7 +204,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest huge finite values do not throw.</summary>
     [Test]
-    public void Nearest_HugeFiniteValuesDoNotThrow()
+    public void NearestHugeFiniteValuesDoNotThrow()
     {
         var from = R(-1e9f, -1e9f, 100, 100);
         PageRect[] c = [R(1e9f, 0, 100, 100), R(0, 0, 100, 100)];
@@ -214,7 +214,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest negative sizes do not throw and follow formula.</summary>
     [Test]
-    public void Nearest_NegativeSizesDoNotThrowAndFollowFormula()
+    public void NearestNegativeSizesDoNotThrowAndFollowFormula()
     {
         // Negative width: centre = X + W/2 = 200 - 50 = 150, from centre 50 => ahead. Right edge = 100.
         // along = candidate.X - from.Right = 200 - 100 = 100.
@@ -226,7 +226,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest invalid direction returns minus one.</summary>
     [Test]
-    public void Nearest_InvalidDirectionReturnsMinusOne()
+    public void NearestInvalidDirectionReturnsMinusOne()
     {
         var from = R(0, 0, 100, 100);
         PageRect[] c = [R(100, 0, 100, 100)];
@@ -236,7 +236,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Nearest overlapping candidate ahead has zero along.</summary>
     [Test]
-    public void Nearest_OverlappingCandidateAheadHasZeroAlong()
+    public void NearestOverlappingCandidateAheadHasZeroAlong()
     {
         // Candidate overlaps from (its left inside from) but centre is ahead: along clamps to 0.
         var from = R(0, 0, 100, 100);
@@ -247,9 +247,9 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Seeded fuzz: nearest Result Is In Direction Or Minus One - never throws and stays bounded.</summary>
     [Test]
-    public void Nearest_SeededFuzz_ResultIsInDirectionOrMinusOne()
+    public void NearestSeededFuzzResultIsInDirectionOrMinusOne()
     {
-        var random = new Random(20261223);
+        var random = new SeededRandom(20261223);
         var from = R(400, 400, 200, 120);
         for (int trial = 0; trial < 400; trial++)
         {
@@ -287,7 +287,7 @@ public sealed class SpatialNavigationTests
 
     /// <summary>Load test five thousand candidates completes.</summary>
     [Test]
-    public void LoadTest_FiveThousandCandidates_Completes()
+    public void LoadTestFiveThousandCandidatesCompletes()
     {
         var from = R(0, 0, 100, 100);
         var c = new List<PageRect>(5000);

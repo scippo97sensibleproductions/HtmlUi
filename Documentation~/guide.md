@@ -766,9 +766,9 @@ page.IsDragging;                      // a slider, scrollbar, selection or dragg
 page.HitTest(x, y);                   // the element at a point in px of the screen, from the top left; or null
 page.Cursor;                          // cursor property under the mouse, e.g. "pointer"; showing it is up to the game
 page.ReducedMotion = true;            // @media (prefers-reduced-motion: reduce) applies
-page.FocusChanged += element => { };  // for a sound
-page.HoverChanged += element => { };  // the mouse came over a control, or null; for a sound
-page.Activated += element => { };     // any control was clicked, for a sound
+page.FocusChanged += (_, e) => { };  // e.Element is the new focus, or null; for a sound
+page.HoverChanged += (_, e) => { };  // e.Element is the control under the mouse, or null; for a sound
+page.Activated += (_, e) => { };     // e.Element was clicked, for a sound
 ```
 
 **Several views.** The view with the higher `SortingOrder` is drawn in front. All visible views get input. Set `InputEnabled = false` on the views behind the front one.

@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Stacking order, transform geometry and clip behaviour.</summary>
 [TestFixture]
-public sealed class PaintStackingTests
+internal sealed class PaintStackingTests
 {
     /// <summary>Later sibling paints above.</summary>
     [Test]

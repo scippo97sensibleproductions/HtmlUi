@@ -29,73 +29,73 @@ internal static class FlexProperties
 
     private static readonly LonghandHandler Direction = new Longhand<FlexDirection>("flex-direction", s => s.FlexDirection, (s, v) => s.FlexDirection = v, Directions.TryParse)
     {
-        Initial = "row", Affects = DirtyFlags.Layout, Syntax = Directions.Syntax,
+        Initial = "row", Affects = DirtyKind.Layout, Syntax = Directions.Syntax,
         Description = "The direction in which a flex container lines up its children.", Example = "flex-direction: column",
     };
 
     private static readonly LonghandHandler Wrap = new Longhand<FlexWrap>("flex-wrap", s => s.FlexWrap, (s, v) => s.FlexWrap = v, Wraps.TryParse)
     {
-        Initial = "nowrap", Affects = DirtyFlags.Layout, Syntax = Wraps.Syntax,
+        Initial = "nowrap", Affects = DirtyKind.Layout, Syntax = Wraps.Syntax,
         Description = "Whether children that do not fit continue on another line.", Example = "flex-wrap: wrap",
     };
 
     private static readonly LonghandHandler Grow = new Longhand<float>("flex-grow", s => s.FlexGrow, (s, v) => s.FlexGrow = v, Parse.PositiveNumber)
     {
-        Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<number>", Mix = Mix.PositiveFloat,
+        Initial = "0", Affects = DirtyKind.Layout, Syntax = "<number>", Mix = Mix.PositiveFloat,
         Description = "The share of free space this child takes.", Example = "flex-grow: 1",
     };
 
     private static readonly LonghandHandler Shrink = new Longhand<float>("flex-shrink", s => s.FlexShrink, (s, v) => s.FlexShrink = v, Parse.PositiveNumber)
     {
-        Initial = "1", Affects = DirtyFlags.Layout, Syntax = "<number>", Mix = Mix.PositiveFloat,
+        Initial = "1", Affects = DirtyKind.Layout, Syntax = "<number>", Mix = Mix.PositiveFloat,
         Description = "How strongly this child gives way when there is too little space; 0 keeps its size.", Example = "flex-shrink: 0",
     };
 
     private static readonly LonghandHandler Basis = new Longhand<Length>("flex-basis", s => s.FlexBasis, (s, v) => s.FlexBasis = v, Parse.PositiveLengthOrAuto)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "auto | <length> | <percentage>", Mix = Mix.Length,
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = "auto | <length> | <percentage>", Mix = Mix.Length,
         Description = "The size of this child before free space is shared out; auto uses its width or height.", Example = "flex-basis: 200px",
     };
 
     private static readonly LonghandHandler Order = new Longhand<int>("order", s => s.Order, (s, v) => s.Order = v, Parse.Integer)
     {
-        Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<integer>", Mix = Mix.Int,
+        Initial = "0", Affects = DirtyKind.Layout, Syntax = "<integer>", Mix = Mix.Int,
         Description = "The place among the children of a flex container or grid; lower numbers come first.", Example = "order: -1",
     };
 
     private static readonly LonghandHandler JustifyContent = new Longhand<Align>("justify-content", s => s.JustifyContent, (s, v) => s.JustifyContent = v, Distributions.TryParse)
     {
-        Initial = "normal", Affects = DirtyFlags.Layout, Syntax = Distributions.Syntax,
+        Initial = "normal", Affects = DirtyKind.Layout, Syntax = Distributions.Syntax,
         Description = "Where a flex container puts its children along its direction, and a grid its columns.", Example = "justify-content: space-between",
     };
 
     private static readonly LonghandHandler AlignContent = new Longhand<Align>("align-content", s => s.AlignContent, (s, v) => s.AlignContent = v, Distributions.TryParse)
     {
-        Initial = "normal", Affects = DirtyFlags.Layout, Syntax = Distributions.Syntax,
+        Initial = "normal", Affects = DirtyKind.Layout, Syntax = Distributions.Syntax,
         Description = "Where a wrapping flex container puts its lines, and a grid its rows.", Example = "align-content: center",
     };
 
     internal static readonly LonghandHandler AlignItems = new Longhand<Align>("align-items", s => s.AlignItems, (s, v) => s.AlignItems = v, ItemPositions.TryParse)
     {
-        Initial = "normal", Affects = DirtyFlags.Layout, Syntax = ItemPositions.Syntax,
+        Initial = "normal", Affects = DirtyKind.Layout, Syntax = ItemPositions.Syntax,
         Description = "Where a flex container puts its children across its direction, and a grid in the height of their cells.", Example = "align-items: center",
     };
 
     internal static readonly LonghandHandler AlignSelf = new Longhand<Align>("align-self", s => s.AlignSelf, (s, v) => s.AlignSelf = v, SelfPositions.TryParse)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = SelfPositions.Syntax,
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = SelfPositions.Syntax,
         Description = "The align-items of the container, overridden for this child.", Example = "align-self: flex-end",
     };
 
     private static readonly LonghandHandler RowGap = new Longhand<Length>("row-gap", s => s.RowGap, (s, v) => s.RowGap = v, Parse.PositiveLength)
     {
-        Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<length> | <percentage>", Mix = Mix.Length,
+        Initial = "0", Affects = DirtyKind.Layout, Syntax = "<length> | <percentage>", Mix = Mix.Length,
         Description = "Space between the rows of a flex container or grid.", Example = "row-gap: 8px",
     };
 
     private static readonly LonghandHandler ColumnGap = new Longhand<Length>("column-gap", s => s.ColumnGap, (s, v) => s.ColumnGap = v, Parse.PositiveLength)
     {
-        Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<length> | <percentage>", Mix = Mix.Length,
+        Initial = "0", Affects = DirtyKind.Layout, Syntax = "<length> | <percentage>", Mix = Mix.Length,
         Description = "Space between the columns of a flex container or grid.", Example = "column-gap: 8px",
     };
 

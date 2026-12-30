@@ -59,9 +59,9 @@ public abstract class Node
     }
 
     /// <summary>Remembers a change of this node. Nodes outside the document are looked at when they enter it.</summary>
-    private protected void Changed(DirtyFlags flags)
+    private protected void Changed(DirtyKind flags)
     {
-        if ((flags & (DirtyFlags.Layout | DirtyFlags.Structure)) != 0) MarkContentChanged();
+        if ((flags & (DirtyKind.Layout | DirtyKind.Structure)) != 0) MarkContentChanged();
         if (IsAttachedToDocument) OwnerDocument.Raise(flags);
     }
 
@@ -92,7 +92,7 @@ public abstract class Node
                 var node = new TextNode(OwnerDocument) { Data = newValue, SourceLine = SourceLine };
                 AttachFreshChild(children.Count, node);
             }
-            Changed(DirtyFlags.Structure);
+            Changed(DirtyKind.Structure);
         }
     }
 
@@ -129,7 +129,7 @@ public abstract class Node
         else at = children.IndexOf(reference);
 
         AttachFreshChild(at, node);
-        Changed(DirtyFlags.Structure);
+        Changed(DirtyKind.Structure);
         SelectControl.OptionsChanged(this, node);
     }
 
@@ -141,7 +141,7 @@ public abstract class Node
         if (index < 0) throw new InvalidOperationException("Node is not a child of this node.");
         bool attached = IsAttachedToDocument;
         DetachChildAt(index, attached);
-        Changed(DirtyFlags.Structure);
+        Changed(DirtyKind.Structure);
         SelectControl.OptionsChanged(this, null);
     }
 
@@ -151,7 +151,7 @@ public abstract class Node
         Node? parent = Parent;
         if (parent == null) return;
         parent.DetachChildAt(IndexInParent, IsAttachedToDocument);
-        parent.Changed(DirtyFlags.Structure);
+        parent.Changed(DirtyKind.Structure);
         SelectControl.OptionsChanged(parent, null);
     }
 

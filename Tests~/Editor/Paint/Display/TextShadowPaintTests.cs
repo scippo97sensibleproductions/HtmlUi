@@ -13,7 +13,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Blurred text shadows: the picture, what is baked again, and how much memory they may take.</summary>
 [TestFixture]
-public sealed class TextShadowPaintTests
+internal sealed class TextShadowPaintTests
 {
     private const int Width = 300, Height = 160;
 
@@ -34,7 +34,7 @@ public sealed class TextShadowPaintTests
     {
         int width = (int)(Width * scale), height = (int)(Height * scale);
         var image = new RasterImage(width, height);
-        new SoftwareRasterizer().Render(page.DisplayList, new DisplayTestHelpers.TestTextures(new PaintContext { Atlas = page.Atlas, Baked = page.Baked }), image, Color4.White);
+        SoftwareRasterizer.Render(page.DisplayList, new DisplayTestHelpers.TestTextures(new PaintContext { Atlas = page.Atlas, Baked = page.Baked }), image, Color4.White);
         return Enumerable.Range(0, width * height).Select(i => 1f - image.Rgba[i * 4 + 1] / 255f).ToArray();
     }
 
@@ -74,7 +74,7 @@ public sealed class TextShadowPaintTests
     [TestCase(8f, 1f, "transform: scale(1.5)")]
     public void ABlurredShadowIsTheGaussianOfTheText(float blur, float scale, string transform)
     {
-        float sigma = blur / 2f * scale * (transform.Contains("scale") ? 1.5f : 1f);
+        float sigma = blur / 2f * scale * (transform.Contains("scale", System.StringComparison.Ordinal) ? 1.5f : 1f);
         var expected = Gaussian(Ink(Open("text-shadow: 0 0 0 #000;" + transform, scale: scale), scale), (int)(Width * scale), sigma);
         var actual = Ink(Open($"text-shadow: 0 0 {blur}px #000;" + transform, scale: scale), scale);
         float peak = expected.Max();
@@ -151,7 +151,7 @@ public sealed class TextShadowPaintTests
         for (int frame = 1; frame <= 200; frame++) Assert.IsTrue(page.Update(frame / 60.0), "frame " + frame);
         Assert.AreNotEqual(first, Ink(page));
         Assert.LessOrEqual(Kept(page).Count, 66);
-        Assert.Less(Kept(page).Sum(static t => t.Rgba.Length), 8 * 1024 * 1024);
+        Assert.Less(Kept(page).Sum(static t => t.Rgba.Count), 8 * 1024 * 1024);
     }
 
     /// <summary>A wide glow is baked small, and huge letters stop at the largest mask.</summary>
@@ -161,7 +161,7 @@ public sealed class TextShadowPaintTests
     public void AMaskIsNeverLarge(string style, int bytes)
     {
         var mask = Kept(Open(style)).Single();
-        Assert.Less(mask.Rgba.Length, bytes);
+        Assert.Less(mask.Rgba.Count, bytes);
     }
 
     [Test] public void SpacesAndHiddenShadowsBakeNothingToDraw()

@@ -10,7 +10,7 @@ internal static class BorderImageProperties
     private static readonly LonghandHandler Source = new Longhand<CssImage?>("border-image-source",
         s => s.BorderImage.Source, (s, v) => s.BorderImage = s.BorderImage with { Source = v }, CssImageParser.TryParse)
     {
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <image>",
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <image>",
         Description = "The picture or gradient drawn instead of the border; it takes no space of its own.", Example = "border-image-source: url(frame.png)",
     };
 
@@ -18,21 +18,21 @@ internal static class BorderImageProperties
         s => (s.BorderImage.Slice, s.BorderImage.IsFilled), (s, v) => s.BorderImage = s.BorderImage with { Slice = v.Sides, IsFilled = v.IsFilled },
         BorderImageParser.TryParseSlice)
     {
-        Initial = "100%", Affects = DirtyFlags.Paint, Syntax = "[<number> | <percentage>]{1,4} && fill?", Mix = MixSlice,
+        Initial = "100%", Affects = DirtyKind.Paint, Syntax = "[<number> | <percentage>]{1,4} && fill?", Mix = MixSlice,
         Description = "Where the picture is cut, in its own pixels (a number without px) or percent; fill also draws the middle.", Example = "border-image-slice: 24 fill",
     };
 
     private static readonly LonghandHandler Width = new Longhand<Edges<BorderImageLength>>("border-image-width",
         s => s.BorderImage.Width, (s, v) => s.BorderImage = s.BorderImage with { Width = v }, BorderImageParser.TryParseWidth)
     {
-        Initial = "1", Affects = DirtyFlags.Paint, Syntax = "[<number> | <length> | <percentage> | auto]{1,4}", Mix = MixSides,
+        Initial = "1", Affects = DirtyKind.Paint, Syntax = "[<number> | <length> | <percentage> | auto]{1,4}", Mix = MixSides,
         Description = "How thick the picture is drawn; a number is a multiple of the border width, auto the size of the slice.", Example = "border-image-width: 24px",
     };
 
     private static readonly LonghandHandler Outset = new Longhand<Edges<BorderImageLength>>("border-image-outset",
         s => s.BorderImage.Outset, (s, v) => s.BorderImage = s.BorderImage with { Outset = v }, BorderImageParser.TryParseOutset)
     {
-        Initial = "0", Affects = DirtyFlags.Paint, Syntax = "[<number> | <length>]{1,4}", Mix = MixSides,
+        Initial = "0", Affects = DirtyKind.Paint, Syntax = "[<number> | <length>]{1,4}", Mix = MixSides,
         Description = "How far the picture reaches outside the box; a number is a multiple of the border width.", Example = "border-image-outset: 6px",
     };
 
@@ -40,7 +40,7 @@ internal static class BorderImageProperties
         s => (s.BorderImage.RepeatX, s.BorderImage.RepeatY), (s, v) => s.BorderImage = s.BorderImage with { RepeatX = v.X, RepeatY = v.Y },
         BorderImageParser.TryParseRepeat)
     {
-        Initial = "stretch", Affects = DirtyFlags.Paint, Syntax = "[stretch | repeat | round | space]{1,2}",
+        Initial = "stretch", Affects = DirtyKind.Paint, Syntax = "[stretch | repeat | round | space]{1,2}",
         Description = "Whether the sides and the middle are stretched or tiled; round only shows whole tiles.", Example = "border-image-repeat: round",
     };
 

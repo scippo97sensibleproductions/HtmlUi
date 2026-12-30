@@ -29,7 +29,7 @@ internal static class AnimationProperties
     private static readonly LonghandHandler Name = new Longhand<ImmutableArray<string>>("animation-name",
         s => s.AnimationLists.Names, SetNames, ParseAnimationNames)
     {
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <custom-ident> | <string>#",
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <custom-ident> | <string>#",
         Description = "The keyframes to play; none plays nothing.", Example = "animation-name: spin",
         Comparer = NamesComparer,
     };
@@ -37,7 +37,7 @@ internal static class AnimationProperties
     private static readonly LonghandHandler Duration = new Longhand<ImmutableArray<float>>("animation-duration",
         s => s.AnimationLists.Durations, SetDurations, AnimationSpecParser.ParseDurations)
     {
-        Initial = "0s", Affects = DirtyFlags.Paint, Syntax = "<time>#",
+        Initial = "0s", Affects = DirtyKind.Paint, Syntax = "<time>#",
         Description = "How long one run of each animation takes.", Example = "animation-duration: 2s",
         Comparer = FloatsComparer,
     };
@@ -45,7 +45,7 @@ internal static class AnimationProperties
     private static readonly LonghandHandler Delay = new Longhand<ImmutableArray<float>>("animation-delay",
         s => s.AnimationLists.Delays, SetDelays, AnimationSpecParser.ParseDelays)
     {
-        Initial = "0s", Affects = DirtyFlags.Paint, Syntax = "<time>#",
+        Initial = "0s", Affects = DirtyKind.Paint, Syntax = "<time>#",
         Description = "How long to wait before the animation starts; a negative value starts partway through.", Example = "animation-delay: -0.5s",
         Comparer = FloatsComparer,
     };
@@ -53,7 +53,7 @@ internal static class AnimationProperties
     private static readonly LonghandHandler TimingFunction = new Longhand<ImmutableArray<Easing>>("animation-timing-function",
         s => s.AnimationLists.Easings, SetEasings, AnimationSpecParser.ParseEasings)
     {
-        Initial = "ease", Affects = DirtyFlags.Paint, Syntax = "<easing-function>#",
+        Initial = "ease", Affects = DirtyKind.Paint, Syntax = "<easing-function>#",
         Description = "The pace of each animation from start to finish.", Example = "animation-timing-function: ease-in-out",
         Comparer = EasingsComparer,
     };
@@ -61,7 +61,7 @@ internal static class AnimationProperties
     private static readonly LonghandHandler IterationCount = new Longhand<ImmutableArray<float>>("animation-iteration-count",
         s => s.AnimationLists.Iterations, SetIterations, ParseIterationCounts)
     {
-        Initial = "1", Affects = DirtyFlags.Paint, Syntax = "[<number> | infinite]#",
+        Initial = "1", Affects = DirtyKind.Paint, Syntax = "[<number> | infinite]#",
         Description = "How often each animation repeats; infinite never stops.", Example = "animation-iteration-count: infinite",
         Comparer = FloatsComparer,
     };
@@ -69,7 +69,7 @@ internal static class AnimationProperties
     private static readonly LonghandHandler Direction = new Longhand<ImmutableArray<(bool Alternate, bool Reverse)>>("animation-direction",
         s => s.AnimationLists.Directions, SetDirections, ParseDirections)
     {
-        Initial = "normal", Affects = DirtyFlags.Paint, Syntax = Directions.Syntax + "#",
+        Initial = "normal", Affects = DirtyKind.Paint, Syntax = Directions.Syntax + "#",
         Description = "Whether each run plays forwards, backwards, or alternating between the two.", Example = "animation-direction: alternate",
         Comparer = DirectionsComparer,
     };
@@ -77,7 +77,7 @@ internal static class AnimationProperties
     private static readonly LonghandHandler FillMode = new Longhand<ImmutableArray<(bool Forwards, bool Backwards)>>("animation-fill-mode",
         s => s.AnimationLists.FillModes, SetFillModes, ParseFillModes)
     {
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = FillModes.Syntax + "#",
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = FillModes.Syntax + "#",
         Description = "Whether the first or last keyframe shows while the animation is waiting or finished.", Example = "animation-fill-mode: both",
         Comparer = FillModesComparer,
     };
@@ -85,7 +85,7 @@ internal static class AnimationProperties
     private static readonly LonghandHandler PlayState = new Longhand<ImmutableArray<bool>>("animation-play-state",
         s => s.AnimationLists.Paused, SetPaused, ParsePlayStates)
     {
-        Initial = "running", Affects = DirtyFlags.Paint, Syntax = PlayStates.Syntax + "#",
+        Initial = "running", Affects = DirtyKind.Paint, Syntax = PlayStates.Syntax + "#",
         Description = "Whether each animation advances or holds its place.", Example = "animation-play-state: paused",
         Comparer = PlayStatesComparer,
     };

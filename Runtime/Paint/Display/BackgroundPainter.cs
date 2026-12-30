@@ -100,13 +100,13 @@ internal static class BackgroundPainter
     private static void PaintUrl(QuadEmitter emit, in PaintStep step, BackgroundLayer layer, UrlImage url,
         in BackgroundArea area, float opacity, PaintContext context)
     {
-        if (string.IsNullOrEmpty(url.Url)) return;
+        if (string.IsNullOrEmpty(url.Address)) return;
         float natW = 0f, natH = 0f;
         if (context.Images is null
-            || !context.Images.TryGetSize(url.Url, out natW, out natH)
+            || !context.Images.TryGetSize(url.Address, out natW, out natH)
             || natW <= 0f || natH <= 0f || !float.IsFinite(natW) || !float.IsFinite(natH)) return;
         if (!BackgroundTile.TryCreate(layer, area, (natW, natH), out var tile)) return;
-        var texRef = TextureRef.Image(url.Url, step.Box.Style.ImagePixelated, tile.NeedsRepeatTexture(area));
+        var texRef = TextureRef.Image(url.Address, step.Box.Style.ImagePixelated, tile.NeedsRepeatTexture(area));
         var color = BoxGeometry.WithOpacity(Color4.White, opacity);
         EmitLayer(emit, step, tile, tile.TileW, tile.TileH, area, color, texRef);
     }

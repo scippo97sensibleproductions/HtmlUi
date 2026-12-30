@@ -26,97 +26,97 @@ internal static class BoxProperties
 
     private static readonly LonghandHandler DisplayProperty = new Longhand<Display>("display", s => s.Display, (s, v) => s.Display = v, Displays.TryParse)
     {
-        Initial = "inline", Affects = DirtyFlags.Structure, Syntax = Displays.Syntax,
+        Initial = "inline", Affects = DirtyKind.Structure, Syntax = Displays.Syntax,
         Description = "Whether and how the box takes part in layout; none removes it and its children entirely.", Example = "display: block",
     };
 
     private static readonly LonghandHandler PositionProperty = new Longhand<Position>("position", s => s.Position, (s, v) => s.Position = v, Positions.TryParse)
     {
-        Initial = "static", Affects = DirtyFlags.Layout, Syntax = Positions.Syntax,
+        Initial = "static", Affects = DirtyKind.Layout, Syntax = Positions.Syntax,
         Description = "Whether the normal flow decides the place of the box, or the offsets in top, right, bottom and left do.", Example = "position: relative",
     };
 
     private static readonly LonghandHandler BoxSizingProperty = new Longhand<BoxSizing>("box-sizing", s => s.BoxSizing, (s, v) => s.BoxSizing = v, Sizings.TryParse)
     {
-        Initial = "content-box", Affects = DirtyFlags.Layout, Syntax = Sizings.Syntax,
+        Initial = "content-box", Affects = DirtyKind.Layout, Syntax = Sizings.Syntax,
         Description = "Whether width and height cover only the content, or the padding and border as well.", Example = "box-sizing: border-box",
     };
 
     private static readonly LonghandHandler OverflowX = new Longhand<Overflow>("overflow-x", s => s.OverflowX, (s, v) => s.OverflowX = v, Overflows.TryParse)
     {
-        Initial = "visible", Affects = DirtyFlags.Layout, Syntax = Overflows.Syntax,
+        Initial = "visible", Affects = DirtyKind.Layout, Syntax = Overflows.Syntax,
         Description = "What happens when content sticks out of the box on the left and right.", Example = "overflow-x: hidden",
     };
 
     private static readonly LonghandHandler OverflowY = new Longhand<Overflow>("overflow-y", s => s.OverflowY, (s, v) => s.OverflowY = v, Overflows.TryParse)
     {
-        Initial = "visible", Affects = DirtyFlags.Layout, Syntax = Overflows.Syntax,
+        Initial = "visible", Affects = DirtyKind.Layout, Syntax = Overflows.Syntax,
         Description = "What happens when content sticks out of the box above and below.", Example = "overflow-y: hidden",
     };
 
     private static readonly LonghandHandler Width = new Longhand<Length>("width", s => s.Width, (s, v) => s.Width = v, Parse.Size)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "auto | <length> | <percentage> | min-content | max-content | fit-content", Mix = Mix.Length,
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = "auto | <length> | <percentage> | min-content | max-content | fit-content", Mix = Mix.Length,
         Description = "The width of the box; auto fills the available space, fit-content only takes what the content needs.", Example = "width: 200px",
     };
 
     private static readonly LonghandHandler Height = new Longhand<Length>("height", s => s.Height, (s, v) => s.Height = v, Parse.Size)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "auto | <length> | <percentage> | min-content | max-content | fit-content", Mix = Mix.Length,
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = "auto | <length> | <percentage> | min-content | max-content | fit-content", Mix = Mix.Length,
         Description = "The height of the box; auto and the words for content sizes all fit the content.", Example = "height: 100px",
     };
 
     private static readonly LonghandHandler MinWidth = new Longhand<Length>("min-width", s => s.MinWidth, (s, v) => s.MinWidth = v, Parse.PositiveLengthOrAuto)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "auto | <length> | <percentage>", Mix = Mix.Length,
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = "auto | <length> | <percentage>", Mix = Mix.Length,
         Description = "The smallest width the box may take; the content may overflow when auto is smaller.", Example = "min-width: 50px",
     };
 
     private static readonly LonghandHandler MinHeight = new Longhand<Length>("min-height", s => s.MinHeight, (s, v) => s.MinHeight = v, Parse.PositiveLengthOrAuto)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "auto | <length> | <percentage>", Mix = Mix.Length,
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = "auto | <length> | <percentage>", Mix = Mix.Length,
         Description = "The smallest height the box may take; the content may overflow when auto is smaller.", Example = "min-height: 50px",
     };
 
     private static readonly LonghandHandler MaxWidth = new Longhand<Length>("max-width", s => s.MaxWidth, (s, v) => s.MaxWidth = v, Parse.PositiveLengthOrNone)
     {
-        Initial = "none", Affects = DirtyFlags.Layout, Syntax = "none | <length> | <percentage>", Mix = Mix.Length,
+        Initial = "none", Affects = DirtyKind.Layout, Syntax = "none | <length> | <percentage>", Mix = Mix.Length,
         Description = "The largest width the box may take, or none for no limit.", Example = "max-width: 500px",
     };
 
     private static readonly LonghandHandler MaxHeight = new Longhand<Length>("max-height", s => s.MaxHeight, (s, v) => s.MaxHeight = v, Parse.PositiveLengthOrNone)
     {
-        Initial = "none", Affects = DirtyFlags.Layout, Syntax = "none | <length> | <percentage>", Mix = Mix.Length,
+        Initial = "none", Affects = DirtyKind.Layout, Syntax = "none | <length> | <percentage>", Mix = Mix.Length,
         Description = "The largest height the box may take, or none for no limit.", Example = "max-height: 500px",
     };
 
     private static readonly LonghandHandler AspectRatio = new Longhand<float?>("aspect-ratio", s => s.AspectRatio, (s, v) => s.AspectRatio = v, TryAspectRatio)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "auto | <number> | <number> / <number>",
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = "auto | <number> | <number> / <number>",
         Description = "Keeps the height and width in this relation when only one of them is set; auto uses the natural size.", Example = "aspect-ratio: 16 / 9",
     };
 
     private static readonly LonghandHandler ZIndex = new Longhand<int?>("z-index", s => s.ZIndex, (s, v) => s.ZIndex = v, TryZIndex)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "auto | <integer>",
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = "auto | <integer>",
         Description = "The stacking order of a positioned box among its siblings; auto keeps the document order.", Example = "z-index: 5",
     };
 
     private static readonly LonghandHandler Opacity = new Longhand<float>("opacity", s => s.Opacity, (s, v) => s.Opacity = v, TryOpacity)
     {
-        Initial = "1", Affects = DirtyFlags.Paint, Syntax = "<number> | <percentage>", Mix = ClampOpacity,
+        Initial = "1", Affects = DirtyKind.Paint, Syntax = "<number> | <percentage>", Mix = ClampOpacity,
         Description = "How opaque the element and its children are painted, from 0 (invisible) to 1.", Example = "opacity: 0.5",
     };
 
     private static readonly LonghandHandler PointerEvents = new Longhand<bool>("pointer-events", s => s.PointerEvents, (s, v) => s.PointerEvents = v, PointerHits.TryParse)
     {
-        Initial = "auto", Affects = DirtyFlags.Paint, Syntax = PointerHits.Syntax, Inherited = true,
+        Initial = "auto", Affects = DirtyKind.Paint, Syntax = PointerHits.Syntax, Inherited = true,
         Description = "Whether pointer events can hit this element; none lets them pass through to what is behind it.", Example = "pointer-events: none",
     };
 
     private static readonly LonghandHandler Content = new Longhand<string?>("content", s => s.Content, (s, v) => s.Content = v, TryContent)
     {
-        Initial = "normal", Affects = DirtyFlags.Structure, Syntax = "normal | none | <string>+",
+        Initial = "normal", Affects = DirtyKind.Structure, Syntax = "normal | none | <string>+",
         Description = "The text a pseudo-element shows before or after its element; normal and none add nothing.", Example = "content: \"hi\"",
     };
 

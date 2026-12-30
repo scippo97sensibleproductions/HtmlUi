@@ -15,8 +15,9 @@ namespace HtmlUi.Tests.Engine;
 /// Every test asserts the system either safely ignores it, throws a named error at the misuse site, or
 /// reports it — never hangs, overflows, corrupts focus/tree state, or silently does the wrong thing.
 /// </summary>
-public sealed class AdversarialUseTests
+internal sealed class AdversarialUseTests
 {
+    private static readonly string[] ExpectedIsUnchangedOnMutatedObjectsShowsStaleDataVisibly = new[] { "a", "old" };
     private const string Css = "body { margin: 0 } button, input, select { position: absolute; left: 0; width: 120px; height: 24px; border: 0; padding: 0 }"
         + " #b { left: 200px } #c { left: 400px } .box { position: absolute; left: 0; top: 100px; width: 300px; height: 100px }";
 
@@ -147,8 +148,8 @@ public sealed class AdversarialUseTests
         var page = Open("<button id=a>A</button><button id=b>B</button>");
         var a = Get(page, "a");
         var b = Get(page, "b");
-        page.FocusChanged += el => { if (el == a) page.Focus(b); };
-        page.HoverChanged += el => { if (el != null) page.Focus(el); };
+        page.FocusChanged += (_, args) => { if (args.Element == a) page.Focus(b); };
+        page.HoverChanged += (_, args) => { if (args.Element != null) page.Focus(args.Element); };
         page.PointerMove(10, 10);
         Assert.IsTrue(page.Focus(a));
         page.Update(0);
@@ -160,7 +161,7 @@ public sealed class AdversarialUseTests
     {
         var page = Open("<button id=a>A</button>");
         int activations = 0;
-        page.Activated += _ => { activations++; page.Submit(); };
+        page.Activated += (_, _) => { activations++; page.Submit(); };
         page.Focus(Get(page, "a"));
         Assert.IsTrue(page.Submit());
         Assert.LessOrEqual(activations, 64);
@@ -255,7 +256,7 @@ public sealed class AdversarialUseTests
         // Docs: "Do not use it for objects that you change in place: such an object is always equal to itself."
         // The trap is silent staleness by design; the test pins the behaviour so nobody "fixes" it blindly.
         var test = new Lists.ListPage();
-        var items = new List<string[]> { new[] { "a", "old" } };
+        var items = new List<string[]> { ExpectedIsUnchangedOnMutatedObjectsShowsStaleDataVisibly };
         var list = test.Page.AddList("row", test.Container, (string[] i) => i[0], static (row, i) => row.QuerySelector(".name").TextContent = i[1]);
         list.IsUnchanged = static (before, now) => before == now;
         list.Update(items);
@@ -651,7 +652,7 @@ public sealed class AdversarialUseTests
         var page = Open("<button id=a>A</button><button id=b>B</button>");
         var a = Get(page, "a");
         var b = Get(page, "b");
-        page.FocusChanged += el => { if (el == a) page.Focus(b); else if (el == b) page.Focus(a); };
+        page.FocusChanged += (_, args) => { if (args.Element == a) page.Focus(b); else if (args.Element == b) page.Focus(a); };
         Assert.DoesNotThrow(() => page.Focus(a));
         page.Update(0);
         page.Update(0.1);
@@ -696,7 +697,7 @@ public sealed class AdversarialUseTests
     {
         var page = Open("<button id=a>A</button><button id=b>B</button>");
         var a = Get(page, "a");
-        page.FocusChanged += el => { if (el == a) page.Navigate(NavDirection.Right); };
+        page.FocusChanged += (_, args) => { if (args.Element == a) page.Navigate(NavDirection.Right); };
         Assert.DoesNotThrow(() => { page.Focus(a); page.Update(0); });
         Assert.IsNotNull(page.FocusedElement);
     }
@@ -705,7 +706,7 @@ public sealed class AdversarialUseTests
     {
         var page = Open("<button id=a>A</button><button id=b>B</button><button id=c>C</button>");
         int seen = 0;
-        page.FocusChanged += _ => { seen++; page.MoveFocus(); };
+        page.FocusChanged += (_, _) => { seen++; page.MoveFocus(); };
         Assert.DoesNotThrow(() => page.MoveFocus());
         Assert.LessOrEqual(seen, 64);
         Assert.IsNotNull(page.FocusedElement);
@@ -717,7 +718,7 @@ public sealed class AdversarialUseTests
         var page = Open("<button id=a draggable='true'>A</button>");
         page.Focus(Get(page, "a"));
         int grabs = 0;
-        page.FocusChanged += _ => { grabs++; page.Grab(); };
+        page.FocusChanged += (_, _) => { grabs++; page.Grab(); };
         Assert.DoesNotThrow(() => page.Grab());
         Assert.LessOrEqual(grabs, 64);
         Assert.IsTrue(page.CancelDrag());
@@ -1113,7 +1114,7 @@ public sealed class AdversarialUseTests
         var field = Get(page, "t");
         page.Update(0);
         field.SetAttribute("value", "5");
-        Assert.AreEqual(DirtyFlags.None, page.Document.Dirty);
+        Assert.AreEqual(DirtyKind.None, page.Document.Dirty);
     }
 
     [Test] public void RemovingAttributeThatDoesNotExistIsNoop()
@@ -1122,7 +1123,7 @@ public sealed class AdversarialUseTests
         var a = Get(page, "a");
         page.Update(0);
         Assert.DoesNotThrow(() => a.RemoveAttribute("nonexistent"));
-        Assert.AreEqual(DirtyFlags.None, page.Document.Dirty);
+        Assert.AreEqual(DirtyKind.None, page.Document.Dirty);
     }
 
     [Test] public void TogglingClassEveryFrameSettles()

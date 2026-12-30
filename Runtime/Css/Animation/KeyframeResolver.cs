@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using HtmlUi.Dom;
 
 namespace HtmlUi.Css;
@@ -30,7 +31,7 @@ internal sealed class KeyframeResolver(DeclarationCompiler compiler, StyleResolv
 
     /// <summary>Adds keyframes; they replace earlier ones of the same name.</summary>
     public void Add(KeyframesRule rule)
-        => frames[rule.Name] = Array.ConvertAll(rule.Frames, f => new CompiledFrame(f.Offset, compiler.Compile(f.Declarations)));
+        => frames[rule.Name] = [.. rule.Frames.Select(f => new CompiledFrame(f.Offset, compiler.Compile(f.Declarations)))];
 
     /// <summary>One track for each property the keyframes set. Without a frame at 0% or 100% the element's own style stands there.</summary>
     public KeyframeTrack[] Resolve(AnimationSpec spec, CascadedValues values, ComputedStyle style, ComputedStyle? parent)

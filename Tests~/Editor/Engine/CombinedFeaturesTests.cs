@@ -12,7 +12,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Features that share input or painting keep out of each other's way.</summary>
-public sealed class CombinedFeaturesTests
+internal sealed class CombinedFeaturesTests
 {
     private const string Card = "<div id=card draggable=true tabindex=0 style='width: 200px; height: 100px; opacity: .5'>"
         + "<select id=mode style='width: 120px; height: 30px'><option>A</option><option id=b>B</option><option>C</option></select></div>";

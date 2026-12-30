@@ -5,7 +5,7 @@ namespace HtmlUi.Tests.Unity;
 
 /// <summary>Settle timing for hot-reload changes: reloads only after events stop.</summary>
 [TestFixture]
-public sealed class ChangeDebounceTests
+internal sealed class ChangeDebounceTests
 {
     /// <summary>First change arms and waits.</summary>
     [Test]

@@ -11,7 +11,7 @@ namespace HtmlUi.Tests.Paint.Display;
 /// input staying bounded. Expected values come from the CSS rules by hand.
 /// </summary>
 [TestFixture]
-public sealed class BackgroundBakerTests
+internal sealed class BackgroundBakerTests
 {
     /// <summary>Box.</summary>
     private static LayoutBox Box(float w, float h, float border = 0f)
@@ -163,7 +163,7 @@ public sealed class BackgroundBakerTests
         string error = null;
         bool ok = false;
         try { ok = baker.TryGradient(Gradient(Color4.Black, Color4.White), tile, area, out int id); if (ok) { var t = ctx.Baked.Get(id); error = t is null ? "null texture" : $"{t.Width}x{t.Height}"; } }
-        catch (Exception ex) { error = ex.GetType().Name; }
+        catch (Exception ex) when (ex is not AssertionException) { error = ex.GetType().Name; }
         Assert.That(ok, Is.True, error);
         var tex = ctx.Baked.Get(0);
         Assert.That(tex, Is.Null);
@@ -189,7 +189,7 @@ public sealed class BackgroundBakerTests
         // Damaged sizes, scales and origins never throw and never produce a bogus id.
         // The rounded tile size keeps whatever finite input it was given; non-finite input
         // passes through unchanged, so only finite inputs must stay finite.
-        var rng = new Random(20261223);
+        var rng = new SeededRandom(20261223);
         float Pick()
         {
             return rng.Next(7) switch

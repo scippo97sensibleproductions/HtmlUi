@@ -19,7 +19,7 @@ public sealed record PropertyDefinition
     public bool Animatable { get; init; }
 
     /// <summary>Dirty work a change of this property implies (paint-only for colours/transforms, layout for sizes).</summary>
-    public DirtyFlags Affects { get; init; }
+    public DirtyKind Affects { get; init; }
 
     /// <summary>Value syntax as shown in diagnostics and the reference.</summary>
     public string Syntax { get; init; } = "";

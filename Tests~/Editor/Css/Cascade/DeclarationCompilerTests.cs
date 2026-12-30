@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Cascade;
 
 /// <summary>Declaration checking: names that are wrong, values that are wrong, and order kept.</summary>
-public sealed class DeclarationCompilerTests
+internal sealed class DeclarationCompilerTests
 {
     /// <summary>Builds a raw declaration with a fixed source location.</summary>
     private static Declaration Decl(string property, string value, bool important = false, string source = "page.css", int line = 3, int column = 7) => new()
@@ -195,7 +195,7 @@ public sealed class DeclarationCompilerTests
     [Test]
     public void SeededFuzzNeverThrows()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         string[] names = ["flex-direction", "flex-grow", "order", "gap", "flex", "colr", "float", "--x", "-webkit-foo", "zzzz", ""];
         string[] values = ["row", "12", "var(--x)", "inherit", "1e9", "NaN", "!!", "8px 16px", "", "  ", "-1px"];
         for (int i = 0; i < 2000; i++)

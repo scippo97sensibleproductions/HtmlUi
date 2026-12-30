@@ -37,6 +37,19 @@ internal sealed class DeclarationReader(CssScanner s, string source, DiagnosticB
         public bool Dropped { get; } = dropped;
     }
 
+    // Property names are ASCII keywords; fold A-Z by hand so the stored name never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
+    }
+
     /// <summary>Reads declarations until the matching '}'. A style attribute has no braces and ends with its text.</summary>
     internal Declaration[] ReadBlock(int openLine, int openCol, bool endsWithText = false)
     {
@@ -96,7 +109,7 @@ internal sealed class DeclarationReader(CssScanner s, string source, DiagnosticB
             return false;
         }
         bool custom = name.StartsWith("--", StringComparison.Ordinal);
-        head = new Head(custom ? name : name.ToLowerInvariant(), custom, line, col);
+        head = new Head(custom ? name : ToLowerAscii(name), custom, line, col);
         return true;
     }
 

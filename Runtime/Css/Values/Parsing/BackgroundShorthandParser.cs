@@ -92,14 +92,13 @@ internal static class BackgroundShorthandParser
         /// <summary>Consumes one shorthand token as image, repeat, colour or a position value.</summary>
         public bool TryToken(string token, string[] tokens, ref int index, ValueContext context, bool isLast)
         {
-            string lower = token.ToLowerInvariant();
-            if (lower == "none") return TryImage(null);
+            if (token.Equals("none", System.StringComparison.OrdinalIgnoreCase)) return TryImage(null);
             if (CssImageParser.IsImageToken(token))
             {
                 if (!CssImageParser.TryParse(token, context, out CssImage? image)) return false;
                 return TryImage(image);
             }
-            if (BackgroundRepeatParser.IsKeyword(lower))
+            if (BackgroundRepeatParser.IsKeyword(token))
             {
                 if (!BackgroundRepeatParser.TryParseGroup(tokens, ref index, out BackgroundRepeat x, out BackgroundRepeat y)) return false;
                 if (repeatSeen) return false;

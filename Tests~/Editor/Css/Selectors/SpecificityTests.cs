@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Css.Selectors;
 
 /// <summary>Packed (a,b,c) specificity table, including functional pseudo-classes.</summary>
 [TestFixture]
-public class SpecificityTests
+internal class SpecificityTests
 {
     private static int Pack(int a, int b, int c) => a * 65536 + b * 256 + c;
 
@@ -115,7 +115,7 @@ public class SpecificityTests
 
     /// <summary>Ordering holds.</summary>
     [Test]
-    public void Ordering_Holds()
+    public void OrderingHolds()
     {
         Assert.Greater(Spec("#a"), Spec(".a.b.c"));
         Assert.Greater(Spec(".a.b"), Spec(".a"));

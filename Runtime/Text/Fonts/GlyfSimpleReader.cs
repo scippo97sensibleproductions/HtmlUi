@@ -116,12 +116,7 @@ internal static class GlyfSimpleReader
             for (int i = 0; i < count; i++)
             {
                 int idx = startPoint + i;
-                points[i] = new GlyphPoint
-                {
-                    X = xs[idx] * scale,
-                    Y = ys[idx] * scale,
-                    OnCurve = (flags[idx] & FlagOnCurve) != 0
-                };
+                points[i] = new GlyphPoint(xs[idx] * scale, ys[idx] * scale, (flags[idx] & FlagOnCurve) != 0);
             }
             contours.Add(points);
             startPoint = endPoint + 1;

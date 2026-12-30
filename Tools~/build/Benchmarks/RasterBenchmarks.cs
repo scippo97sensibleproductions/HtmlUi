@@ -29,7 +29,7 @@ public class RasterBenchmarks
 
     [Benchmark] public RasterImage RenderFrame()
     {
-        new SoftwareRasterizer().Render(page.DisplayList, textures, target, Color4.Black);
+        SoftwareRasterizer.Render(page.DisplayList, textures, target, Color4.Black);
         return target;
     }
 

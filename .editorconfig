@@ -51,6 +51,13 @@ dotnet_diagnostic.CUSTOM002.max_lines = 1200
 [Tests~/**.cs]
 dotnet_diagnostic.CUSTOM001.severity = none
 dotnet_diagnostic.CUSTOM002.severity = none
+# Test fixtures are instantiated by NUnit via reflection, which analyzers cannot see:
+# CA1812 (never instantiated) contradicts making them internal (CA1515), and CA1852 would
+# seal reflection-created fixtures and DispatchProxy types that must stay unsealed.
+# All three stay warnings everywhere else; under Tests~ they are suggestions only.
+dotnet_diagnostic.CA1812.severity = suggestion
+dotnet_diagnostic.CA1852.severity = suggestion
+dotnet_diagnostic.CA1515.severity = suggestion
 
 # Private fields are camelCase without a prefix; static ones are written like constants.
 dotnet_naming_rule.static_fields.symbols = static_fields
@@ -70,3 +77,6 @@ dotnet_naming_style.camel_case.capitalization = camel_case
 # Unity calls Awake, LateUpdate and the like by name.
 [Runtime/Unity/**.cs]
 dotnet_diagnostic.IDE0051.severity = none
+# The Unity input seam (IHtmlUiKeyboard, IHtmlUiClipboard, EditCommand, KeyboardFrame)
+# is public host-facing API by design; CA1515 stays a warning everywhere else.
+dotnet_diagnostic.CA1515.severity = suggestion

@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Properties;
 
 /// <summary>clip-path values: none, polygons of at least three points, and everything else refused.</summary>
-public sealed class ClipPathPropertiesTests
+internal sealed class ClipPathPropertiesTests
 {
     [Test] public void NoneIsEmpty()
         => Assert.IsTrue(PropertyCases.Apply("clip-path", "none").ClipPath.IsNone);
@@ -100,7 +100,7 @@ public sealed class ClipPathPropertiesTests
 
     [Test] public void SeededFuzzNeverThrows()
     {
-        var rng = new Random(999);
+        var rng = new SeededRandom(999);
         string[] names = ["clip-path"];
         string pool = "abcxyz0123456789px%emremurl(,)/-.,! \t";
         for (int i = 0; i < 2000; i++)

@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>Covers weight, style, generic-family and fallback resolution in the font library.</summary>
 [TestFixture]
-public class FontLibraryTests
+internal class FontLibraryTests
 {
     private static FontFace Load(string file) => FontFace.Load(File.ReadAllBytes(TestPaths.Font(file)), file);
 
@@ -92,7 +92,7 @@ public class FontLibraryTests
     public void StackOrderAndFallback()
     {
         FontLibrary library = LibraryWith(out FontFace regular, out FontFace bold, out FontFace _);
-        FontStack stack = library.Match(["Missing Family", "Test Sans"], 400, false);
+        FontChain stack = library.Match(["Missing Family", "Test Sans"], 400, false);
         Assert.AreSame(regular, stack.Primary);
         // Find falls back to a face containing the glyph, else primary.
         Assert.AreSame(regular, stack.Find('A').Face);
@@ -111,7 +111,7 @@ public class FontLibraryTests
         FontFace bold = Load("RobotoCondensed-Bold.ttf");
         library.Register("Alpha", 400, false, regular);
         library.Register("Beta", 400, false, bold);
-        FontStack stack = library.Match(["Beta", "Alpha"], 400, false);
+        FontChain stack = library.Match(["Beta", "Alpha"], 400, false);
         Assert.AreSame(bold, stack.Primary);
         // Both faces are in the stack, so fallback still finds a containing face.
         Assert.AreSame(bold, stack.Find('A').Face);
@@ -122,8 +122,8 @@ public class FontLibraryTests
     public void CacheReturnsSameStack()
     {
         FontLibrary library = LibraryWith(out FontFace _, out FontFace _, out FontFace _);
-        FontStack first = library.Match(["Test Sans"], 400, false);
-        FontStack second = library.Match(["Test Sans"], 400, false);
+        FontChain first = library.Match(["Test Sans"], 400, false);
+        FontChain second = library.Match(["Test Sans"], 400, false);
         Assert.AreSame(first, second);
     }
 
@@ -140,7 +140,7 @@ public class FontLibraryTests
     public void UnlistedFamiliesStillResolveViaLastResort()
     {
         FontLibrary library = LibraryWith(out FontFace regular, out FontFace _, out FontFace _);
-        FontStack stack = library.Match(["Nope"], 400, false);
+        FontChain stack = library.Match(["Nope"], 400, false);
         Assert.AreSame(regular, stack.Primary);
     }
 }

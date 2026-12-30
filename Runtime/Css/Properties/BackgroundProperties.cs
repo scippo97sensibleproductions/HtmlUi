@@ -15,7 +15,7 @@ internal static class BackgroundProperties
 
     private static readonly LonghandHandler Color = new Longhand<Color4>("background-color", s => s.BackgroundColor, (s, v) => s.BackgroundColor = v, Parse.Color)
     {
-        Initial = "transparent", Affects = DirtyFlags.Paint, Syntax = "<color>", Mix = Mix.Color,
+        Initial = "transparent", Affects = DirtyKind.Paint, Syntax = "<color>", Mix = Mix.Color,
         Description = "The colour painted behind the background images.", Example = "background-color: red",
     };
 
@@ -25,7 +25,7 @@ internal static class BackgroundProperties
         TryParseImages)
     {
         Comparer = ImagesComparer,
-        Initial = "none", Affects = DirtyFlags.Paint, Syntax = "none | <image>[, <image>]*", Mix = MixImages,
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <image>[, <image>]*", Mix = MixImages,
         Description = "The pictures or gradients painted in the background, first on top.", Example = "background-image: url(pic.png)",
     };
 
@@ -35,7 +35,7 @@ internal static class BackgroundProperties
         TryParseSizes)
     {
         Comparer = SizesComparer,
-        Initial = "auto", Affects = DirtyFlags.Paint, Syntax = "auto | cover | contain | <length-percentage> [<length-percentage>]?[, <size>]*", Mix = MixSizes,
+        Initial = "auto", Affects = DirtyKind.Paint, Syntax = "auto | cover | contain | <length-percentage> [<length-percentage>]?[, <size>]*", Mix = MixSizes,
         Description = "How big each background image is drawn.", Example = "background-size: 200px 100px",
     };
 
@@ -45,7 +45,7 @@ internal static class BackgroundProperties
         TryParsePositions)
     {
         Comparer = PositionsComparer,
-        Initial = "0% 0%", Affects = DirtyFlags.Paint, Syntax = "<position>[, <position>]*", Mix = MixPositions,
+        Initial = "0% 0%", Affects = DirtyKind.Paint, Syntax = "<position>[, <position>]*", Mix = MixPositions,
         Description = "Where each background image starts inside the box.", Example = "background-position: 20px 10px",
     };
 
@@ -55,7 +55,7 @@ internal static class BackgroundProperties
         TryParseRepeats)
     {
         Comparer = RepeatsComparer,
-        Initial = "repeat", Affects = DirtyFlags.Paint, Syntax = "repeat | no-repeat | repeat-x | repeat-y | <repeat-style>{1,2}[, <repeat-style>{1,2}]*",
+        Initial = "repeat", Affects = DirtyKind.Paint, Syntax = "repeat | no-repeat | repeat-x | repeat-y | <repeat-style>{1,2}[, <repeat-style>{1,2}]*",
         Description = "Whether each background image tiles across the box or is drawn once.", Example = "background-repeat: no-repeat",
     };
 

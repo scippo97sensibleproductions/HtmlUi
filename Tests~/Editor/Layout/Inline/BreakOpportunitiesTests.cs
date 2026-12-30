@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout.Inline;
 
 /// <summary>Line-break opportunities of flattened inline content, checked as text with | at each break.</summary>
-public sealed class BreakOpportunitiesTests
+internal sealed class BreakOpportunitiesTests
 {
     /// <summary>Turns the result into the text with | before every character a line may end in front of.</summary>
     private static string Mark(InlineContent content)
@@ -72,7 +72,7 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>Spaces break after them and never before them.</summary>
     [Test]
-    public void Spaces_break_after_them_and_never_before_them()
+    public void SpacesBreakAfterThemAndNeverBeforeThem()
     {
         Assert.That(Mark(Of("one two  three")), Is.EqualTo("one |two  |three"));
         Assert.That(Mark(Of("a b")), Is.EqualTo("a |b"));
@@ -81,7 +81,7 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>A hyphen breaks only between words.</summary>
     [Test]
-    public void A_hyphen_breaks_only_between_words()
+    public void AHyphenBreaksOnlyBetweenWords()
     {
         Assert.That(Mark(Of("well-known")), Is.EqualTo("well-|known"));
         Assert.That(Mark(Of("a-5")), Is.EqualTo("a-5"));
@@ -91,14 +91,14 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>An element border is no break.</summary>
     [Test]
-    public void An_element_border_is_no_break()
+    public void AnElementBorderIsNoBreak()
     {
         Assert.That(Mark(OfSpans(("foo", WhiteSpace.Normal), ("bar baz", WhiteSpace.Normal))), Is.EqualTo("foobar |baz"));
     }
 
     /// <summary>A non breaking space pins its neighbours.</summary>
     [Test]
-    public void A_non_breaking_space_pins_its_neighbours()
+    public void ANonBreakingSpacePinsItsNeighbours()
     {
         Assert.That(Mark(Of("a\u00A0b")), Is.EqualTo("a\u00A0b"));
         Assert.That(Mark(Of("a b\u00A0c d")), Is.EqualTo("a |b\u00A0c |d"));
@@ -106,7 +106,7 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>No wrap and pre suppress breaks inside them.</summary>
     [Test]
-    public void NoWrap_and_Pre_suppress_breaks_inside_them()
+    public void NoWrapAndPreSuppressBreaksInsideThem()
     {
         Assert.That(Mark(OfSpans(("aa ", WhiteSpace.Normal), ("bb cc", WhiteSpace.NoWrap), (" dd", WhiteSpace.Normal))),
             Is.EqualTo("aa |bb cc |dd"));
@@ -116,7 +116,7 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>Atomic boxes break on both sides.</summary>
     [Test]
-    public void Atomic_boxes_break_on_both_sides()
+    public void AtomicBoxesBreakOnBothSides()
     {
         Assert.That(Mark(WithAtomics("a\uFFFC\uFFFCb")), Is.EqualTo("a|\uFFFC|\uFFFC|b"));
         Assert.That(Mark(WithAtomics("\uFFFC,")), Is.EqualTo("\uFFFC|,"));
@@ -124,7 +124,7 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>East asian breaks except at closing and opening marks.</summary>
     [Test]
-    public void East_Asian_breaks_except_at_closing_and_opening_marks()
+    public void EastAsianBreaksExceptAtClosingAndOpeningMarks()
     {
         Assert.That(Mark(Of("\u5B57\u5B57\u3002\u5B57")), Is.EqualTo("\u5B57|\u5B57\u3002|\u5B57"));
         Assert.That(Mark(Of("\u5B57\uFF08\u5B57\uFF09\u5B57")), Is.EqualTo("\u5B57|\uFF08\u5B57\uFF09|\u5B57"));
@@ -133,7 +133,7 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>Emoji sequences stay together.</summary>
     [Test]
-    public void Emoji_sequences_stay_together()
+    public void EmojiSequencesStayTogether()
     {
         // Woman + ZWJ + computer: no break before or after the joiner.
         Assert.That(Mark(Of("\uD83D\uDC69\u200D\uD83D\uDCBBx")), Is.EqualTo("\uD83D\uDC69\u200D\uD83D\uDCBBx"));
@@ -143,21 +143,21 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>A combining mark sticks to its base.</summary>
     [Test]
-    public void A_combining_mark_sticks_to_its_base()
+    public void ACombiningMarkSticksToItsBase()
     {
         Assert.That(Mark(Of("e\u0301 b")), Is.EqualTo("e\u0301 |b"));
     }
 
     /// <summary>A zero width space breaks after it.</summary>
     [Test]
-    public void A_zero_width_space_breaks_after_it()
+    public void AZeroWidthSpaceBreaksAfterIt()
     {
         Assert.That(Mark(Of("a\u200Bb")), Is.EqualTo("a\u200B|b"));
     }
 
     /// <summary>Empty text gives an empty array.</summary>
     [Test]
-    public void Empty_text_gives_an_empty_array()
+    public void EmptyTextGivesAnEmptyArray()
     {
         Assert.That(BreakOpportunities.Find(Of("")), Is.Empty);
         Assert.That(Mark(Of("")), Is.Empty);
@@ -165,16 +165,16 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>A surrogate pair is never split.</summary>
     [Test]
-    public void A_surrogate_pair_is_never_split()
+    public void ASurrogatePairIsNeverSplit()
     {
         Assert.That(Mark(Of("a\uD83D\uDE00b")), Is.EqualTo("a\uD83D\uDE00b"));
     }
 
     /// <summary>Seeded fuzz: never throws and stays in bounds - never throws and stays bounded.</summary>
     [Test]
-    public void Seeded_fuzz_never_throws_and_stays_in_bounds()
+    public void SeededFuzzNeverThrowsAndStaysInBounds()
     {
-        var random = new Random(12345);
+        var random = new SeededRandom(12345);
         char[] pool = ['a', 'b', '1', '-', ' ', '\u00A0', '\u5B57', '\u3002', '\uFF08', '\u200D', '\u200B', '\u0301', '\uFFFC'];
         for (int caseIndex = 0; caseIndex < 500; caseIndex++)
         {
@@ -189,7 +189,7 @@ public sealed class BreakOpportunitiesTests
 
     /// <summary>Thousands of characters finish in one pass.</summary>
     [Test]
-    public void Thousands_of_characters_finish_in_one_pass()
+    public void ThousandsOfCharactersFinishInOnePass()
     {
         string text = string.Concat(Enumerable.Repeat("word ", 4000));
         var breaks = BreakOpportunities.Find(Of(text));

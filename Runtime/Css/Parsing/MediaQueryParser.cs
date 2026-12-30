@@ -60,9 +60,12 @@ internal static class MediaQueryParser
         }
         else
         {
-            string word = s.ReadIdent().ToLowerInvariant();
+            string word = s.ReadIdent();
             if (word.Length == 0) { Error(s, source, bag, "bad @media condition"); return null; }
-            type = word switch { "screen" => MediaType.Screen, "print" => MediaType.Print, "all" => MediaType.All, _ => MediaType.Unknown };
+            type = word.Equals("screen", StringComparison.OrdinalIgnoreCase) ? MediaType.Screen
+                : word.Equals("print", StringComparison.OrdinalIgnoreCase) ? MediaType.Print
+                : word.Equals("all", StringComparison.OrdinalIgnoreCase) ? MediaType.All
+                : MediaType.Unknown;
             features = [];
             if (MatchWord(s, "and"))
             {
@@ -105,11 +108,11 @@ internal static class MediaQueryParser
         int openLine = s.Line, openCol = s.Col;
         s.Advance();
         s.SkipWsAndComments();
-        string name = s.ReadIdent().ToLowerInvariant();
+        string name = s.ReadIdent();
         s.SkipWsAndComments();
         if (!s.Eof && s.Cur is '>' or '<' or '=' or '≤' or '≥')
         {
-            string rangeHint = name.Contains("height") ? "write (min-height: 600px)" : "write (min-width: 600px)";
+            string rangeHint = name.Contains("height", StringComparison.OrdinalIgnoreCase) ? "write (min-height: 600px)" : "write (min-width: 600px)";
             CssReports.SyntaxError(bag, source, "range syntax in @media is not supported", rangeHint, openLine, openCol);
             SkipNested(s);
             if (!s.Eof) s.Advance();
@@ -156,8 +159,8 @@ internal static class MediaQueryParser
     {
         s.SkipWsAndComments();
         var mark = s.Mark();
-        string id = s.ReadIdent().ToLowerInvariant();
-        if (string.Equals(id, word, StringComparison.Ordinal)) return true;
+        string id = s.ReadIdent();
+        if (string.Equals(id, word, StringComparison.OrdinalIgnoreCase)) return true;
         s.Reset(mark);
         return false;
     }

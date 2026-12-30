@@ -37,7 +37,7 @@ internal static class GridProperties
 
     private static readonly LonghandHandler AutoFlow = new Longhand<GridAutoFlow>("grid-auto-flow", s => s.GridAutoFlow, (s, v) => s.GridAutoFlow = v, TryAutoFlow)
     {
-        Initial = "row", Affects = DirtyFlags.Layout, Syntax = "[row | column] || dense",
+        Initial = "row", Affects = DirtyKind.Layout, Syntax = "[row | column] || dense",
         Description = "Whether children without a place fill row by row or column by column; dense also fills holes left earlier.", Example = "grid-auto-flow: row dense",
     };
 
@@ -55,13 +55,13 @@ internal static class GridProperties
 
     private static readonly LonghandHandler JustifyItems = new Longhand<Align>("justify-items", s => s.JustifyItems, (s, v) => s.JustifyItems = v, Positions.TryParse)
     {
-        Initial = "normal", Affects = DirtyFlags.Layout, Syntax = Positions.Syntax,
+        Initial = "normal", Affects = DirtyKind.Layout, Syntax = Positions.Syntax,
         Description = "Where the children of a grid stand in the width of their cells; no effect in a flex container.", Example = "justify-items: center",
     };
 
     private static readonly LonghandHandler JustifySelf = new Longhand<Align>("justify-self", s => s.JustifySelf, (s, v) => s.JustifySelf = v, SelfPositions.TryParse)
     {
-        Initial = "auto", Affects = DirtyFlags.Layout, Syntax = SelfPositions.Syntax,
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = SelfPositions.Syntax,
         Description = "The justify-items of the grid, overridden for this child.", Example = "justify-self: end",
     };
 
@@ -94,21 +94,21 @@ internal static class GridProperties
     private static Longhand<GridTemplate> Template(string name, Func<ComputedStyle, GridTemplate> get, Action<ComputedStyle, GridTemplate> set, string description, string example)
         => new(name, get, set, GridParser.Template)
         {
-            Initial = "none", Affects = DirtyFlags.Layout, Syntax = TemplateSyntax, Description = description, Example = example,
+            Initial = "none", Affects = DirtyKind.Layout, Syntax = TemplateSyntax, Description = description, Example = example,
         };
 
     private static Longhand<ImmutableArray<GridTrackSize>> Tracks(
         string name, Func<ComputedStyle, ImmutableArray<GridTrackSize>> get, Action<ComputedStyle, ImmutableArray<GridTrackSize>> set, string description, string example)
         => new(name, get, set, GridParser.Tracks)
         {
-            Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "<track-size>+, where <track-size> is " + TrackSyntax,
+            Initial = "auto", Affects = DirtyKind.Layout, Syntax = "<track-size>+, where <track-size> is " + TrackSyntax,
             Comparer = new ListComparer<GridTrackSize>(static (a, b) => a == b), Description = description, Example = example,
         };
 
     private static Longhand<GridLine> Edge(string name, Func<ComputedStyle, GridLine> get, Action<ComputedStyle, GridLine> set, string description, string example)
         => new(name, get, set, GridParser.Line)
         {
-            Initial = "auto", Affects = DirtyFlags.Layout, Syntax = LineSyntax, Description = description, Example = example,
+            Initial = "auto", Affects = DirtyKind.Layout, Syntax = LineSyntax, Description = description, Example = example,
         };
 
     /// <summary>A direction, dense, or both in any order.</summary>

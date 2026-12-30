@@ -12,17 +12,16 @@ internal static class LineHeightParser
         value = LineHeight.Normal;
         if (string.IsNullOrWhiteSpace(token) || !float.IsFinite(fontSize) || fontSize < 0f) return false;
         string text = token.Trim();
-        string lower = text.ToLowerInvariant();
-        if (lower == "normal") return true;
-        if (LengthParser.TryParseNumber(lower, out float factor))
+        if (text.Equals("normal", StringComparison.OrdinalIgnoreCase)) return true;
+        if (LengthParser.TryParseNumber(text, out float factor))
         {
             if (factor < 0f || !float.IsFinite(factor)) return false;
             // A unitless factor must stay a factor so descendant font sizes scale it.
             value = new LineHeight(null, factor);
             return true;
         }
-        if (lower.EndsWith("em", StringComparison.Ordinal) && !lower.EndsWith("rem", StringComparison.Ordinal)
-            && LengthParser.TryParseNumber(lower[..^2], out float ownEms))
+        if (text.EndsWith("em", StringComparison.OrdinalIgnoreCase) && !text.EndsWith("rem", StringComparison.OrdinalIgnoreCase)
+            && LengthParser.TryParseNumber(text[..^2], out float ownEms))
         {
             if (ownEms < 0f || !float.IsFinite(ownEms)) return false;
             float emPx = ownEms * fontSize;
@@ -30,7 +29,7 @@ internal static class LineHeightParser
             value = new LineHeight(emPx, null);
             return true;
         }
-        if (!LengthParser.TryParse(lower, context, LengthKeywords.Nothing, true, out Length length)) return false;
+        if (!LengthParser.TryParse(text, context, LengthKeywords.Nothing, true, out Length length)) return false;
         if (length.Kind != LengthKind.Value) return false;
         float px = length.Px + length.Percent / 100f * fontSize;
         if (!float.IsFinite(px) || px < 0f) return false;

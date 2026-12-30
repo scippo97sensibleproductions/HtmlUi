@@ -34,7 +34,17 @@ public sealed record Diagnostic
     /// <summary>Formats as file(line,col): severity CODE: message plus the hint, for logs and the CLI check.</summary>
     public override string ToString()
     {
-        string text = $"{Source}({Line},{Column}): {Severity.ToString().ToLowerInvariant()} {Code}: {Message}";
+        string text = $"{Source}({Line},{Column}): {LowerSeverityWord(Severity)} {Code}: {Message}";
         return Hint.Length > 0 ? text + " Hint: " + Hint : text;
+    }
+
+    // Enum names are ASCII; fold A-Z to a-z by hand so the output never depends on the locale (CA1308).
+    private static string LowerSeverityWord(DiagnosticSeverity severity)
+    {
+        string name = severity.ToString();
+        var chars = name.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
     }
 }

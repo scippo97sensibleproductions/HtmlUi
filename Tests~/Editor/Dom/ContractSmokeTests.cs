@@ -4,7 +4,7 @@ namespace HtmlUi.Tests.Dom;
 
 /// <summary>Proves the runner works before the real contract tests land.</summary>
 [TestFixture]
-public class ContractSmokeTests
+internal class ContractSmokeTests
 {
     /// <summary>Runner works.</summary>
     [Test]

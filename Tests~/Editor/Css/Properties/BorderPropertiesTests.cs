@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Properties;
 
 /// <summary>Border, corner and outline values: worked out from the CSS rules by hand, not from the code.</summary>
-public sealed class BorderPropertiesTests
+internal sealed class BorderPropertiesTests
 {
     /// <summary>Opaque red.</summary>
     private static readonly Color4 Red = new(1f, 0f, 0f, 1f);
@@ -228,7 +228,7 @@ public sealed class BorderPropertiesTests
     public void SeededFuzzNeverThrowsAndAlwaysCompletes()
     {
         // Deterministic pseudo-random tokens: each declaration either parses or is refused, never throws.
-        var rng = new Random(1234567);
+        var rng = new SeededRandom(1234567);
         string[] properties = { "border-top-width", "border-top-left-radius", "border-color", "border-radius", "border", "outline-offset" };
         string[] pieces = { "1px", "2em", "thin", "medium", "thick", "0", "-1px", "50%", "solid", "none", "hidden", "blue", "red", "rgb(1,2,3)", "(", ")", "1e9px", "NaN", "calc(1px)", "/" };
         for (int i = 0; i < 2000; i++)

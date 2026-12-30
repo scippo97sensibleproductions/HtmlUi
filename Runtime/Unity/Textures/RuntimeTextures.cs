@@ -64,10 +64,10 @@ internal sealed class RuntimeTextures
         return any;
     }
 
-    /// <summary>Resolves a runtime: URL to its registration, or Missing.</summary>
-    public ResolvedTexture Resolve(string url)
+    /// <summary>Resolves a runtime: address to its registration, or Missing.</summary>
+    public ResolvedTexture Resolve(string address)
     {
-        if (!RuntimeImage.TryGetName(url, out string? name)) return ResolvedTexture.Missing;
+        if (!RuntimeImage.TryGetName(address, out string? name)) return ResolvedTexture.Missing;
         if (!registered.TryGetValue(name, out Entry? entry) || entry.Texture == null) return ResolvedTexture.Missing;
         bool isSrgb = GraphicsFormatUtility.IsSRGBFormat(entry.Texture.graphicsFormat);
         // RenderTextures follow the platform UV origin; ordinary textures are top-left too.
@@ -76,11 +76,11 @@ internal sealed class RuntimeTextures
     }
 
     /// <summary>Reports the size of a registered texture for layout.</summary>
-    public bool TryGetSize(string url, out float width, out float height)
+    public bool TryGetSize(string address, out float width, out float height)
     {
         width = 0f;
         height = 0f;
-        if (!RuntimeImage.TryGetName(url, out string? name)) return false;
+        if (!RuntimeImage.TryGetName(address, out string? name)) return false;
         if (!registered.TryGetValue(name, out Entry? entry) || entry.Texture == null) return false;
         width = entry.Texture.width;
         height = entry.Texture.height;

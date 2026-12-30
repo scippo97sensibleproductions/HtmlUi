@@ -8,7 +8,7 @@ public interface IHtmlUiKeyboard
     void Start();
 
     /// <summary>No text field is being edited any more.</summary>
-    void Stop();
+    void Halt();
 
     /// <summary>What happened since the last call. Only called between Start and Stop.</summary>
     KeyboardFrame Read();

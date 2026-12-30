@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Css.Values;
 
 /// <summary>Guards motion values because a wrong easing or transform order changes animation timing visibly.</summary>
 [TestFixture]
-public sealed class TransformEasingAnimationParserTests
+internal sealed class TransformEasingAnimationParserTests
 {
     /// <summary>Ctx.</summary>
     private static ValueContext Ctx() => new ValueContext(16f, 16f, 800f, 600f, Color4.Black);
@@ -189,7 +189,7 @@ public sealed class TransformEasingAnimationParserTests
     [Test]
     public void FuzzNeverThrows()
     {
-        var rng = new Random(555);
+        var rng = new SeededRandom(555);
         string alphabet = "translatexyscalrotkewmb0123456789degpx%(,),.sinfea-";
         for (int i = 0; i < 200; i++)
         {

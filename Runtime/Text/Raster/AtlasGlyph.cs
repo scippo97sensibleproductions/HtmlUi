@@ -1,8 +1,10 @@
 #nullable enable
+using System;
+
 namespace HtmlUi.Text;
 
 /// <summary>Where a rasterised glyph landed in the atlas, in texels.</summary>
-public readonly struct AtlasGlyph
+public readonly struct AtlasGlyph : IEquatable<AtlasGlyph>
 {
     /// <summary>Atlas page index.</summary>
     public int Page { get; }
@@ -30,4 +32,20 @@ public readonly struct AtlasGlyph
     {
         Page = page; X = x; Y = y; Width = width; Height = height; Left = left; Top = top;
     }
+
+    /// <summary>Field-wise equality.</summary>
+    public bool Equals(AtlasGlyph other)
+        => Page == other.Page && X == other.X && Y == other.Y && Width == other.Width && Height == other.Height && Left == other.Left && Top == other.Top;
+
+    /// <summary>Field-wise equality.</summary>
+    public override bool Equals(object? obj) => obj is AtlasGlyph other && Equals(other);
+
+    /// <summary>Hash from the fields.</summary>
+    public override int GetHashCode() => HashCode.Combine(Page, X, Y, Width, Height, Left, Top);
+
+    /// <summary>Field-wise equality.</summary>
+    public static bool operator ==(AtlasGlyph left, AtlasGlyph right) => left.Equals(right);
+
+    /// <summary>Field-wise inequality.</summary>
+    public static bool operator !=(AtlasGlyph left, AtlasGlyph right) => !left.Equals(right);
 }

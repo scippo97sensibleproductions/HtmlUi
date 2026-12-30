@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Properties;
 
 /// <summary>Transform properties: parsing, refusal of bad values, and blending.</summary>
-public sealed class TransformPropertiesTests
+internal sealed class TransformPropertiesTests
 {
     /// <summary>Transform none gives an empty list.</summary>
     [Test]
@@ -159,7 +159,7 @@ public sealed class TransformPropertiesTests
     [Test]
     public void SeededFuzzNeverThrowsAndAlwaysAnswers()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         string[] names = { "transform", "translate", "rotate", "scale", "transform-origin" };
         char[] alphabet = "pxem%degturnabcXYZ0123456789.,()+- ".ToCharArray();
         for (int i = 0; i < 4000; i++)
@@ -172,7 +172,7 @@ public sealed class TransformPropertiesTests
             {
                 bool accepted;
                 try { accepted = PropertyCases.Accepts(name, value); }
-                catch (Exception ex) { Assert.Fail($"{name}: '{value}' threw {ex.GetType().Name}"); return; }
+                catch (Exception ex) when (ex is not AssertionException) { Assert.Fail($"{name}: '{value}' threw {ex.GetType().Name}"); return; }
                 if (accepted)
                 {
                     var style = PropertyCases.Apply(name, value);

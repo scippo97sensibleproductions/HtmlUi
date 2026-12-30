@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Cli;
 
 /// <summary>The page and root folder the CLI resolves from the current folder.</summary>
-public sealed class CliProgramTests
+internal sealed class CliProgramTests
 {
     private static readonly string TempRoot = Path.Combine(Path.GetTempPath(), "htmlui-cli-test");
 

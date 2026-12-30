@@ -7,8 +7,9 @@ namespace HtmlUi.Tests.Dom;
 
 /// <summary>Tree mutation rules: reparenting, ancestor cycles, detach, and TextContent.</summary>
 [TestFixture]
-public class DomTreeTests
+internal class DomTreeTests
 {
+    private static readonly string[] ExpectedAllElementsReturnsTreeOrder = new[] { "", "", "", "a", "b", "c" };
     /// <summary>Parse.</summary>
     private static Document Parse(string html, out DiagnosticBag bag)
     {
@@ -29,7 +30,7 @@ public class DomTreeTests
 
     /// <summary>Append child removes from previous parent.</summary>
     [Test]
-    public void AppendChild_RemovesFromPreviousParent()
+    public void AppendChildRemovesFromPreviousParent()
     {
         var doc = Parse("<body><div id=a><span id=x></span></div><div id=b></div></body>", out _);
         var a = ById(doc, "a");
@@ -43,7 +44,7 @@ public class DomTreeTests
 
     /// <summary>Insert ancestor into descendant throws.</summary>
     [Test]
-    public void InsertAncestorIntoDescendant_Throws()
+    public void InsertAncestorIntoDescendantThrows()
     {
         var doc = Parse("<body><div id=a><div id=b></div></div></body>", out _);
         var a = ById(doc, "a");
@@ -53,7 +54,7 @@ public class DomTreeTests
 
     /// <summary>Insert self throws.</summary>
     [Test]
-    public void InsertSelf_Throws()
+    public void InsertSelfThrows()
     {
         var doc = Parse("<body><div id=a></div></body>", out _);
         var a = ById(doc, "a");
@@ -62,7 +63,7 @@ public class DomTreeTests
 
     /// <summary>Remove detaches and clears parent.</summary>
     [Test]
-    public void Remove_DetachesAndClearsParent()
+    public void RemoveDetachesAndClearsParent()
     {
         var doc = Parse("<body><div id=a><span id=x>hi</span></div></body>", out _);
         var x = ById(doc, "x");
@@ -70,12 +71,12 @@ public class DomTreeTests
         x.Remove();
         Assert.IsNull(x.Parent);
         Assert.IsNull(doc.GetElementById("x"));
-        Assert.IsTrue((doc.Dirty & DirtyFlags.Structure) != 0);
+        Assert.IsTrue((doc.Dirty & DirtyKind.Structure) != 0);
     }
 
     /// <summary>Remove child removes direct child.</summary>
     [Test]
-    public void RemoveChild_RemovesDirectChild()
+    public void RemoveChildRemovesDirectChild()
     {
         var doc = Parse("<body><div id=a><span id=x></span><span id=y></span></div></body>", out _);
         var a = ById(doc, "a");
@@ -87,7 +88,7 @@ public class DomTreeTests
 
     /// <summary>Insert before places at right index.</summary>
     [Test]
-    public void InsertBefore_PlacesAtRightIndex()
+    public void InsertBeforePlacesAtRightIndex()
     {
         var doc = Parse("<body><div id=a><span id=x></span><span id=z></span></div></body>", out _);
         var a = ById(doc, "a");
@@ -101,7 +102,7 @@ public class DomTreeTests
 
     /// <summary>Text content getter concatenates descendants.</summary>
     [Test]
-    public void TextContent_GetterConcatenatesDescendants()
+    public void TextContentGetterConcatenatesDescendants()
     {
         var doc = Parse("<body><div id=t>Hello <b>brave</b> world</div></body>", out _);
         Assert.AreEqual("Hello brave world", ById(doc, "t").TextContent);
@@ -109,7 +110,7 @@ public class DomTreeTests
 
     /// <summary>Text content setter replaces children with one text node.</summary>
     [Test]
-    public void TextContent_SetterReplacesChildrenWithOneTextNode()
+    public void TextContentSetterReplacesChildrenWithOneTextNode()
     {
         var doc = Parse("<body><div id=t><b>x</b><i>y</i></div></body>", out _);
         var t = ById(doc, "t");
@@ -121,20 +122,20 @@ public class DomTreeTests
 
     /// <summary>Text content setter same value does nothing.</summary>
     [Test]
-    public void TextContent_SetterSameValue_DoesNothing()
+    public void TextContentSetterSameValueDoesNothing()
     {
         var doc = Parse("<body><div id=t>same</div></body>", out _);
         var t = ById(doc, "t");
         doc.ClearDirty();
         Node child = t.Children[0];
         t.TextContent = "same";
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
         Assert.AreSame(child, t.Children[0]);
     }
 
     /// <summary>Text content setter empty clears children.</summary>
     [Test]
-    public void TextContent_SetterEmpty_ClearsChildren()
+    public void TextContentSetterEmptyClearsChildren()
     {
         var doc = Parse("<body><div id=t><b>x</b></div></body>", out _);
         var t = ById(doc, "t");
@@ -144,32 +145,32 @@ public class DomTreeTests
 
     /// <summary>Text node data change invalidates layout only.</summary>
     [Test]
-    public void TextNodeData_ChangeInvalidatesLayoutOnly()
+    public void TextNodeDataChangeInvalidatesLayoutOnly()
     {
         var doc = Parse("<body><p id=t>old</p></body>", out _);
         var t = ById(doc, "t");
         var text = (TextNode)t.Children[0];
         doc.ClearDirty();
         text.Data = "new";
-        Assert.AreEqual(DirtyFlags.Layout, doc.Dirty);
+        Assert.AreEqual(DirtyKind.Layout, doc.Dirty);
         text.Data = "";
-        Assert.AreEqual(DirtyFlags.Layout | DirtyFlags.Structure, doc.Dirty, "p:empty may match now");
+        Assert.AreEqual(DirtyKind.Layout | DirtyKind.Structure, doc.Dirty, "p:empty may match now");
     }
 
     /// <summary>Text node data same value no dirty.</summary>
     [Test]
-    public void TextNodeData_SameValue_NoDirty()
+    public void TextNodeDataSameValueNoDirty()
     {
         var doc = Parse("<body><p id=t>same</p></body>", out _);
         var text = (TextNode)ById(doc, "t").Children[0];
         doc.ClearDirty();
         text.Data = "same";
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
     }
 
     /// <summary>Detached mutations do not dirty.</summary>
     [Test]
-    public void DetachedMutations_DoNotDirty()
+    public void DetachedMutationsDoNotDirty()
     {
         var doc = Parse("<body><p>hi</p></body>", out _);
         doc.ClearDirty();
@@ -177,12 +178,12 @@ public class DomTreeTests
         el.AppendChild(doc.CreateTextNode("x"));
         el.SetAttribute("class", "on");
         el.State = ElementState.Hover;
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
     }
 
     /// <summary>Clone node deep copies subtree shallow does not.</summary>
     [Test]
-    public void CloneNode_DeepCopiesSubtree_ShallowDoesNot()
+    public void CloneNodeDeepCopiesSubtreeShallowDoesNot()
     {
         var doc = Parse("<body><div id=t class=a><span>text</span></div></body>", out _);
         var t = ById(doc, "t");
@@ -197,7 +198,7 @@ public class DomTreeTests
 
     /// <summary>Clone node does not copy listeners or transient state.</summary>
     [Test]
-    public void CloneNode_DoesNotCopyListenersOrTransientState()
+    public void CloneNodeDoesNotCopyListenersOrTransientState()
     {
         var doc = Parse("<body><button id=t>go</button></body>", out _);
         var t = ById(doc, "t");
@@ -214,7 +215,7 @@ public class DomTreeTests
 
     /// <summary>Closest finds self then ancestors.</summary>
     [Test]
-    public void Closest_FindsSelfThenAncestors()
+    public void ClosestFindsSelfThenAncestors()
     {
         var doc = Parse("<body><div id=outer><div id=inner><span id=s></span></div></div></body>", out _);
         var s = ById(doc, "s");
@@ -226,7 +227,7 @@ public class DomTreeTests
 
     /// <summary>Child elements skips text nodes.</summary>
     [Test]
-    public void ChildElements_SkipsTextNodes()
+    public void ChildElementsSkipsTextNodes()
     {
         var doc = Parse("<body><div id=t>text<span></span>more<p></p></div></body>", out _);
         var t = ById(doc, "t");
@@ -235,11 +236,11 @@ public class DomTreeTests
 
     /// <summary>All elements returns tree order.</summary>
     [Test]
-    public void AllElements_ReturnsTreeOrder()
+    public void AllElementsReturnsTreeOrder()
     {
         var doc = Parse("<body><div id=a><span id=b></span></div><p id=c></p></body>", out _);
         var ids = new List<string>();
         foreach (var el in doc.AllElements()) ids.Add(el.Id ?? "");
-        Assert.AreEqual(new[] { "", "", "", "a", "b", "c" }, ids.ToArray());
+        Assert.AreEqual(ExpectedAllElementsReturnsTreeOrder, ids.ToArray());
     }
 }

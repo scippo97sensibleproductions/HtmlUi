@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Properties;
 
 /// <summary>Background, mask, shadow and image fitting values.</summary>
-public sealed class BackgroundPropertiesTests
+internal sealed class BackgroundPropertiesTests
 {
     /// <summary>Background color parses.</summary>
     [TestCase("red", 1f, 0f, 0f, 1f)]
@@ -29,7 +29,7 @@ public sealed class BackgroundPropertiesTests
     {
         var style = PropertyCases.Apply("background-image", "url(pic.png)");
         Assert.AreEqual(1, style.Backgrounds.Length);
-        Assert.AreEqual("pic.png", ((UrlImage)style.Backgrounds[0].Image).Url);
+        Assert.AreEqual("pic.png", ((UrlImage)style.Backgrounds[0].Image).Address);
     }
 
     [Test] public void BackgroundImagesRepeatSizesCyclically()
@@ -81,7 +81,7 @@ public sealed class BackgroundPropertiesTests
         Assert.AreEqual(Color4.FromHex(0xFF0000), style.BackgroundColor);
         Assert.AreEqual(1, style.Backgrounds.Length);
         var layer = style.Backgrounds[0];
-        Assert.AreEqual("pic.png", ((UrlImage)layer.Image).Url);
+        Assert.AreEqual("pic.png", ((UrlImage)layer.Image).Address);
         Assert.AreEqual(BackgroundRepeat.NoRepeat, layer.RepeatX);
         Assert.AreEqual(20f, layer.PositionX.Px);
         Assert.AreEqual(10f, layer.PositionY.Px);
@@ -108,8 +108,8 @@ public sealed class BackgroundPropertiesTests
         var b = PropertyCases.Apply("background", "url(a.png) 10px 20px red");
         Assert.AreEqual(Color4.FromHex(0xFF0000), a.BackgroundColor);
         Assert.AreEqual(Color4.FromHex(0xFF0000), b.BackgroundColor);
-        Assert.AreEqual("a.png", ((UrlImage)a.Backgrounds[0].Image).Url);
-        Assert.AreEqual("a.png", ((UrlImage)b.Backgrounds[0].Image).Url);
+        Assert.AreEqual("a.png", ((UrlImage)a.Backgrounds[0].Image).Address);
+        Assert.AreEqual("a.png", ((UrlImage)b.Backgrounds[0].Image).Address);
         Assert.AreEqual(10f, a.Backgrounds[0].PositionX.Px);
         Assert.AreEqual(20f, b.Backgrounds[0].PositionY.Px);
     }
@@ -232,7 +232,7 @@ public sealed class BackgroundPropertiesTests
 
     [Test] public void SeededFuzzNeverThrows()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         string[] names = ["background-color", "background-image", "background-size", "background-position", "background-repeat", "background", "mask-image", "mask", "box-shadow", "object-fit", "image-rendering"];
         string pool = "abcxyz0123456789px%emremurl(,)/-.,! \t";
         for (int i = 0; i < 2000; i++)

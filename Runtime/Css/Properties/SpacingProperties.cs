@@ -10,7 +10,7 @@ internal static class SpacingProperties
         s => s.Margin, (s, v) => s.Margin = v,
         static (side, get, set) => new Longhand<Length>($"margin-{side}", get, set, Parse.LengthOrAuto)
         {
-            Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<length> | <percentage> | auto", Mix = Mix.Length,
+            Initial = "0", Affects = DirtyKind.Layout, Syntax = "<length> | <percentage> | auto", Mix = Mix.Length,
             Description = $"Space outside the {side} border of the box; auto takes the free space on that side.", Example = $"margin-{side}: 8px",
         });
 
@@ -18,7 +18,7 @@ internal static class SpacingProperties
         s => s.Padding, (s, v) => s.Padding = v,
         static (side, get, set) => new Longhand<Length>($"padding-{side}", get, set, Parse.PositiveLength)
         {
-            Initial = "0", Affects = DirtyFlags.Layout, Syntax = "<length> | <percentage>", Mix = Mix.Length,
+            Initial = "0", Affects = DirtyKind.Layout, Syntax = "<length> | <percentage>", Mix = Mix.Length,
             Description = $"Space inside the {side} border, around the content.", Example = $"padding-{side}: 8px",
         });
 
@@ -26,7 +26,7 @@ internal static class SpacingProperties
         s => s.Inset, (s, v) => s.Inset = v,
         static (side, get, set) => new Longhand<Length>(side, get, set, Parse.LengthOrAuto)
         {
-            Initial = "auto", Affects = DirtyFlags.Layout, Syntax = "<length> | <percentage> | auto", Mix = Mix.Length,
+            Initial = "auto", Affects = DirtyKind.Layout, Syntax = "<length> | <percentage> | auto", Mix = Mix.Length,
             Description = $"Distance from the containing block to the {side} edge of a positioned box.", Example = $"{side}: 10px",
         });
 

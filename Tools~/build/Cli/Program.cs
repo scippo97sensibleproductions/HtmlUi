@@ -63,12 +63,12 @@ internal static class Program
     {
         if (!CommandLine.TryParse(args, out var line))
         {
-            Console.Error.WriteLine(CommandLine.UsageText);
+            await Console.Error.WriteLineAsync(CommandLine.UsageText).ConfigureAwait(false);
             return CommandLine.UsageExitCode;
         }
-        if (line.Command == "render") return await new RenderCommand().RunAsync(line);
-        if (line.Command == "texts") return new TextsCommand().Run(line);
-        if (line.Command == "reference") return new ReferenceCommand().Run(line);
-        return new CheckCommand().Run(line);
+        if (line.Command == "render") return await RenderCommand.RunAsync(line).ConfigureAwait(false);
+        if (line.Command == "texts") return TextsCommand.Run(line);
+        if (line.Command == "reference") return ReferenceCommand.Run(line);
+        return CheckCommand.Run(line);
     }
 }

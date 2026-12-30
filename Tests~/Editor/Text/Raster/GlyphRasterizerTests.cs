@@ -6,12 +6,12 @@ namespace HtmlUi.Tests.Text.Raster;
 
 /// <summary>Exact-area coverage, winding and bearing checks for the glyph rasteriser.</summary>
 [TestFixture]
-public class GlyphRasterizerTests
+internal class GlyphRasterizerTests
 {
     /// <summary>Rasterizer under test (reuses its buffer).</summary>
     private readonly GlyphRasterizer _rasterizer = new();
 
-    private static GlyphPoint P(float x, float y, bool on = true) => new() { X = x, Y = y, OnCurve = on };
+    private static GlyphPoint P(float x, float y, bool on = true) => new(x, y, on);
 
     /// <summary>Square.</summary>
     private static GlyphOutline Square(float x0, float y0, float x1, float y1, bool reverse = false)
@@ -112,7 +112,7 @@ public class GlyphRasterizerTests
         var bmp = _rasterizer.Rasterize(new GlyphOutline { Contours = [] }, 16f, 0f);
         Assert.AreEqual(0, bmp.Width);
         Assert.AreEqual(0, bmp.Height);
-        Assert.AreEqual(0, bmp.Coverage.Length);
+        Assert.AreEqual(0, bmp.Coverage.Count);
         var nullBmp = _rasterizer.Rasterize(null, 16f, 0f);
         Assert.AreEqual(0, nullBmp.Width);
     }
@@ -215,7 +215,7 @@ public class GlyphRasterizerTests
     public void NonFinitePointYieldsEmptyBitmap()
     {
         var o = Square(0f, 0f, 1f, 1f);
-        o.Contours[0][1] = P(float.PositiveInfinity, 0f);
+        ((GlyphPoint[])o.Contours[0])[1] = P(float.PositiveInfinity, 0f);
         Assert.AreEqual(0, _rasterizer.Rasterize(o, 16f, 0f).Width);
     }
 

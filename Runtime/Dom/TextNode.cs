@@ -17,7 +17,7 @@ public sealed class TextNode : Node
             string newValue = value ?? "";
             if (Data == newValue) return;
             // Only :empty looks at text, so other text needs no new styles.
-            var changes = Data.Length == 0 || newValue.Length == 0 ? DirtyFlags.Structure : DirtyFlags.Layout;
+            var changes = Data.Length == 0 || newValue.Length == 0 ? DirtyKind.Structure : DirtyKind.Layout;
             data = newValue;
             Changed(changes);
         }

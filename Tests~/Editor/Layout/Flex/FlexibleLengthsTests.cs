@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Layout.Flex;
 
 /// <summary>Flexible lengths per CSS Flexible Box Layout 9.7, with hand-computed expectations.</summary>
 [TestFixture]
-public class FlexibleLengthsTests
+internal class FlexibleLengthsTests
 {
     private const float Tol = 0.01f;
 
@@ -352,7 +352,7 @@ public class FlexibleLengthsTests
     [Test]
     public void SeededRandomLinesFillExactly()
     {
-        var rng = new Random(20261223);
+        var rng = new SeededRandom(20261223);
         for (int trial = 0; trial < 300; trial++)
         {
             int count = rng.Next(1, 7);

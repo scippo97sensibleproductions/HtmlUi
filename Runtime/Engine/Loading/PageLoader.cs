@@ -22,7 +22,8 @@ internal sealed class PageLoader(IResourceLoader loader)
         // A loader that throws, or claims success with null text, is a missing page — never a crash.
         string? html = null;
         try { if (loader.TryReadText(safePath, out string? read)) html = read; }
-        catch (Exception) { html = null; }
+        // A loader may throw any exception type; contain it as a missing page (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { html = null; }
         if (html == null) html = NotFound(safePath, diagnostics);
         else html = Limited(html, safePath, diagnostics);
         Document document = HtmlParser.Parse(html, safePath, diagnostics);
@@ -84,7 +85,8 @@ internal sealed class PageLoader(IResourceLoader loader)
     {
         string? css = null;
         try { if (loader.TryReadText(address, out string? read)) css = read; }
-        catch (Exception) { css = null; }
+        // A loader may throw any exception type; contain it as a missing stylesheet (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { css = null; }
         if (css == null)
         {
             diagnostics.Error("LOAD001", $"stylesheet '{address}' not found", LinkHint, pagePath, line, column);
@@ -113,7 +115,7 @@ internal sealed class PageLoader(IResourceLoader loader)
     /// <summary>True for scheme: hrefs (letters, then letters/digits/+/-/. before ':').</summary>
     private static bool HasScheme(string href)
     {
-        int colon = href.IndexOf(':');
+        int colon = href.IndexOf(':', System.StringComparison.Ordinal);
         if (colon <= 0) return false;
         if (!char.IsLetter(href[0])) return false;
         for (int i = 1; i < colon; i++)

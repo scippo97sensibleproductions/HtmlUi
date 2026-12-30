@@ -12,9 +12,10 @@ public readonly record struct RangeValue(double Min, double Max, double Step, do
     /// <summary>Reads min, max, step and value of an element, with the defaults of HTML for what is missing or malformed.</summary>
     public static RangeValue Of(Element element)
     {
+        ArgumentNullException.ThrowIfNull(element);
         bool isProgress = element.TagName == "progress";
         double min = FormControls.NumberOf(element, "min") ?? 0, max = Math.Max(FormControls.NumberOf(element, "max") ?? (isProgress ? 1 : 100), min);
-        double step = isProgress || element.GetAttribute("step")?.Trim().ToLowerInvariant() == "any" ? 0 : FormControls.NumberOf(element, "step") is > 0 and { } given ? given : 1;
+        double step = isProgress || string.Equals(element.GetAttribute("step")?.Trim(), "any", StringComparison.OrdinalIgnoreCase) ? 0 : FormControls.NumberOf(element, "step") is > 0 and { } given ? given : 1;
         double value = FormControls.NumberOf(element, "value") ?? (isProgress ? min : min + (max - min) / 2);
         return new RangeValue(min, max, step, min).WithValue(value);
     }

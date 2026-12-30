@@ -13,20 +13,20 @@ internal static class EasingParser
         easing = null;
         if (string.IsNullOrWhiteSpace(text)) return false;
         string t = text.Trim();
-        string lower = t.ToLowerInvariant();
-        switch (lower)
+        if (t.Equals("linear", StringComparison.OrdinalIgnoreCase)) { easing = Easing.Linear; return true; }
+        if (t.Equals("ease", StringComparison.OrdinalIgnoreCase)) { easing = Easing.Ease; return true; }
+        if (t.Equals("ease-in", StringComparison.OrdinalIgnoreCase)) { easing = Easing.EaseIn; return true; }
+        if (t.Equals("ease-out", StringComparison.OrdinalIgnoreCase)) { easing = Easing.EaseOut; return true; }
+        if (t.Equals("ease-in-out", StringComparison.OrdinalIgnoreCase)) { easing = Easing.EaseInOut; return true; }
+        if (t.Equals("step-start", StringComparison.OrdinalIgnoreCase))
         {
-            case "linear": easing = Easing.Linear; return true;
-            case "ease": easing = Easing.Ease; return true;
-            case "ease-in": easing = Easing.EaseIn; return true;
-            case "ease-out": easing = Easing.EaseOut; return true;
-            case "ease-in-out": easing = Easing.EaseInOut; return true;
-            case "step-start":
-                easing = new Easing { Kind = EasingKind.Steps, StepCount = 1, StepStart = true };
-                return true;
-            case "step-end":
-                easing = new Easing { Kind = EasingKind.Steps, StepCount = 1, StepStart = false };
-                return true;
+            easing = new Easing { Kind = EasingKind.Steps, StepCount = 1, StepStart = true };
+            return true;
+        }
+        if (t.Equals("step-end", StringComparison.OrdinalIgnoreCase))
+        {
+            easing = new Easing { Kind = EasingKind.Steps, StepCount = 1, StepStart = false };
+            return true;
         }
         if (!ValueTokenizer.TryGetFunctionArgs(t, out string name, out string args)) return false;
         if (name == "cubic-bezier")
@@ -49,13 +49,10 @@ internal static class EasingParser
             bool start = false;
             if (parts.Length == 2)
             {
-                string mode = parts[1].Trim().ToLowerInvariant();
-                switch (mode)
-                {
-                    case "start": case "jump-start": start = true; break;
-                    case "end": case "jump-end": start = false; break;
-                    default: return false;
-                }
+                string mode = parts[1].Trim();
+                if (mode.Equals("start", StringComparison.OrdinalIgnoreCase) || mode.Equals("jump-start", StringComparison.OrdinalIgnoreCase)) start = true;
+                else if (mode.Equals("end", StringComparison.OrdinalIgnoreCase) || mode.Equals("jump-end", StringComparison.OrdinalIgnoreCase)) start = false;
+                else return false;
             }
             easing = new Easing { Kind = EasingKind.Steps, StepCount = (int)countFloat, StepStart = start };
             return true;

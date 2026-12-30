@@ -8,7 +8,7 @@ namespace HtmlUi.Tests.Raster;
 
 /// <summary>PNG encode/decode and image-diff behaviour.</summary>
 [TestFixture]
-public class PngImageTests
+internal class PngImageTests
 {
     static RasterImage SampleImage()
     {
@@ -231,7 +231,7 @@ public class PngImageTests
     [Test]
     public void DecodeRandomBytesThrowInvalidOrUnsupportedOnly()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         for (int trial = 0; trial < 200; trial++)
         {
             int len = rng.Next(0, 200);
@@ -248,7 +248,7 @@ public class PngImageTests
     public void DecodeMutatedValidPngThrowsInvalidOrUnsupportedOnly()
     {
         byte[] png = PngWriter.Encode(SampleImage());
-        var rng = new Random(999);
+        var rng = new SeededRandom(999);
         for (int trial = 0; trial < 200; trial++)
         {
             byte[] mutated = (byte[])png.Clone();

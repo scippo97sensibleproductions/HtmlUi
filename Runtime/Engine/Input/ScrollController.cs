@@ -59,7 +59,7 @@ internal sealed class ScrollController(Document document)
         if (position == Position(box, horizontal)) return false;
         if (horizontal) box.ScrollX = position;
         else box.ScrollY = position;
-        document.Invalidate(DirtyFlags.Paint);
+        document.Invalidate(DirtyKind.Paint);
         box.Element?.DispatchEvent(new UiEvent("scroll", bubbles: false));
         return true;
     }

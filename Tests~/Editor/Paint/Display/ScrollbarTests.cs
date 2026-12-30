@@ -9,7 +9,7 @@ namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Hand-built boxes with hand-computed thumb geometry for <c>Scrollbar</c> and <c>ScrollbarPainter</c>.</summary>
 [TestFixture]
-public sealed class ScrollbarTests
+internal sealed class ScrollbarTests
 {
     private static LayoutBox Box(float w, float h, float scrollW, float scrollH, float scrollX = 0f, float scrollY = 0f,
         Overflow overflowX = Overflow.Auto, Overflow overflowY = Overflow.Auto, Edges<float> border = default)

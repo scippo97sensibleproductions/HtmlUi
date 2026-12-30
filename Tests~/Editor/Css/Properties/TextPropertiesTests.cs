@@ -4,8 +4,11 @@ using NUnit.Framework;
 
 namespace HtmlUi.Tests.Css.Properties;
 
-public sealed class TextPropertiesTests
+internal sealed class TextPropertiesTests
 {
+    private static readonly string[] ExpectedFamilyListIsSplitAndUnquoted = new[] { "Segoe UI", "Arial", "sans-serif" };
+    private static readonly string[] ExpectedFontShorthandSetsEveryPart = new[] { "Arial", "sans-serif" };
+    private static readonly string[] ExpectedFontShorthandOmitsOptionalParts = new[] { "Georgia", "serif" };
     /// <summary>Font size variants.</summary>
     [TestCase("9px", 9f)]
     [TestCase("0", 0f)]
@@ -65,7 +68,7 @@ public sealed class TextPropertiesTests
     [Test] public void FamilyListIsSplitAndUnquoted()
     {
         var families = PropertyCases.Apply("font-family", "\"Segoe UI\", Arial, sans-serif").FontFamily;
-        Assert.AreEqual(new[] { "Segoe UI", "Arial", "sans-serif" }, families);
+        Assert.AreEqual(ExpectedFamilyListIsSplitAndUnquoted, families);
     }
 
     [TestCase("font-family", "\"Open Sans\", Helvetica")]
@@ -318,7 +321,7 @@ public sealed class TextPropertiesTests
         Assert.AreEqual(700, style.FontWeight);
         Assert.IsTrue(style.Italic);
         Assert.AreEqual(24f, style.LineHeight.Value);
-        Assert.AreEqual(new[] { "Arial", "sans-serif" }, style.FontFamily);
+        Assert.AreEqual(ExpectedFontShorthandSetsEveryPart, style.FontFamily);
     }
 
     [Test] public void FontShorthandOmitsOptionalParts()
@@ -326,7 +329,7 @@ public sealed class TextPropertiesTests
         var plain = PropertyCases.Apply("font", "20px Georgia, serif");
         Assert.AreEqual((20f, 400, false), (plain.FontSize, plain.FontWeight, plain.Italic));
         Assert.IsNull(plain.LineHeight);
-        Assert.AreEqual(new[] { "Georgia", "serif" }, plain.FontFamily);
+        Assert.AreEqual(ExpectedFontShorthandOmitsOptionalParts, plain.FontFamily);
 
         var weightOnly = PropertyCases.Apply("font", "700 18px Arial");
         Assert.AreEqual((18f, 700, false), (weightOnly.FontSize, weightOnly.FontWeight, weightOnly.Italic));
@@ -410,7 +413,7 @@ public sealed class TextPropertiesTests
 
     [Test] public void SeededFuzzNeverThrows()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         string[] names = { "font-size", "color", "font-family", "font-weight", "font-style", "line-height", "letter-spacing", "word-spacing", "text-align", "white-space", "text-transform", "text-shadow", "visibility", "cursor", "text-overflow", "vertical-align", "text-decoration-line", "font", "text-decoration" };
         string alphabet = "abcXYZ0123456789 -_,/%\"'()pxemrgb#!.";
         for (int i = 0; i < 600; i++)

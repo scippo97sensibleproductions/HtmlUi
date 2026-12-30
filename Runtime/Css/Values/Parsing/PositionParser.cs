@@ -26,22 +26,23 @@ internal static class PositionParser
     }
 
     /// <summary>Reports whether a token is a position keyword.</summary>
-    public static bool IsKeyword(string token) => token.ToLowerInvariant() is "left" or "right" or "top" or "bottom" or "center";
+    public static bool IsKeyword(string token) =>
+        "left".Equals(token, System.StringComparison.OrdinalIgnoreCase)
+        || "right".Equals(token, System.StringComparison.OrdinalIgnoreCase)
+        || "top".Equals(token, System.StringComparison.OrdinalIgnoreCase)
+        || "bottom".Equals(token, System.StringComparison.OrdinalIgnoreCase)
+        || "center".Equals(token, System.StringComparison.OrdinalIgnoreCase);
 
     /// <summary>One token: a keyword sets its axis (the other stays centred), a length is x.</summary>
     private static bool TryParseSingle(string token, in ValueContext context, out Length x, out Length y)
     {
         x = Length.FromPercent(50f);
         y = Length.FromPercent(50f);
-        string lt = token.ToLowerInvariant();
-        switch (lt)
-        {
-            case "left": x = Length.FromPercent(0f); return true;
-            case "right": x = Length.FromPercent(100f); return true;
-            case "top": y = Length.FromPercent(0f); return true;
-            case "bottom": y = Length.FromPercent(100f); return true;
-            case "center": return true;
-        }
+        if (token.Equals("left", System.StringComparison.OrdinalIgnoreCase)) { x = Length.FromPercent(0f); return true; }
+        if (token.Equals("right", System.StringComparison.OrdinalIgnoreCase)) { x = Length.FromPercent(100f); return true; }
+        if (token.Equals("top", System.StringComparison.OrdinalIgnoreCase)) { y = Length.FromPercent(0f); return true; }
+        if (token.Equals("bottom", System.StringComparison.OrdinalIgnoreCase)) { y = Length.FromPercent(100f); return true; }
+        if (token.Equals("center", System.StringComparison.OrdinalIgnoreCase)) return true;
         if (!LengthParser.TryParse(token, context, LengthKeywords.Nothing, true, out x) || x.Kind != LengthKind.Value) return false;
         return true;
     }
@@ -51,15 +52,15 @@ internal static class PositionParser
     {
         x = Length.FromPercent(50f);
         y = Length.FromPercent(50f);
-        string a = tokens[0].ToLowerInvariant();
-        string b = tokens[1].ToLowerInvariant();
+        string a = tokens[0];
+        string b = tokens[1];
         // Two keywords are valid exactly when they do not both name the same axis; a length first stays x.
         bool aIsKeyword = IsKeyword(tokens[0]);
-        if (!aIsKeyword && b is "left" or "right") return false;
-        bool aHorizontal = a is "left" or "right";
-        bool bHorizontal = b is "left" or "right";
-        bool aVertical = a is "top" or "bottom";
-        bool bVertical = b is "top" or "bottom";
+        if (!aIsKeyword && (b.Equals("left", System.StringComparison.OrdinalIgnoreCase) || b.Equals("right", System.StringComparison.OrdinalIgnoreCase))) return false;
+        bool aHorizontal = a.Equals("left", System.StringComparison.OrdinalIgnoreCase) || a.Equals("right", System.StringComparison.OrdinalIgnoreCase);
+        bool bHorizontal = b.Equals("left", System.StringComparison.OrdinalIgnoreCase) || b.Equals("right", System.StringComparison.OrdinalIgnoreCase);
+        bool aVertical = a.Equals("top", System.StringComparison.OrdinalIgnoreCase) || a.Equals("bottom", System.StringComparison.OrdinalIgnoreCase);
+        bool bVertical = b.Equals("top", System.StringComparison.OrdinalIgnoreCase) || b.Equals("bottom", System.StringComparison.OrdinalIgnoreCase);
         if (aHorizontal && bHorizontal) return false;
         if (aVertical && bVertical) return false;
         if (bHorizontal || aVertical)
@@ -84,20 +85,19 @@ internal static class PositionParser
     private static bool TryAxisValue(string token, bool horizontal, in ValueContext context, out Length value)
     {
         value = Length.FromPercent(50f);
-        string lt = token.ToLowerInvariant();
         if (horizontal)
         {
-            if (lt == "left") { value = Length.FromPercent(0f); return true; }
-            if (lt == "right") { value = Length.FromPercent(100f); return true; }
-            if (lt == "center") { value = Length.FromPercent(50f); return true; }
-            if (lt is "top" or "bottom") return false;
+            if (token.Equals("left", System.StringComparison.OrdinalIgnoreCase)) { value = Length.FromPercent(0f); return true; }
+            if (token.Equals("right", System.StringComparison.OrdinalIgnoreCase)) { value = Length.FromPercent(100f); return true; }
+            if (token.Equals("center", System.StringComparison.OrdinalIgnoreCase)) { value = Length.FromPercent(50f); return true; }
+            if (token.Equals("top", System.StringComparison.OrdinalIgnoreCase) || token.Equals("bottom", System.StringComparison.OrdinalIgnoreCase)) return false;
         }
         else
         {
-            if (lt == "top") { value = Length.FromPercent(0f); return true; }
-            if (lt == "bottom") { value = Length.FromPercent(100f); return true; }
-            if (lt == "center") { value = Length.FromPercent(50f); return true; }
-            if (lt is "left" or "right") return false;
+            if (token.Equals("top", System.StringComparison.OrdinalIgnoreCase)) { value = Length.FromPercent(0f); return true; }
+            if (token.Equals("bottom", System.StringComparison.OrdinalIgnoreCase)) { value = Length.FromPercent(100f); return true; }
+            if (token.Equals("center", System.StringComparison.OrdinalIgnoreCase)) { value = Length.FromPercent(50f); return true; }
+            if (token.Equals("left", System.StringComparison.OrdinalIgnoreCase) || token.Equals("right", System.StringComparison.OrdinalIgnoreCase)) return false;
         }
         return LengthParser.TryParse(token, context, LengthKeywords.Nothing, true, out value) && value.Kind == LengthKind.Value;
     }
@@ -112,15 +112,15 @@ internal static class PositionParser
         int i = 0;
         while (i < tokens.Length)
         {
-            string lt = tokens[i].ToLowerInvariant();
-            bool isHorizontal = lt is "left" or "right";
-            bool isVertical = lt is "top" or "bottom";
+            string lt = tokens[i];
+            bool isHorizontal = lt.Equals("left", System.StringComparison.OrdinalIgnoreCase) || lt.Equals("right", System.StringComparison.OrdinalIgnoreCase);
+            bool isVertical = lt.Equals("top", System.StringComparison.OrdinalIgnoreCase) || lt.Equals("bottom", System.StringComparison.OrdinalIgnoreCase);
             if (!isHorizontal && !isVertical) return false;
             Length combined = Anchor(lt);
             if (i + 1 < tokens.Length && !IsKeyword(tokens[i + 1]))
             {
                 if (!LengthParser.TryParse(tokens[i + 1], context, LengthKeywords.Nothing, true, out Length offset) || offset.Kind != LengthKind.Value) return false;
-                bool fromEnd = lt is "right" or "bottom";
+                bool fromEnd = lt.Equals("right", System.StringComparison.OrdinalIgnoreCase) || lt.Equals("bottom", System.StringComparison.OrdinalIgnoreCase);
                 combined = new Length(LengthKind.Value, combined.Px + (fromEnd ? -offset.Px : offset.Px), combined.Percent + (fromEnd ? -offset.Percent : offset.Percent));
                 i += 2;
             }

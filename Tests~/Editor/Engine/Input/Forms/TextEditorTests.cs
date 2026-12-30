@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using HtmlUi.Engine;
 using NUnit.Framework;
@@ -8,7 +9,7 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Editing one line of text: grapheme and word steps, selection rules, limits, and seeded chaos.</summary>
 [TestFixture]
-public sealed class TextEditorTests
+internal sealed class TextEditorTests
 {
     /// <summary>Editor.</summary>
     private static TextEditor Editor(string text, int maxLength = int.MaxValue, Func<char, bool> accepts = null)
@@ -41,7 +42,7 @@ public sealed class TextEditorTests
         var builder = new StringBuilder();
         foreach (char c in value)
         {
-            if (c < 32 || c > 126) builder.Append("\\u").Append(((int)c).ToString("x4"));
+            if (c < 32 || c > 126) builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
             else builder.Append(c);
         }
         return builder.ToString();
@@ -50,7 +51,7 @@ public sealed class TextEditorTests
     // ---- Next / Previous: one user-perceived character at a time ----
 
     [Test]
-    public void Next_AsciiStepsOneChar()
+    public void NextAsciiStepsOneChar()
     {
         Assert.That(TextBoundaries.Next("ab", 0), Is.EqualTo(1));
         Assert.That(TextBoundaries.Next("ab", 1), Is.EqualTo(2));
@@ -59,7 +60,7 @@ public sealed class TextEditorTests
 
     /// <summary>Next emoji with modifier is one step.</summary>
     [Test]
-    public void Next_EmojiWithModifierIsOneStep()
+    public void NextEmojiWithModifierIsOneStep()
     {
         // 👍🏽 = U+1F44D U+1F3FD: four UTF-16 units, one text element.
         string text = "\U0001F44D\U0001F3FDx";
@@ -70,7 +71,7 @@ public sealed class TextEditorTests
 
     /// <summary>Previous emoji with modifier is one step.</summary>
     [Test]
-    public void Previous_EmojiWithModifierIsOneStep()
+    public void PreviousEmojiWithModifierIsOneStep()
     {
         string text = "x\U0001F44D\U0001F3FD";
         Assert.That(TextBoundaries.Previous(text, 5), Is.EqualTo(1));
@@ -80,7 +81,7 @@ public sealed class TextEditorTests
 
     /// <summary>Next combining accent is one step.</summary>
     [Test]
-    public void Next_CombiningAccentIsOneStep()
+    public void NextCombiningAccentIsOneStep()
     {
         // "e" + combining acute U+0301: two UTF-16 units, one text element. "a" precedes it (asymmetric sides).
         string text = "ae\u0301b";
@@ -90,7 +91,7 @@ public sealed class TextEditorTests
 
     /// <summary>Previous combining accent is one step.</summary>
     [Test]
-    public void Previous_CombiningAccentIsOneStep()
+    public void PreviousCombiningAccentIsOneStep()
     {
         string text = "ae\u0301b";
         Assert.That(TextBoundaries.Previous(text, 4), Is.EqualTo(3));
@@ -99,7 +100,7 @@ public sealed class TextEditorTests
 
     /// <summary>Next from inside pair goes to its end and previous to its start.</summary>
     [Test]
-    public void Next_FromInsidePairGoesToItsEnd_AndPreviousToItsStart()
+    public void NextFromInsidePairGoesToItsEndAndPreviousToItsStart()
     {
         // A(0) 😀(1,2) Z(3): index 2 sits inside the pair.
         string text = "A\U0001F600Z";
@@ -111,7 +112,7 @@ public sealed class TextEditorTests
 
     /// <summary>Next previous negative and huge indices clamp.</summary>
     [Test]
-    public void NextPrevious_NegativeAndHugeIndicesClamp()
+    public void NextPreviousNegativeAndHugeIndicesClamp()
     {
         Assert.That(TextBoundaries.Next("ab", 1000000000), Is.EqualTo(2));
         Assert.That(TextBoundaries.Previous("ab", -7), Is.EqualTo(0));
@@ -123,7 +124,7 @@ public sealed class TextEditorTests
     // ---- Word boundaries ----
 
     [Test]
-    public void NextWord_SkipsWordThenSpaces()
+    public void NextWordSkipsWordThenSpaces()
     {
         // "hello world": next word from 0 lands past the space after "hello".
         Assert.That(TextBoundaries.NextWord("hello world", 0), Is.EqualTo(6));
@@ -134,7 +135,7 @@ public sealed class TextEditorTests
 
     /// <summary>Previous word skips spaces then word.</summary>
     [Test]
-    public void PreviousWord_SkipsSpacesThenWord()
+    public void PreviousWordSkipsSpacesThenWord()
     {
         Assert.That(TextBoundaries.PreviousWord("hello world", 11), Is.EqualTo(6));
         Assert.That(TextBoundaries.PreviousWord("hello world", 6), Is.EqualTo(0));
@@ -144,7 +145,7 @@ public sealed class TextEditorTests
 
     /// <summary>Next word run of punctuation is one run.</summary>
     [Test]
-    public void NextWord_RunOfPunctuation_isOneRun()
+    public void NextWordRunOfPunctuationIsOneRun()
     {
         // "a++b": from 1 the "++" run is one step to 3, then the word "b" to 4.
         Assert.That(TextBoundaries.NextWord("a++b", 1), Is.EqualTo(3));
@@ -155,7 +156,7 @@ public sealed class TextEditorTests
 
     /// <summary>Word runs underscore and digits are word characters.</summary>
     [Test]
-    public void WordRuns_UnderscoreAndDigitsAreWordCharacters()
+    public void WordRunsUnderscoreAndDigitsAreWordCharacters()
     {
         Assert.That(TextBoundaries.NextWord("x_9 y", 0), Is.EqualTo(4));
         Assert.That(TextBoundaries.PreviousWord("x_9 y", 4), Is.EqualTo(0));
@@ -164,7 +165,7 @@ public sealed class TextEditorTests
 
     /// <summary>Next word from spaces skips only spaces to next run start.</summary>
     [Test]
-    public void NextWord_FromSpacesSkipsOnlySpacesToNextRunStart()
+    public void NextWordFromSpacesSkipsOnlySpacesToNextRunStart()
     {
         // "ab   cd": from inside the spaces (index 3) the next word jump lands at the start of "cd" (5).
         Assert.That(TextBoundaries.NextWord("ab   cd", 3), Is.EqualTo(5));
@@ -173,7 +174,7 @@ public sealed class TextEditorTests
 
     /// <summary>Next word ends stay at ends.</summary>
     [Test]
-    public void NextWord_EndsStayAtEnds()
+    public void NextWordEndsStayAtEnds()
     {
         Assert.That(TextBoundaries.NextWord("ab", 2), Is.EqualTo(2));
         Assert.That(TextBoundaries.PreviousWord("ab", 0), Is.EqualTo(0));
@@ -184,7 +185,7 @@ public sealed class TextEditorTests
     // ---- SetText ----
 
     [Test]
-    public void SetText_DifferentTextPutsCaretAtEnd()
+    public void SetTextDifferentTextPutsCaretAtEnd()
     {
         TextEditor editor = Editor("abc");
         editor.MoveTo(1, false);
@@ -196,7 +197,7 @@ public sealed class TextEditorTests
 
     /// <summary>Set text same text keeps position and selection.</summary>
     [Test]
-    public void SetText_SameTextKeepsPositionAndSelection()
+    public void SetTextSameTextKeepsPositionAndSelection()
     {
         TextEditor editor = Editor("abc");
         editor.MoveTo(0, false);
@@ -209,7 +210,7 @@ public sealed class TextEditorTests
 
     /// <summary>Set text null means empty.</summary>
     [Test]
-    public void SetText_NullMeansEmpty()
+    public void SetTextNullMeansEmpty()
     {
         TextEditor editor = Editor("abc");
         editor.SetText(null);
@@ -220,7 +221,7 @@ public sealed class TextEditorTests
 
     /// <summary>Set text is not filtered and not cut.</summary>
     [Test]
-    public void SetText_IsNotFilteredAndNotCut()
+    public void SetTextIsNotFilteredAndNotCut()
     {
         TextEditor editor = Editor("a\nbcdef", 3, char.IsDigit);
         Assert.That(editor.Text, Is.EqualTo("a\nbcdef"));
@@ -230,7 +231,7 @@ public sealed class TextEditorTests
     // ---- Selection basics ----
 
     [Test]
-    public void Selection_RightToLeft_CaretBelowAnchor()
+    public void SelectionRightToLeftCaretBelowAnchor()
     {
         TextEditor editor = Editor("abcd");
         editor.MoveTo(4, false);
@@ -244,7 +245,7 @@ public sealed class TextEditorTests
 
     /// <summary>Selection none when caret equals anchor.</summary>
     [Test]
-    public void Selection_NoneWhenCaretEqualsAnchor()
+    public void SelectionNoneWhenCaretEqualsAnchor()
     {
         TextEditor editor = Editor("abcd");
         Assert.That(editor.HasSelection, Is.False);
@@ -254,7 +255,7 @@ public sealed class TextEditorTests
 
     /// <summary>Select all selects everything caret at end.</summary>
     [Test]
-    public void SelectAll_SelectsEverythingCaretAtEnd()
+    public void SelectAllSelectsEverythingCaretAtEnd()
     {
         TextEditor editor = Editor("abc");
         editor.MoveTo(1, false);
@@ -266,7 +267,7 @@ public sealed class TextEditorTests
 
     /// <summary>Select word selects the word around index.</summary>
     [Test]
-    public void SelectWord_SelectsTheWordAroundIndex()
+    public void SelectWordSelectsTheWordAroundIndex()
     {
         TextEditor editor = Editor("hello world");
         editor.SelectWord(8);
@@ -277,7 +278,7 @@ public sealed class TextEditorTests
 
     /// <summary>Select word punctuation run and space index.</summary>
     [Test]
-    public void SelectWord_PunctuationRunAndSpaceIndex()
+    public void SelectWordPunctuationRunAndSpaceIndex()
     {
         TextEditor editor = Editor("a++b c");
         editor.SelectWord(1);
@@ -290,7 +291,7 @@ public sealed class TextEditorTests
 
     /// <summary>Select word at end clamps into text.</summary>
     [Test]
-    public void SelectWord_AtEndClampsIntoText()
+    public void SelectWordAtEndClampsIntoText()
     {
         TextEditor editor = Editor("abc");
         editor.SelectWord(3);
@@ -301,7 +302,7 @@ public sealed class TextEditorTests
     // ---- Insert ----
 
     [Test]
-    public void Insert_AtCaretReplacesNothing_AndMovesCaretPastInserted()
+    public void InsertAtCaretReplacesNothingAndMovesCaretPastInserted()
     {
         TextEditor editor = Editor("ac");
         editor.MoveTo(1, false);
@@ -313,7 +314,7 @@ public sealed class TextEditorTests
 
     /// <summary>Insert replaces selection.</summary>
     [Test]
-    public void Insert_ReplacesSelection()
+    public void InsertReplacesSelection()
     {
         TextEditor editor = Editor("abcd");
         editor.MoveTo(1, false);
@@ -326,7 +327,7 @@ public sealed class TextEditorTests
 
     /// <summary>Insert drops control characters and line breaks.</summary>
     [Test]
-    public void Insert_DropsControlCharactersAndLineBreaks()
+    public void InsertDropsControlCharactersAndLineBreaks()
     {
         TextEditor editor = Editor("");
         Assert.That(editor.Insert("a\r\nb\tc"), Is.True);
@@ -335,7 +336,7 @@ public sealed class TextEditorTests
 
     /// <summary>Insert filter digits only.</summary>
     [Test]
-    public void Insert_FilterDigitsOnly()
+    public void InsertFilterDigitsOnly()
     {
         TextEditor editor = Editor("", accepts: char.IsDigit);
         Assert.That(editor.Insert("a1b2"), Is.True);
@@ -346,17 +347,17 @@ public sealed class TextEditorTests
 
     /// <summary>Insert paste with line breaks keeps one line.</summary>
     [Test]
-    public void Insert_PasteWithLineBreaksKeepsOneLine()
+    public void InsertPasteWithLineBreaksKeepsOneLine()
     {
         TextEditor editor = Editor("x");
         Assert.That(editor.Insert("line1\nline2\r\nline3"), Is.True);
         Assert.That(editor.Text, Is.EqualTo("xline1line2line3"));
-        Assert.That(editor.Text.Contains('\n'), Is.False);
+        Assert.That(editor.Text.Contains('\n', StringComparison.Ordinal), Is.False);
     }
 
     /// <summary>Insert empty or all filtered changes nothing.</summary>
     [Test]
-    public void Insert_EmptyOrAllFilteredChangesNothing()
+    public void InsertEmptyOrAllFilteredChangesNothing()
     {
         TextEditor editor = Editor("ab");
         editor.MoveTo(1, false);
@@ -369,7 +370,7 @@ public sealed class TextEditorTests
 
     /// <summary>Insert max length with selection replaced cuts to fit.</summary>
     [Test]
-    public void Insert_MaxLengthWithSelectionReplaced_CutsToFit()
+    public void InsertMaxLengthWithSelectionReplacedCutsToFit()
     {
         // "abcd" (max 5), selection "bc" at 1..3, insert "XYZW": capacity is 5-(4-2)=3, so "XYZ" fits.
         TextEditor editor = Editor("abcd", maxLength: 5);
@@ -383,7 +384,7 @@ public sealed class TextEditorTests
 
     /// <summary>Insert max length refuses when full and no selection.</summary>
     [Test]
-    public void Insert_MaxLengthRefusesWhenFullAndNoSelection()
+    public void InsertMaxLengthRefusesWhenFullAndNoSelection()
     {
         TextEditor editor = Editor("abc", maxLength: 3);
         Assert.That(editor.Insert("d"), Is.False);
@@ -392,7 +393,7 @@ public sealed class TextEditorTests
 
     /// <summary>Insert never splits surrogate pair at cut.</summary>
     [Test]
-    public void Insert_NeverSplitsSurrogatePairAtCut()
+    public void InsertNeverSplitsSurrogatePairAtCut()
     {
         // Emoji is 2 units; with room for 1 more unit nothing of it fits.
         TextEditor editor = Editor("ab", maxLength: 3);
@@ -407,7 +408,7 @@ public sealed class TextEditorTests
 
     /// <summary>Insert max length zero accepts nothing.</summary>
     [Test]
-    public void Insert_MaxLengthZeroAcceptsNothing()
+    public void InsertMaxLengthZeroAcceptsNothing()
     {
         TextEditor editor = Editor("", maxLength: 0);
         Assert.That(editor.Insert("a"), Is.False);
@@ -417,7 +418,7 @@ public sealed class TextEditorTests
     // ---- Delete ----
 
     [Test]
-    public void DeleteBackward_DeletesOneCharacterAtBothEnds()
+    public void DeleteBackwardDeletesOneCharacterAtBothEnds()
     {
         TextEditor editor = Editor("ab");
         Assert.That(editor.DeleteBackward(false), Is.True);
@@ -430,7 +431,7 @@ public sealed class TextEditorTests
 
     /// <summary>Delete forward deletes one character at both ends.</summary>
     [Test]
-    public void DeleteForward_DeletesOneCharacterAtBothEnds()
+    public void DeleteForwardDeletesOneCharacterAtBothEnds()
     {
         TextEditor editor = Editor("ab");
         editor.MoveTo(0, false);
@@ -444,7 +445,7 @@ public sealed class TextEditorTests
 
     /// <summary>Delete backward deletes whole emoji as one step.</summary>
     [Test]
-    public void DeleteBackward_DeletesWholeEmojiAsOneStep()
+    public void DeleteBackwardDeletesWholeEmojiAsOneStep()
     {
         // "a👍🏽": one backward delete removes the whole 4-unit emoji, not one unit at a time.
         TextEditor editor = Editor("a\U0001F44D\U0001F3FD");
@@ -455,7 +456,7 @@ public sealed class TextEditorTests
 
     /// <summary>Delete backward deletes combining sequence as one step.</summary>
     [Test]
-    public void DeleteBackward_DeletesCombiningSequenceAsOneStep()
+    public void DeleteBackwardDeletesCombiningSequenceAsOneStep()
     {
         TextEditor editor = Editor("e\u0301x");
         editor.MoveTo(2, false);
@@ -465,7 +466,7 @@ public sealed class TextEditorTests
 
     /// <summary>Delete backward word deletes word and its trailing space step.</summary>
     [Test]
-    public void DeleteBackwardWord_DeletesWordAndItsTrailingSpaceStep()
+    public void DeleteBackwardWordDeletesWordAndItsTrailingSpaceStep()
     {
         TextEditor editor = Editor("hello world");
         Assert.That(editor.DeleteBackward(true), Is.True);
@@ -475,7 +476,7 @@ public sealed class TextEditorTests
 
     /// <summary>Delete forward word deletes word and following space.</summary>
     [Test]
-    public void DeleteForwardWord_DeletesWordAndFollowingSpace()
+    public void DeleteForwardWordDeletesWordAndFollowingSpace()
     {
         TextEditor editor = Editor("hello world");
         editor.MoveTo(0, false);
@@ -486,7 +487,7 @@ public sealed class TextEditorTests
 
     /// <summary>Delete with selection deletes selection regardless of word flag.</summary>
     [Test]
-    public void Delete_WithSelectionDeletesSelectionRegardlessOfWordFlag()
+    public void DeleteWithSelectionDeletesSelectionRegardlessOfWordFlag()
     {
         TextEditor backward = Editor("abcd");
         backward.SelectAll();
@@ -505,7 +506,7 @@ public sealed class TextEditorTests
 
     /// <summary>Delete on empty text changes nothing.</summary>
     [Test]
-    public void Delete_OnEmptyTextChangesNothing()
+    public void DeleteOnEmptyTextChangesNothing()
     {
         TextEditor editor = Editor("");
         Assert.That(editor.DeleteBackward(false), Is.False);
@@ -516,7 +517,7 @@ public sealed class TextEditorTests
     // ---- Move ----
 
     [Test]
-    public void MoveTo_ClampsAndNeverLandsInsidePair()
+    public void MoveToClampsAndNeverLandsInsidePair()
     {
         // "A😀Z": units 0, pair at 1..2, Z at 3.
         TextEditor editor = Editor("A\U0001F600Z");
@@ -531,7 +532,7 @@ public sealed class TextEditorTests
 
     /// <summary>Move to select keeps anchor otherwise collapses.</summary>
     [Test]
-    public void MoveTo_SelectKeepsAnchor_OtherwiseCollapses()
+    public void MoveToSelectKeepsAnchorOtherwiseCollapses()
     {
         TextEditor editor = Editor("abcd");
         editor.MoveTo(4, false);
@@ -545,7 +546,7 @@ public sealed class TextEditorTests
 
     /// <summary>Move by character steps over emoji as one.</summary>
     [Test]
-    public void MoveBy_CharacterStepsOverEmojiAsOne()
+    public void MoveByCharacterStepsOverEmojiAsOne()
     {
         // "a👍🏽b" is 6 units; one step right from 0 lands on 1, the next past the emoji at 5.
         TextEditor editor = Editor("a\U0001F44D\U0001F3FDb");
@@ -561,7 +562,7 @@ public sealed class TextEditorTests
 
     /// <summary>Move by word steps skip words and spaces.</summary>
     [Test]
-    public void MoveBy_WordStepsSkipWordsAndSpaces()
+    public void MoveByWordStepsSkipWordsAndSpaces()
     {
         TextEditor editor = Editor("hello world again");
         editor.MoveTo(0, false);
@@ -577,7 +578,7 @@ public sealed class TextEditorTests
 
     /// <summary>Move by at both ends stays put.</summary>
     [Test]
-    public void MoveBy_AtBothEndsStaysPut()
+    public void MoveByAtBothEndsStaysPut()
     {
         TextEditor editor = Editor("ab");
         editor.MoveTo(0, false);
@@ -594,7 +595,7 @@ public sealed class TextEditorTests
 
     /// <summary>Move by collapse rule without select.</summary>
     [Test]
-    public void MoveBy_CollapseRuleWithoutSelect()
+    public void MoveByCollapseRuleWithoutSelect()
     {
         TextEditor left = Editor("abcd");
         left.MoveTo(1, false);
@@ -615,7 +616,7 @@ public sealed class TextEditorTests
 
     /// <summary>Move by with select extends selection.</summary>
     [Test]
-    public void MoveBy_WithSelectExtendsSelection()
+    public void MoveByWithSelectExtendsSelection()
     {
         TextEditor editor = Editor("abcd");
         editor.MoveTo(1, false);
@@ -630,7 +631,7 @@ public sealed class TextEditorTests
 
     /// <summary>Properties text assign goes through set text semantics.</summary>
     [Test]
-    public void Properties_TextAssignGoesThroughSetTextSemantics()
+    public void PropertiesTextAssignGoesThroughSetTextSemantics()
     {
         TextEditor editor = Editor("xy");
         Assert.That(editor.Text, Is.EqualTo("xy"));
@@ -645,9 +646,9 @@ public sealed class TextEditorTests
     // ---- Chaos and load ----
 
     [Test]
-    public void SeededFuzz_RandomOperations_KeepInvariants()
+    public void SeededFuzzRandomOperationsKeepInvariants()
     {
-        var random = new Random(20261223);
+        var random = new SeededRandom(20261223);
         string[] samples =
         [
             "hello world",
@@ -683,9 +684,9 @@ public sealed class TextEditorTests
 
     /// <summary>Seeded fuzz: filtered Editor Keeps Invariants And Filter - never throws and stays bounded.</summary>
     [Test]
-    public void SeededFuzz_FilteredEditor_KeepsInvariantsAndFilter()
+    public void SeededFuzzFilteredEditorKeepsInvariantsAndFilter()
     {
-        var random = new Random(987654321);
+        var random = new SeededRandom(987654321);
         var editor = Editor("", 25, char.IsLetterOrDigit);
         editor.SetText("ab12");
         for (int i = 0; i < 2000; i++)

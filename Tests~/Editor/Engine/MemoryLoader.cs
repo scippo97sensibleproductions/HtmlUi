@@ -6,7 +6,7 @@ using HtmlUi.Engine;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>An in-memory resource loader so loader tests need no files on disk.</summary>
-public class MemoryLoader : IResourceLoader
+internal class MemoryLoader : IResourceLoader
 {
     /// <summary>In-memory files keyed by exact path.</summary>
     private readonly Dictionary<string, byte[]> files = new(StringComparer.Ordinal);

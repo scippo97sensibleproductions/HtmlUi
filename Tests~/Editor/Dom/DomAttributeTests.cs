@@ -6,8 +6,9 @@ namespace HtmlUi.Tests.Dom;
 
 /// <summary>Attribute, class, state, style-declaration and id-index behaviour.</summary>
 [TestFixture]
-public class DomAttributeTests
+internal class DomAttributeTests
 {
+    private static readonly string[] ExpectedAttributesPreserveInsertionOrder = new[] { "id", "b", "a", "c" };
     /// <summary>Parse.</summary>
     private static Document Parse(string html, out DiagnosticBag bag)
     {
@@ -20,7 +21,7 @@ public class DomAttributeTests
 
     /// <summary>Attribute names are lowercased.</summary>
     [Test]
-    public void AttributeNames_AreLowercased()
+    public void AttributeNamesAreLowercased()
     {
         var doc = Parse("<body><div id=t DATA-X='1'></div></body>", out _);
         var t = ById(doc, "t");
@@ -30,31 +31,31 @@ public class DomAttributeTests
 
     /// <summary>Set attribute same value does not dirty.</summary>
     [Test]
-    public void SetAttribute_SameValue_DoesNotDirty()
+    public void SetAttributeSameValueDoesNotDirty()
     {
         var doc = Parse("<body><div id=t title='hi'></div></body>", out _);
         var t = ById(doc, "t");
         doc.ClearDirty();
         t.SetAttribute("title", "hi");
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
         t.SetAttribute("title", "bye");
-        Assert.IsTrue((doc.Dirty & DirtyFlags.Style) != 0);
+        Assert.IsTrue((doc.Dirty & DirtyKind.Style) != 0);
     }
 
     /// <summary>Set attribute remove absent does not dirty.</summary>
     [Test]
-    public void SetAttribute_RemoveAbsent_DoesNotDirty()
+    public void SetAttributeRemoveAbsentDoesNotDirty()
     {
         var doc = Parse("<body><div id=t></div></body>", out _);
         var t = ById(doc, "t");
         doc.ClearDirty();
         t.RemoveAttribute("title");
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
     }
 
     /// <summary>Id syncs with attribute both ways.</summary>
     [Test]
-    public void Id_SyncsWithAttributeBothWays()
+    public void IdSyncsWithAttributeBothWays()
     {
         var doc = Parse("<body><div id=one></div></body>", out _);
         var t = ById(doc, "one");
@@ -70,7 +71,7 @@ public class DomAttributeTests
 
     /// <summary>Get element by id after removal surfaces duplicate.</summary>
     [Test]
-    public void GetElementById_AfterRemovalSurfacesDuplicate()
+    public void GetElementByIdAfterRemovalSurfacesDuplicate()
     {
         var doc = Parse("<body><div id=dup>first</div><div id=dup>second</div></body>", out _);
         var first = doc.GetElementById("dup");
@@ -83,7 +84,7 @@ public class DomAttributeTests
 
     /// <summary>Get element by id after detach and reattach.</summary>
     [Test]
-    public void GetElementById_AfterDetachAndReattach()
+    public void GetElementByIdAfterDetachAndReattach()
     {
         var doc = Parse("<body><div id=mover></div></body>", out _);
         var mover = ById(doc, "mover");
@@ -95,7 +96,7 @@ public class DomAttributeTests
 
     /// <summary>Get element by id empty or missing returns null.</summary>
     [Test]
-    public void GetElementById_EmptyOrMissing_ReturnsNull()
+    public void GetElementByIdEmptyOrMissingReturnsNull()
     {
         var doc = Parse("<body><p>hi</p></body>", out _);
         Assert.IsNull(doc.GetElementById(""));
@@ -105,7 +106,7 @@ public class DomAttributeTests
 
     /// <summary>Class list add remove toggle sync attribute.</summary>
     [Test]
-    public void ClassList_AddRemoveToggle_SyncAttribute()
+    public void ClassListAddRemoveToggleSyncAttribute()
     {
         var doc = Parse("<body><div id=t></div></body>", out _);
         var t = ById(doc, "t");
@@ -114,7 +115,7 @@ public class DomAttributeTests
         Assert.IsTrue(t.ClassList.Contains("on"));
         doc.ClearDirty();
         t.ClassList.Add("on");
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
         Assert.IsTrue(t.ClassList.Toggle("active"));
         Assert.AreEqual("on active", t.GetAttribute("class"));
         Assert.IsFalse(t.ClassList.Toggle("on"));
@@ -126,7 +127,7 @@ public class DomAttributeTests
 
     /// <summary>Class attribute syncs into class list.</summary>
     [Test]
-    public void ClassAttribute_SyncsIntoClassList()
+    public void ClassAttributeSyncsIntoClassList()
     {
         var doc = Parse("<body><div id=t class='a  b'></div></body>", out _);
         var t = ById(doc, "t");
@@ -135,28 +136,28 @@ public class DomAttributeTests
         Assert.IsTrue(t.ClassList.Contains("b"));
         doc.ClearDirty();
         t.SetAttribute("class", "a b");
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
     }
 
     /// <summary>State same value does not dirty.</summary>
     [Test]
-    public void State_SameValue_DoesNotDirty()
+    public void StateSameValueDoesNotDirty()
     {
         var doc = Parse("<body><div id=t></div></body>", out _);
         var t = ById(doc, "t");
         doc.ClearDirty();
         t.State = ElementState.None;
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
         t.State = ElementState.Hover;
-        Assert.IsTrue((doc.Dirty & DirtyFlags.Style) != 0);
+        Assert.IsTrue((doc.Dirty & DirtyKind.Style) != 0);
         doc.ClearDirty();
         t.State = ElementState.Hover;
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
     }
 
     /// <summary>Disabled and checked attributes set state bits.</summary>
     [Test]
-    public void DisabledAndCheckedAttributes_SetStateBits()
+    public void DisabledAndCheckedAttributesSetStateBits()
     {
         var doc = Parse("<body><input id=cb type=checkbox checked disabled></body>", out _);
         var cb = ById(doc, "cb");
@@ -170,7 +171,7 @@ public class DomAttributeTests
 
     /// <summary>Toggle attribute reports presence.</summary>
     [Test]
-    public void ToggleAttribute_ReportsPresence()
+    public void ToggleAttributeReportsPresence()
     {
         var doc = Parse("<body><div id=t></div></body>", out _);
         var t = ById(doc, "t");
@@ -182,7 +183,7 @@ public class DomAttributeTests
 
     /// <summary>Set style adds edits and removes one declaration.</summary>
     [Test]
-    public void SetStyle_AddsEditsAndRemovesOneDeclaration()
+    public void SetStyleAddsEditsAndRemovesOneDeclaration()
     {
         var doc = Parse("<body><div id=t style='color: red; margin: 4px'></div></body>", out _);
         var t = ById(doc, "t");
@@ -190,7 +191,7 @@ public class DomAttributeTests
         Assert.AreEqual("color: blue; margin: 4px", t.GetAttribute("style"));
         doc.ClearDirty();
         t.SetStyle("color", "blue");
-        Assert.AreEqual(DirtyFlags.None, doc.Dirty);
+        Assert.AreEqual(DirtyKind.None, doc.Dirty);
         t.SetStyle("padding", "2px");
         Assert.AreEqual("color: blue; margin: 4px; padding: 2px", t.GetAttribute("style"));
         t.SetStyle("margin", null);
@@ -202,7 +203,7 @@ public class DomAttributeTests
 
     /// <summary>Set style keeps semicolon inside quotes and parens.</summary>
     [Test]
-    public void SetStyle_KeepsSemicolonInsideQuotesAndParens()
+    public void SetStyleKeepsSemicolonInsideQuotesAndParens()
     {
         var doc = Parse("<body><div id=t style='background: url(\"a;b\"); content: \"x;y\"'></div></body>", out _);
         var t = ById(doc, "t");
@@ -215,18 +216,18 @@ public class DomAttributeTests
 
     /// <summary>Attributes preserve insertion order.</summary>
     [Test]
-    public void Attributes_PreserveInsertionOrder()
+    public void AttributesPreserveInsertionOrder()
     {
         var doc = Parse("<body><div id=t b='2' a='1' c='3'></div></body>", out _);
         var t = ById(doc, "t");
         var keys = new System.Collections.Generic.List<string>();
         foreach (var kv in t.Attributes) keys.Add(kv.Key);
-        Assert.AreEqual(new[] { "id", "b", "a", "c" }, keys.ToArray());
+        Assert.AreEqual(ExpectedAttributesPreserveInsertionOrder, keys.ToArray());
     }
 
     /// <summary>Attributes returns same view instance.</summary>
     [Test]
-    public void Attributes_ReturnsSameViewInstance()
+    public void AttributesReturnsSameViewInstance()
     {
         var doc = Parse("<body><div id=t></div></body>", out _);
         var t = ById(doc, "t");
@@ -235,7 +236,7 @@ public class DomAttributeTests
 
     /// <summary>Inner HTML diagnostics go to document bag.</summary>
     [Test]
-    public void InnerHtml_Diagnostics_GoToDocumentBag()
+    public void InnerHtmlDiagnosticsGoToDocumentBag()
     {
         var doc = Parse("<body><div id=t></div></body>", out _);
         var t = ById(doc, "t");
@@ -250,7 +251,7 @@ public class DomAttributeTests
 
     /// <summary>Inner HTML duplicate id against document warns.</summary>
     [Test]
-    public void InnerHtml_DuplicateIdAgainstDocument_Warns()
+    public void InnerHtmlDuplicateIdAgainstDocumentWarns()
     {
         var doc = Parse("<body><div id=existing></div><div id=host></div></body>", out _);
         var host = ById(doc, "host");
@@ -264,7 +265,7 @@ public class DomAttributeTests
 
     /// <summary>Inner HTML duplicate id within fragment warns.</summary>
     [Test]
-    public void InnerHtml_DuplicateIdWithinFragment_Warns()
+    public void InnerHtmlDuplicateIdWithinFragmentWarns()
     {
         var doc = Parse("<body><div id=host></div></body>", out _);
         var host = ById(doc, "host");
@@ -278,7 +279,7 @@ public class DomAttributeTests
 
     /// <summary>Inner HTML replacing children does not report their ids.</summary>
     [Test]
-    public void InnerHtml_ReplacingChildren_DoesNotReportTheirIds()
+    public void InnerHtmlReplacingChildrenDoesNotReportTheirIds()
     {
         var doc = Parse("<body><div id=host><span id=child>x</span></div></body>", out _);
         var host = ById(doc, "host");
@@ -303,7 +304,7 @@ public class DomAttributeTests
 
     /// <summary>Set style finds a property behind a comment.</summary>
     [Test]
-    public void SetStyle_FindsAPropertyBehindAComment()
+    public void SetStyleFindsAPropertyBehindAComment()
     {
         var element = new Document().CreateElement("div");
         element.SetAttribute("style", "color: red; /* a; b: c */ width: 3px");

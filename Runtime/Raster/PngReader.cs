@@ -74,7 +74,7 @@ public static class PngReader
             src += stride;
             PngFilter.Unfilter(line, prev, channels, filter, recon);
             PngPixels.ExpandRow(recon, header.ColorType, channels, header.Palette, header.Transparency,
-                image.Rgba.AsSpan(y * header.Width * 4, header.Width * 4));
+                ((byte[])image.Rgba).AsSpan(y * header.Width * 4, header.Width * 4));
             Array.Copy(recon, prev, stride);
         }
         return image;

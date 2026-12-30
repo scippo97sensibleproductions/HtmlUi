@@ -55,7 +55,7 @@ public sealed class Element : Node
         {
             if (state == value) return;
             state = value;
-            Changed(DirtyFlags.Style);
+            Changed(DirtyKind.Style);
         }
     }
 
@@ -103,7 +103,7 @@ public sealed class Element : Node
             DetachAllChildren(IsAttachedToDocument);
             IReadOnlyList<Node> nodes = HtmlParser.ParseFragment(value ?? "", owner, "innerHTML", owner.Diagnostics);
             foreach (Node node in nodes) AttachFreshChild(ChildList.Count, node);
-            Changed(DirtyFlags.Structure);
+            Changed(DirtyKind.Structure);
             SelectControl.OptionsChanged(this, null);
         }
     }
@@ -112,7 +112,7 @@ public sealed class Element : Node
     public string? GetAttribute(string name)
     {
         if (string.IsNullOrEmpty(name)) return null;
-        return attributes.TryGetValue(name.ToLowerInvariant(), out string value) ? value : null;
+        return attributes.TryGetValue(HtmlTags.ToLowerAscii(name), out string value) ? value : null;
     }
 
     /// <summary>Sets an attribute and marks style dirty only when the value changes.</summary>
@@ -127,7 +127,7 @@ public sealed class Element : Node
 
     /// <summary>Reports whether an attribute exists, regardless of its value.</summary>
     public bool HasAttribute(string name) =>
-        !string.IsNullOrEmpty(name) && attributes.ContainsKey(name.ToLowerInvariant());
+        !string.IsNullOrEmpty(name) && attributes.ContainsKey(HtmlTags.ToLowerAscii(name));
 
     /// <summary>Sets or clears a boolean attribute and reports the resulting presence.</summary>
     public bool ToggleAttribute(string name, bool present)
@@ -234,7 +234,7 @@ public sealed class Element : Node
     internal void SetAttributeCore(string name, string? value)
     {
         if (string.IsNullOrEmpty(name)) return;
-        string key = name.ToLowerInvariant();
+        string key = HtmlTags.ToLowerAscii(name);
         attributes.TryGetValue(key, out string? oldValue);
         bool changed = value == null ? attributes.Remove(key) : attributes.Set(key, value);
         if (!changed) return;
@@ -242,7 +242,7 @@ public sealed class Element : Node
         // "class" is normalized on store ("  a   b  " -> "a b"); if that yields the previous
         // normalized value, nothing actually changed and the document must not go dirty.
         if (key == "class" && string.Equals(oldValue ?? "", GetAttribute("class") ?? "", StringComparison.Ordinal)) return;
-        Changed(IsContent(key) ? DirtyFlags.Style | DirtyFlags.Layout : DirtyFlags.Style);
+        Changed(IsContent(key) ? DirtyKind.Style | DirtyKind.Layout : DirtyKind.Style);
     }
 
     /// <summary>Attributes that change what an element shows, whatever its styles are.</summary>
@@ -271,7 +271,7 @@ public sealed class Element : Node
     /// <summary>Write-through for ClassList: stores the joined names, or removes the attribute when empty.</summary>
     internal void SetClassAttributeFromList()
     {
-        if (StoreClassAttribute()) Changed(DirtyFlags.Style);
+        if (StoreClassAttribute()) Changed(DirtyKind.Style);
     }
 
     /// <summary>Stores the class list as the attribute; false when nothing changed.</summary>
@@ -295,7 +295,7 @@ public sealed class Element : Node
         ElementState next = present ? state | bit : state & ~bit;
         if (next == state) return;
         state = next;
-        Changed(DirtyFlags.Style);
+        Changed(DirtyKind.Style);
     }
 
     /// <summary>Registers this subtree's ids with the owner document; called when the subtree enters the document.</summary>

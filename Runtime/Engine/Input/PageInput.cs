@@ -52,7 +52,7 @@ internal sealed class PageInput
         {
             forms.FocusChanged(element);
             selects.FocusChanged(element);
-            FocusChanged?.Invoke(element);
+            FocusChanged?.Invoke(this, new FocusChangedEventArgs(element));
         };
     }
 
@@ -63,13 +63,13 @@ internal sealed class PageInput
     public Element? Modal => focus.Modal;
 
     /// <summary>Raised when the focus moves, with null when nothing has it any more.</summary>
-    public event Action<Element?>? FocusChanged;
+    public event EventHandler<FocusChangedEventArgs>? FocusChanged;
 
     /// <summary>Raised when the pointer comes over another control that can be used, with null when it is over none.</summary>
-    public event Action<Element?>? HoverChanged;
+    public event EventHandler<HoverChangedEventArgs>? HoverChanged;
 
     /// <summary>Raised when a control was clicked or submitted and no listener prevented it.</summary>
-    public event Action<Element>? Activated
+    public event EventHandler<ActivatedEventArgs>? Activated
     {
         add => clicks.Activated += value;
         remove => clicks.Activated -= value;
@@ -248,7 +248,7 @@ internal sealed class PageInput
         var control = pointer.Hovered?.Closest(FocusRules.CanFocus);
         if (control == hoveredControl) return;
         hoveredControl = control;
-        HoverChanged?.Invoke(control);
+        HoverChanged?.Invoke(this, new HoverChangedEventArgs(control));
     }
 
     /// <summary>Focuses the nearest focusable ancestor-or-self of an element.</summary>

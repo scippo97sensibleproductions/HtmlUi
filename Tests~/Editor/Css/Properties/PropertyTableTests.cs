@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HtmlUi.Css;
@@ -7,7 +8,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Properties;
 
 /// <summary>Rules every property has to follow, checked for the whole table.</summary>
-public sealed class PropertyTableTests
+internal sealed class PropertyTableTests
 {
     /// <summary>All handler names.</summary>
     private static IEnumerable<string> Names => PropertyTable.All.Select(p => p.Name);
@@ -15,11 +16,24 @@ public sealed class PropertyTableTests
     /// <summary>All longhand names.</summary>
     private static IEnumerable<string> LonghandNames => PropertyTable.Longhands.Select(p => p.Name);
 
+    // Property names are ASCII keywords; fold A-Z by hand so the check never depends on the locale (CA1308).
+    private static string ToLowerAscii(string value)
+    {
+        bool hasUpper = false;
+        foreach (char c in value)
+            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
+        if (!hasUpper) return value;
+        var chars = value.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
+        return new string(chars);
+    }
+
     /// <summary>Names are unique and lower-case, as CSS requires.</summary>
     [Test] public void NamesAreUniqueAndLowerCase()
     {
         CollectionAssert.AllItemsAreUnique(Names);
-        foreach (string name in Names) Assert.AreEqual(name.ToLowerInvariant(), name);
+        foreach (string name in Names) Assert.IsTrue(name == ToLowerAscii(name), name + " is not lower-case");
     }
 
     [TestCaseSource(nameof(Names))] public void IsDocumented(string name)
@@ -29,7 +43,7 @@ public sealed class PropertyTableTests
         Assert.IsNotNull(definition.Initial);
         StringAssert.EndsWith(".", definition.Description);
         StringAssert.StartsWith(name + ": ", definition.Example);
-        Assert.AreNotEqual(DirtyFlags.None, definition.Affects);
+        Assert.AreNotEqual(DirtyKind.None, definition.Affects);
     }
 
     [TestCaseSource(nameof(Names))] public void ExampleIsValidAndChangesTheStyle(string name)

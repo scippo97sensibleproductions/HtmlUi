@@ -10,8 +10,14 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine.Lists;
 
 /// <summary>Rows keep their elements for as long as their items stay.</summary>
-public sealed class PageListTests
+internal sealed class PageListTests
 {
+    private static readonly int[] ExpectedOnlyRowsOutOfOrderMove = new[] { 1, 2, 3, 4 };
+    private static readonly int[] ExpectedOnlyRowsOutOfOrderMove2 = new[] { 0, 1, 2 };
+    private static readonly string[] ExpectedAnObjectThatWasChangedInPlaceIsShown = new[] { "a", "old" };
+    private static readonly string[] ExpectedAnObjectThatWasChangedInPlaceIsShown2 = new[] { "b", "two" };
+    private static readonly int[] ExpectedUnchangedItemsCanBeSkipped = new[] { 2 };
+    private static readonly string[] ExpectedClicksCarryThePresentItem = new[] { "new" };
     [Test] public void RowsAreAddedRemovedMovedAndRefilled()
     {
         var test = new ListPage();
@@ -34,7 +40,7 @@ public sealed class PageListTests
 
     [Test] public void RandomChangesGiveTheRightOrder([Range(1, 5)] int seed)
     {
-        var random = new Random(seed);
+        var random = new SeededRandom(seed);
         var test = new ListPage();
         var list = test.Add();
         var known = new Dictionary<int, Element>();
@@ -51,8 +57,8 @@ public sealed class PageListTests
 
     [Test] public void OnlyRowsOutOfOrderMove()
     {
-        Assert.AreEqual(new[] { 1, 2, 3, 4 }, ChildOrder.LongestRise([1, 2, 3, 4, 0]));
-        Assert.AreEqual(new[] { 0, 1, 2 }, ChildOrder.LongestRise([4, 0, 1, 2]));
+        Assert.AreEqual(ExpectedOnlyRowsOutOfOrderMove, ChildOrder.LongestRise([1, 2, 3, 4, 0]));
+        Assert.AreEqual(ExpectedOnlyRowsOutOfOrderMove2, ChildOrder.LongestRise([4, 0, 1, 2]));
         Assert.IsEmpty(ChildOrder.LongestRise([]));
     }
 
@@ -63,14 +69,14 @@ public sealed class PageListTests
         list.Update(ListPage.Players(1, 2, 3));
         test.Update();
         list.Update(ListPage.Players(1, 2, 3));
-        Assert.AreEqual(DirtyFlags.None, test.Page.Document.Dirty);
+        Assert.AreEqual(DirtyKind.None, test.Page.Document.Dirty);
         Assert.IsFalse(test.Update());
     }
 
     [Test] public void AnObjectThatWasChangedInPlaceIsShown()
     {
         var test = new ListPage();
-        var items = new List<string[]> { new[] { "a", "old" }, new[] { "b", "two" } };
+        var items = new List<string[]> { ExpectedAnObjectThatWasChangedInPlaceIsShown, ExpectedAnObjectThatWasChangedInPlaceIsShown2 };
         var list = test.Page.AddList("row", test.Container, (string[] i) => i[0], static (row, i) => row.QuerySelector(".name").TextContent = i[1]);
         list.Update(items);
         test.Update();
@@ -88,7 +94,7 @@ public sealed class PageListTests
         list.Update(ListPage.Players(1, 2, 3));
         test.Filled.Clear();
         list.Update([new Player(3, "p3"), new Player(2, "xx"), new Player(1, "p1")]);
-        Assert.AreEqual(new[] { 2 }, test.Filled);
+        Assert.AreEqual(ExpectedUnchangedItemsCanBeSkipped, test.Filled);
         Assert.AreEqual("p3 xx p1", test.Names);
     }
 
@@ -104,7 +110,7 @@ public sealed class PageListTests
         Assert.Greater(scroll, 0f);
         var focused = test.Page.FocusedElement;
         var changes = new List<Element>();
-        test.Page.FocusChanged += changes.Add;
+        test.Page.FocusChanged += (_, args) => changes.Add(args.Element);
 
         var items = ListPage.Many(40);
         items.Reverse();
@@ -152,7 +158,7 @@ public sealed class PageListTests
         list.Focus(3);
         test.Update();
         var changes = new List<Element>();
-        test.Page.FocusChanged += changes.Add;
+        test.Page.FocusChanged += (_, args) => changes.Add(args.Element);
         list.Update(ListPage.Players(left));
         test.Update();
         Assert.AreEqual(expected, ListPage.FocusedId(list, test.Page));
@@ -225,7 +231,7 @@ public sealed class PageListTests
         test.Page.PointerMove(5, 25);
         test.Page.PointerDown(0);
         test.Page.PointerUp(0);
-        Assert.AreEqual(new[] { "new" }, bought);
+        Assert.AreEqual(ExpectedClicksCarryThePresentItem, bought);
         Assert.IsFalse(list.TryGetItem(test.Container, out _));
         Assert.Throws<ArgumentException>(() => list.OnClick("..", static _ => { }));
     }

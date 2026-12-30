@@ -11,9 +11,10 @@ internal static class PageAddress
     {
         // An empty reference names nothing; resolving it to the base document would read the page as its own image or font.
         if (reference.Length == 0) return reference;
-        if (Uri.TryCreate(reference, UriKind.Absolute, out _) && reference.Contains(':')) return reference;
+        if (Uri.TryCreate(reference, UriKind.Absolute, out _) && reference.Contains(':', StringComparison.Ordinal)) return reference;
         // A loader whose Resolve throws (any exception type) is a refused reference, never a crash during load or layout.
         try { return loader.Resolve(basePath, reference) ?? reference; }
-        catch (Exception) { return reference; }
+        // A loader whose Resolve throws (any exception type) is a refused reference, never a crash (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { return reference; }
     }
 }

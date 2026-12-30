@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Css.Values;
 
 /// <summary>Guards length arithmetic because every box size flows through these conversions.</summary>
 [TestFixture]
-public sealed class LengthParserTests
+internal sealed class LengthParserTests
 {
     /// <summary>Ctx.</summary>
     private static ValueContext Ctx() => new ValueContext(20f, 16f, 1920f, 1080f, Color4.Black);
@@ -214,7 +214,7 @@ public sealed class LengthParserTests
     [Test]
     public void FuzzNeverThrows()
     {
-        var rng = new Random(1234);
+        var rng = new SeededRandom(1234);
         string alphabet = "0123456789.pxem%calc()-+*/ abcdegturns";
         for (int i = 0; i < 200; i++)
         {

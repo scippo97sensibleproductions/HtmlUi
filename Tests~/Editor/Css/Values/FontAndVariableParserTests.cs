@@ -8,7 +8,7 @@ namespace HtmlUi.Tests.Css.Values;
 
 /// <summary>Guards font parsing and variable substitution because text metrics depend on both being exact.</summary>
 [TestFixture]
-public sealed class FontAndVariableParserTests
+internal sealed class FontAndVariableParserTests
 {
     /// <summary>Ctx.</summary>
     private static ValueContext Ctx() => new ValueContext(16f, 16f, 800f, 600f, Color4.Black);
@@ -151,7 +151,7 @@ public sealed class FontAndVariableParserTests
     [Test]
     public void FuzzNeverThrows()
     {
-        var rng = new Random(2024);
+        var rng = new SeededRandom(2024);
         string alphabet = "abcXYZ0123456789 -_,/\"'var()px";
         for (int i = 0; i < 200; i++)
         {

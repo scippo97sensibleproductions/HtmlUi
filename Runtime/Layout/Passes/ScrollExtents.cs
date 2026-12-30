@@ -8,7 +8,7 @@ namespace HtmlUi.Layout;
 internal sealed class ScrollExtents
 {
     /// <summary>Recomputes the scroll size of every box in the tree, bottom up, and clamps earlier scroll positions into the new range.</summary>
-    public void Apply(LayoutBox root)
+    public static void Apply(LayoutBox root)
     {
         if (root == null) return;
         Visit(root);

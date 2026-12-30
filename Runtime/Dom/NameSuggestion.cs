@@ -13,6 +13,7 @@ public static class NameSuggestion
     /// <summary>The known name that takes the fewest typing errors to turn into the unknown one; null when none is close.</summary>
     public static string? Best(string unknownName, IEnumerable<string> knownNames)
     {
+        ArgumentNullException.ThrowIfNull(knownNames);
         if (string.IsNullOrEmpty(unknownName) || unknownName.Length > MaxUnknownLength) return null;
         string? best = null;
         int bestDistance = MaxDistance + 1;

@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Css.Animation;
 
 /// <summary>Smooth changes between two cascaded styles.</summary>
-public sealed class TransitionTests
+internal sealed class TransitionTests
 {
     /// <summary>Page where .on changes opacity and width under the given transition.</summary>
     private static AnimatedPage Page(string transition, string css = ".on { opacity: 0; width: 100px }")
@@ -29,7 +29,7 @@ public sealed class TransitionTests
         page.At(12);
         Assert.AreEqual(0f, page.Style().Opacity);
         Assert.IsFalse(page.IsRunning);
-        Assert.AreEqual(DirtyFlags.None, page.At(13));
+        Assert.AreEqual(DirtyKind.None, page.At(13));
     }
 
     [Test] public void DelayHoldsTheOldValue()

@@ -21,7 +21,7 @@ namespace HtmlUi.Tests.Engine;
 /// under attack: misuse degrades to a named diagnostic or a bounded no-op — never an unnamed
 /// crash, never a hang/OOM, never half-applied state, never wedged follow-up frames.
 /// </summary>
-public sealed class AdversarialMaliciousUiTests
+internal sealed class AdversarialMaliciousUiTests
 {
     private const string Meta = "<meta name=viewport content='width=1000,height=600'>";
 
@@ -87,7 +87,7 @@ public sealed class AdversarialMaliciousUiTests
         UiPage page = null;
         Assert.DoesNotThrow(() => page = UiPage.Load("t.html", loader, new NoImages()));
         Assert.IsNotNull(Get(page, "a"));
-        Assert.IsTrue(page.Diagnostics.Items.Any(d => d.Code == "LOAD001" && d.Message.Contains("x.css")));
+        Assert.IsTrue(page.Diagnostics.Items.Any(d => d.Code == "LOAD001" && d.Message.Contains("x.css", StringComparison.Ordinal)));
     }
 
     private sealed class SelectiveThrowLoader : IResourceLoader
@@ -97,7 +97,7 @@ public sealed class AdversarialMaliciousUiTests
         public SelectiveThrowLoader(MemoryLoader inner) => this.inner = inner;
         public bool TryReadText(string path, [NotNullWhen(true)] out string text)
         {
-            if (path != null && path.Contains(ThrowOn)) throw new InvalidOperationException("css boom");
+            if (path != null && path.Contains(ThrowOn, StringComparison.Ordinal)) throw new InvalidOperationException("css boom");
             return inner.TryReadText(path, out text);
         }
         public bool TryReadBytes(string path, [NotNullWhen(true)] out byte[] bytes) => inner.TryReadBytes(path, out bytes);
@@ -112,7 +112,7 @@ public sealed class AdversarialMaliciousUiTests
         // nor the per-frame resolution of <img src> once the page exists.
         UiPage good = null;
         Assert.DoesNotThrow(() => good = OpenBody("<img src='pic.png'><button id=a>A</button>"));
-        var hostile = new HostileLoader { ThrowOnResolve = true, ToThrow = new NullReferenceException("resolve nre") };
+        var hostile = new HostileLoader { ThrowOnResolve = true, ToThrow = new InvalidOperationException("resolve boom") };
         UiPage page = null;
         Assert.DoesNotThrow(() => page = UiPage.Load("t.html", hostile, new NoImages()));
         Assert.DoesNotThrow(() => page.Update(0));
@@ -445,7 +445,7 @@ public sealed class AdversarialMaliciousUiTests
         Assert.DoesNotThrow(() => w.InnerHtml = deep);
         Assert.DoesNotThrow(() => _ = w.InnerHtml);
         Assert.DoesNotThrow(() => page.Update(0.1));
-        Assert.IsTrue(w.TextContent.Contains("deep"));
+        Assert.IsTrue(w.TextContent.Contains("deep", StringComparison.Ordinal));
     }
 
     [Test]
@@ -653,17 +653,16 @@ public sealed class AdversarialMaliciousUiTests
         page.SetViewport(400, 300);
         page.Update(0);
         var field = page.Document.QuerySelector("#f");
-        var editing = new HtmlUi.Unity.TextEditing(page, new HostileKeyboard(), new HostileClipboard());
+        using var editing = new HtmlUi.Unity.TextEditing(page, new HostileKeyboard(), new HostileClipboard());
         page.Focus(field);
         Assert.DoesNotThrow(() => editing.Poll(1));
         Assert.DoesNotThrow(() => editing.Poll(2));
-        Assert.DoesNotThrow(() => editing.Dispose());
     }
 
     private sealed class HostileKeyboard : HtmlUi.Unity.IHtmlUiKeyboard
     {
         public void Start() => throw new InvalidOperationException("start boom");
-        public void Stop() => throw new InvalidOperationException("stop boom");
+        public void Halt() => throw new InvalidOperationException("halt boom");
         public HtmlUi.Unity.KeyboardFrame Read() => throw new InvalidOperationException("read boom");
     }
 

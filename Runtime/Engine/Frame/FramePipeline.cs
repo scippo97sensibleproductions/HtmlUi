@@ -70,7 +70,7 @@ internal sealed class FramePipeline
         {
             if (value == ReducedMotion) return;
             styles.Environment = styles.Environment with { ReducedMotion = value };
-            document.Invalidate(DirtyFlags.Style);
+            document.Invalidate(DirtyKind.Style);
         }
     }
 
@@ -83,8 +83,8 @@ internal sealed class FramePipeline
         get
         {
             if (RootBox == null) return null;
-            if (isOrderOld || document.Dirty != DirtyFlags.None) order.Build(RootBox);
-            isOrderOld = document.Dirty != DirtyFlags.None;
+            if (isOrderOld || document.Dirty != DirtyKind.None) order.Build(RootBox);
+            isOrderOld = document.Dirty != DirtyKind.None;
             return order;
         }
     }
@@ -100,7 +100,7 @@ internal sealed class FramePipeline
         layoutContext.ViewportWidth = paintContext.ViewportWidth = width;
         layoutContext.ViewportHeight = paintContext.ViewportHeight = height;
         styles.SetViewport(width, height);
-        document.Invalidate(DirtyFlags.Layout);
+        document.Invalidate(DirtyKind.Layout);
     }
 
     /// <summary>TEXT001 once when the atlas ran out of room.</summary>
@@ -125,8 +125,8 @@ internal sealed class FramePipeline
     {
         var changes = styles.Update(document, timeSeconds);
         document.ClearDirty();
-        if (changes == DirtyFlags.None) return false;
-        if (changes != DirtyFlags.Paint || RootBox == null) RootBox = layout.Layout(document, layoutContext);
+        if (changes == DirtyKind.None) return false;
+        if (changes != DirtyKind.Paint || RootBox == null) RootBox = layout.Layout(document, layoutContext);
         order.Build(RootBox);
         isOrderOld = false;
         painter.Build(order, paintContext, DisplayList);

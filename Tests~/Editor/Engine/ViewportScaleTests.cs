@@ -7,7 +7,7 @@ namespace HtmlUi.Tests.Engine;
 
 /// <summary>Viewport meta parsing: defaults, bad numbers ignored, fit scale from design size.</summary>
 [TestFixture]
-public class ViewportScaleTests
+internal class ViewportScaleTests
 {
     /// <summary>Page.</summary>
     private static Document Page(string html)
@@ -174,7 +174,7 @@ public class ViewportScaleTests
     [Test]
     public void SeededFuzzNeverThrows()
     {
-        var rng = new Random(6789);
+        var rng = new SeededRandom(6789);
         string[] parts = { "width", "height", "device-width", "0", "-1", "NaN", "Infinity", "1e9", "800", "abc", "=", ",", " " };
         for (int i = 0; i < 2000; i++)
         {

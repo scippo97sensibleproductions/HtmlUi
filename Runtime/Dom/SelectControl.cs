@@ -12,23 +12,42 @@ namespace HtmlUi.Dom;
 public static class SelectControl
 {
     /// <summary>The options of a select in the order of the page.</summary>
-    public static IReadOnlyList<Element> OptionsOf(Element select) => [.. Options(select)];
+    public static IReadOnlyList<Element> OptionsOf(Element select)
+    {
+        ArgumentNullException.ThrowIfNull(select);
+        return [.. Options(select)];
+    }
 
     /// <summary>The option that the closed select shows, or null when there is none to show.</summary>
-    public static Element? ChosenOf(Element select) => MarkedIn(select) ?? Matching(select) ?? Options(select).FirstOrDefault(static o => !o.HasAttribute("disabled"));
+    public static Element? ChosenOf(Element select)
+    {
+        ArgumentNullException.ThrowIfNull(select);
+        return MarkedIn(select) ?? Matching(select) ?? Options(select).FirstOrDefault(static o => !o.HasAttribute("disabled"));
+    }
 
     /// <summary>The value of the chosen option, also before the player changed anything; null without a chosen option.</summary>
     public static string? ValueOf(Element select) => ChosenOf(select) is { } chosen ? ValueOfOption(chosen) : null;
 
     /// <summary>The value attribute of an option, or its text when it has none.</summary>
-    public static string ValueOfOption(Element option) => option.GetAttribute("value") ?? TextOf(option);
+    public static string ValueOfOption(Element option)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        return option.GetAttribute("value") ?? TextOf(option);
+    }
 
     /// <summary>The text of an option on one line, without the spaces and line breaks around it.</summary>
     public static string TextOf(Element option)
-        => string.Join(' ', option.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        return string.Join(' ', option.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
 
     /// <summary>The select an option belongs to, or null.</summary>
-    public static Element? SelectOf(Element option) => FormControls.IsOption(option) ? option.ParentElement?.Closest(FormControls.IsSelect) : null;
+    public static Element? SelectOf(Element option)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        return FormControls.IsOption(option) ? option.ParentElement?.Closest(FormControls.IsSelect) : null;
+    }
 
     /// <summary>Makes an option the chosen one and writes its value to the select. False when it was chosen already.</summary>
     internal static bool Choose(Element select, Element option)
@@ -74,7 +93,7 @@ public static class SelectControl
         var chosen = ChosenOf(select);
         foreach (var option in Options(select)) option.SetStateBit(ElementState.Checked, option == chosen);
         select.MarkContentChanged();
-        if (select.IsAttachedToDocument) select.OwnerDocument.Raise(DirtyFlags.Style | DirtyFlags.Layout);
+        if (select.IsAttachedToDocument) select.OwnerDocument.Raise(DirtyKind.Style | DirtyKind.Layout);
     }
 
     /// <summary>The value attribute of the select, once there is one, always names the chosen option.</summary>
@@ -98,7 +117,7 @@ public static class SelectControl
     private static Element? Matching(Element select)
     {
         if (select.GetAttribute("value") is not { } value) return null;
-        var named = Options(select).Where(o => ValueOfOption(o) == value);
+        var named = Options(select).Where(o => ValueOfOption(o) == value).ToList();
         return named.LastOrDefault(static o => o.HasAttribute("selected")) ?? named.FirstOrDefault();
     }
 

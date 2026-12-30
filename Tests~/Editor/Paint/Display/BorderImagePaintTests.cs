@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Paint.Display;
 
 /// <summary>Border images as pixels. The picture is 12 x 12 in nine flat 4 x 4 fields: corners red, sides green, middle blue.</summary>
-public sealed class BorderImagePaintTests
+internal sealed class BorderImagePaintTests
 {
     private const int Size = 100;
     private static readonly (byte, byte, byte) Red = (255, 0, 0), Green = (0, 255, 0), Blue = (0, 0, 255), White = (255, 255, 255), Black = (0, 0, 0);
@@ -43,10 +43,10 @@ public sealed class BorderImagePaintTests
             for (int x = 0; x < 12; x++)
             {
                 bool isMiddleX = x is >= 4 and < 8, isMiddleY = y is >= 4 and < 8;
-                var (r, g, b) = isMiddleX && isMiddleY ? Blue : isMiddleX || isMiddleY ? reference.Url == "other.png" ? Black : Green : Red;
+                var (r, g, b) = isMiddleX && isMiddleY ? Blue : isMiddleX || isMiddleY ? reference.Address == "other.png" ? Black : Green : Red;
                 image.SetPixel(x, y, r, g, b, 255);
             }
-        return RasterTexture.Rgba(image.Rgba, 12, 12, reference.Repeat, reference.Pixelated);
+        return RasterTexture.Rgba((byte[])image.Rgba, 12, 12, reference.Repeat, reference.Pixelated);
     }
 
     private static (byte, byte, byte) At(RasterImage image, int x, int y)
@@ -142,7 +142,7 @@ public sealed class BorderImagePaintTests
     {
         var (page, _) = Open($"left: 20.3px; border-image: url(f.png) 4 fill {repeat}; image-rendering: {rendering}; {extra}", scale);
         var image = Render(page, scale);
-        int expected = extra.StartsWith("opacity") ? 510 : 255;
+        int expected = extra.StartsWith("opacity", System.StringComparison.Ordinal) ? 510 : 255;
         for (int y = (int)(26 * scale); y < (int)(54 * scale); y++)
             for (int x = (int)(33 * scale); x < (int)(67 * scale); x++)
             {
@@ -224,6 +224,6 @@ public sealed class BorderImagePaintTests
         page.SetViewport(1366, 768);
         page.Update(0);
         Assert.IsEmpty(page.Diagnostics.Items);
-        Assert.IsTrue(page.DisplayList.Batches.Any(static b => b.Texture.Url == "panel-frame.png"));
+        Assert.IsTrue(page.DisplayList.Batches.Any(static b => b.Texture.Address == "panel-frame.png"));
     }
 }

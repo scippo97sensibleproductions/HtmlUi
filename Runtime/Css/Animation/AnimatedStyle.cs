@@ -31,7 +31,7 @@ internal sealed class AnimatedStyle
     public bool IsRunning => transitions.Count > 0 || animations.Exists(static a => a.IsRunning);
 
     /// <summary>Takes over a new cascaded style, or null when there is none any more, and returns what has to be redone.</summary>
-    public DirtyFlags Restyle(ComputedStyle? now, bool isRendered, double time, Func<AnimationSpec, KeyframeTrack[]> tracksOf)
+    public DirtyKind Restyle(ComputedStyle? now, bool isRendered, double time, Func<AnimationSpec, KeyframeTrack[]> tracksOf)
     {
         Advance(time);
         if (now == null) return Remove();
@@ -52,19 +52,19 @@ internal sealed class AnimatedStyle
         }
         Version++;
         Current = (frame ?? now).Clone();
-        return DirtyFlags.Structure;
+        return DirtyKind.Structure;
     }
 
     /// <summary>Lets time pass and returns what has to be redone. It allocates nothing while no value changes.</summary>
-    public DirtyFlags Tick(double time, out bool changedInherited)
+    public DirtyKind Tick(double time, out bool changedInherited)
     {
         changedInherited = false;
-        if (!Advance(time) || cascaded == null || frame == null || Current == null) return DirtyFlags.None;
+        if (!Advance(time) || cascaded == null || frame == null || Current == null) return DirtyKind.None;
         foreach (var property in moving) property.Copy(cascaded, frame);
         transitions.RemoveAll(static t => t.IsFinished);
         WriteRuns(frame);
 
-        var changes = DirtyFlags.None;
+        var changes = DirtyKind.None;
         bool hadTransform = Current.HasTransform;
         foreach (var property in moving)
         {
@@ -74,7 +74,7 @@ internal sealed class AnimatedStyle
             changedInherited |= property.Inherited;
         }
         if (Current.HasTransform != hadTransform) changes |= StyleUpdate.TransformAppeared;
-        if (changes != DirtyFlags.None) Version++;
+        if (changes != DirtyKind.None) Version++;
         return changes;
     }
 
@@ -153,7 +153,7 @@ internal sealed class AnimatedStyle
     }
 
     /// <summary>Forgets the style entirely; structure must be redone when one existed.</summary>
-    private DirtyFlags Remove()
+    private DirtyKind Remove()
     {
         bool existed = Current != null;
         Stop();
@@ -161,6 +161,6 @@ internal sealed class AnimatedStyle
         wasRendered = false;
         moving.Clear();
         Version++;
-        return existed ? DirtyFlags.Structure : DirtyFlags.None;
+        return existed ? DirtyKind.Structure : DirtyKind.None;
     }
 }

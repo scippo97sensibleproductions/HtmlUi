@@ -6,8 +6,12 @@ namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>Synthetic GPOS tests: default language selection, covered-zero subtables, summed lookups, ValueFormat.</summary>
 [TestFixture]
-public class FontFixGposTests
+internal class FontFixGposTests
 {
+    private static readonly int[] ExpectedDefaultLanguageSystemOnly = new[] { 0 };
+    private static readonly int[] ExpectedDefaultLanguageSystemOnly2 = new[] { 2 };
+    private static readonly int[] ExpectedLookupsSumInIndexOrder = new[] { 2, 2 };
+    private static readonly int[] ExpectedExtensionLookupsAreFollowed = new[] { 9 };
     private const int Upem = 2048;
     private static float Em(int units) => units / (float)Upem;
     /// <summary>Load.</summary>
@@ -100,7 +104,7 @@ public class FontFixGposTests
 
         // Assembles [header][scriptList][featureList][lookupList][lookups...][subtables...].
         // scriptTag: "latn" wired; featureLookupIndices in feature order; subtableBytes per lookup.
-        internal byte[] Assemble(string scriptTag, int[] latnDefaultFeatures, int[] lookupTypes, byte[][] subtableBytes)
+        internal static byte[] Assemble(string scriptTag, int[] latnDefaultFeatures, int[] lookupTypes, byte[][] subtableBytes)
         {
             int lookupCount = lookupTypes.Length;
             // Offsets chain: header 10, scriptList, featureList, lookupList, then lookups.
@@ -181,7 +185,7 @@ public class FontFixGposTests
         byte[] sub = builder.SingleFormat1(-100);
         // latn script with defaultOff=0 (no default lang sys) but a named lang sys listing kern:
         // after fix the reader must ignore it and find nothing (no DFLT either) -> kerning 0.
-        byte[] gpos = builder.Assemble("latn", new[] { 0 }, new[] { 2 }, new[] { sub });
+        byte[] gpos = GposBuilder.Assemble("latn", ExpectedDefaultLanguageSystemOnly, ExpectedDefaultLanguageSystemOnly2, new[] { sub });
         // Corrupt: zero the defaultOff so only a named system would match.
         var tables = FontBytes.ReadTables(FontBytes.Roboto("RobotoCondensed-Regular.ttf"));
         _ = tables;
@@ -343,7 +347,7 @@ public class FontFixGposTests
         var builder = new GposBuilder(a, v);
         byte[] sub0 = builder.SingleFormat1(-100);
         byte[] sub1 = builder.SingleFormat1(-50);
-        byte[] gpos = builder.Assemble("latn", new[] { 0 }, new[] { 2, 2 }, new[] { sub0, sub1 });
+        byte[] gpos = GposBuilder.Assemble("latn", ExpectedDefaultLanguageSystemOnly, ExpectedLookupsSumInIndexOrder, new[] { sub0, sub1 });
         FontFace face = Load(WithGpos(gpos));
         Assert.That(face.Kerning(a, v), Is.EqualTo(Em(-150)).Within(1e-6f),
             "kern lookups must add up");
@@ -360,7 +364,7 @@ public class FontFixGposTests
         // vf1 = 0x0003 (XPlacement|YPlacement), no XAdvance bit: record is 2+2=4 bytes, advance must be 0
         // even though the record bytes hold -999 in the first field.
         byte[] sub = builder.SingleFormat2(0x0003, 4);
-        byte[] gpos = builder.Assemble("latn", new[] { 0 }, new[] { 2 }, new[] { sub });
+        byte[] gpos = GposBuilder.Assemble("latn", ExpectedDefaultLanguageSystemOnly, ExpectedDefaultLanguageSystemOnly2, new[] { sub });
         FontFace face = Load(WithGpos(gpos));
         Assert.That(face.Kerning(a, v), Is.EqualTo(0f).Within(1e-6f),
             "format 2 without XAdvance bit must contribute 0, not read other bytes");
@@ -379,7 +383,7 @@ public class FontFixGposTests
         byte[] sub = builder.SingleFormat2(0x0007, 6);
         int rec = 16 + 3 * 6;
         PutS16(sub, rec + 4, -80);
-        byte[] gpos = builder.Assemble("latn", new[] { 0 }, new[] { 2 }, new[] { sub });
+        byte[] gpos = GposBuilder.Assemble("latn", ExpectedDefaultLanguageSystemOnly, ExpectedDefaultLanguageSystemOnly2, new[] { sub });
         FontFace face = Load(WithGpos(gpos));
         Assert.That(face.Kerning(a, v), Is.EqualTo(Em(-80)).Within(1e-6f));
     }
@@ -397,7 +401,7 @@ public class FontFixGposTests
         Put16(extension, 2, 2);
         Put16(extension, 6, 8);
         inner.CopyTo(extension, 8);
-        byte[] gpos = builder.Assemble("latn", new[] { 0 }, new[] { 9 }, new[] { extension });
+        byte[] gpos = GposBuilder.Assemble("latn", ExpectedDefaultLanguageSystemOnly, ExpectedExtensionLookupsAreFollowed, new[] { extension });
         Assert.That(Load(WithGpos(gpos)).Kerning(a, v), Is.EqualTo(Em(-140)).Within(1e-6f));
     }
 }

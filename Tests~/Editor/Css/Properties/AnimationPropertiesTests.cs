@@ -5,8 +5,13 @@ using NUnit.Framework;
 
 namespace HtmlUi.Tests.Css.Properties;
 
-public sealed class AnimationPropertiesTests
+internal sealed class AnimationPropertiesTests
 {
+    private static readonly bool[] ExpectedAnimationPlayStates = new[] { true, false };
+    private static readonly float[] ExpectedAnimationListsRepeatCyclically = new[] { 1f, 2f, 1f };
+    private static readonly string[] ExpectedAnimationListsRepeatCyclically2 = new[] { "a", "b", "c" };
+    private static readonly string[] ExpectedTransitionShorthandFullOmittedAndOrder = new[] { "opacity" };
+    private static readonly string[] ExpectedTransitionShorthandFullOmittedAndOrder2 = new[] { "none" };
     /// <summary>Animation names.</summary>
     [TestCase("spin", new[] { "spin" })]
     [TestCase("none", new[] { "none" })]
@@ -88,7 +93,7 @@ public sealed class AnimationPropertiesTests
     public void AnimationPlayStates()
     {
         var style = PropertyCases.Apply("animation-play-state", "paused, running");
-        CollectionAssert.AreEqual(new[] { true, false }, style.AnimationLists.Paused);
+        CollectionAssert.AreEqual(ExpectedAnimationPlayStates, style.AnimationLists.Paused);
     }
 
     /// <summary>Animation lists repeat cyclically.</summary>
@@ -100,8 +105,8 @@ public sealed class AnimationPropertiesTests
         Assert.IsTrue(duration.TryApply(style, "1s, 2s", PropertyCases.Context));
         var specs = style.AnimationLists.ToSpecs();
         Assert.AreEqual(3, specs.Length);
-        Assert.AreEqual(new[] { 1f, 2f, 1f }, new[] { specs[0].Duration, specs[1].Duration, specs[2].Duration });
-        Assert.AreEqual(new[] { "a", "b", "c" }, new[] { specs[0].Name, specs[1].Name, specs[2].Name });
+        Assert.AreEqual(ExpectedAnimationListsRepeatCyclically, new[] { specs[0].Duration, specs[1].Duration, specs[2].Duration });
+        Assert.AreEqual(ExpectedAnimationListsRepeatCyclically2, new[] { specs[0].Name, specs[1].Name, specs[2].Name });
         Assert.AreEqual(3, style.Animations.Length);
     }
 
@@ -274,11 +279,11 @@ public sealed class AnimationPropertiesTests
         Assert.AreEqual(0.3f, swappedTimes.Transitions[0].Delay, 0.001f);
 
         var bare = PropertyCases.Apply("transition", "opacity");
-        CollectionAssert.AreEqual(new[] { "opacity" }, bare.TransitionLists.Properties);
+        CollectionAssert.AreEqual(ExpectedTransitionShorthandFullOmittedAndOrder, bare.TransitionLists.Properties);
         Assert.AreEqual(0, bare.Transitions.Length);
 
         var none = PropertyCases.Apply("transition", "none");
-        CollectionAssert.AreEqual(new[] { "none" }, none.TransitionLists.Properties);
+        CollectionAssert.AreEqual(ExpectedTransitionShorthandFullOmittedAndOrder2, none.TransitionLists.Properties);
         Assert.AreEqual(0, none.Transitions.Length);
 
         var list = PropertyCases.Apply("transition", "opacity .3s ease .1s, transform 200ms linear");
@@ -334,7 +339,7 @@ public sealed class AnimationPropertiesTests
     [Test]
     public void FuzzNeverThrows()
     {
-        var rng = new Random(20261223);
+        var rng = new SeededRandom(20261223);
         string[] names = ["animation-name", "animation-duration", "animation-delay", "animation-timing-function",
             "animation-iteration-count", "animation-direction", "animation-fill-mode", "animation-play-state",
             "animation", "transition-property", "transition-duration", "transition-delay",

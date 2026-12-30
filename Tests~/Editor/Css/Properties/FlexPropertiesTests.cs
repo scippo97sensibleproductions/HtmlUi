@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace HtmlUi.Tests.Css.Properties;
 
-public sealed class FlexPropertiesTests
+internal sealed class FlexPropertiesTests
 {
     /// <summary>Flex shorthand.</summary>
     [TestCase("1", 1f, 1f, 0f)]

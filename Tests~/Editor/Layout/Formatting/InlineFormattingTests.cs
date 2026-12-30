@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Layout.Formatting;
 
 [TestFixture]
-public class InlineFormattingTests
+internal class InlineFormattingTests
 {
     private const float Tol = 0.02f;
     private LayoutContext context;
@@ -488,7 +488,7 @@ public class InlineFormattingTests
     [Test]
     public void SeededFuzzCompletesFinite()
     {
-        var rng = new Random(12345);
+        var rng = new SeededRandom(12345);
         for (int trial = 0; trial < 200; trial++)
         {
             var children = new List<LayoutBox>();

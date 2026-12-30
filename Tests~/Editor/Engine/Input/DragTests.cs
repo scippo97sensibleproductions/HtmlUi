@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HtmlUi.Css;
@@ -10,8 +11,17 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>Drag and drop on whole pages, by pointer and by keys.</summary>
-public sealed class DragTests
+internal sealed class DragTests
 {
+    private static readonly string[] ExpectedAMouseDragSendsItsEventsInOrder = new[] { "dragstart sword", "dragenter sword", "dragover sword", "dragenter two", "dragleave sword", "dragover two", "drop two", "dragend sword" };
+    private static readonly string[] ExpectedEventsTellWhatIsDraggedAndWhere = new[] { "sword 250 50", "sword True two" };
+    private static readonly string[] ExpectedASmallMoveIsStillAClick = new[] { "click sword" };
+    private static readonly string[] ExpectedAPreventedDragstartLeavesTheClick = new[] { "dragstart sword", "click sword" };
+    private static readonly string[] ExpectedATargetThatDoesNotAcceptGetsNoDrop = new[] { "dragstart sword", "dragenter three", "dragover three", "dragleave three", "dragend sword" };
+    private static readonly string[] ExpectedEscapeCancelsOnlyTheDrag = new[] { "dragstart sword", "dragenter two", "dragover two", "dragleave two", "dragend sword" };
+    private static readonly string[] ExpectedADisabledTargetGetsNothing = new[] { "dragstart sword", "dragend sword" };
+    private static readonly string[] ExpectedAGamepadCarriesAnElementToAnotherSlot = new[] { "dragstart sword", "dragenter one", "dragover one", "dragenter two", "dragleave one", "dragover two", "drop two", "dragend sword" };
+    private static readonly string[] ExpectedPointermoveTellsThePlaceOnlyWhenThePointerMoves = new[] { "sword 50 50 -1", "two 250 50 -1" };
     private const string Css = "body { margin: 0 } .slot { position: absolute; top: 0; width: 100px; height: 100px; overflow: hidden }"
         + " #one { left: 0 } #two { left: 200px } #three { left: 400px } .item { width: 60px; height: 60px; margin: 20px; border: 0; padding: 0 }";
 
@@ -84,7 +94,7 @@ public sealed class DragTests
         DragTo(page, 60, 50);
         Move(page, 250, 50);
         Release(page);
-        Assert.AreEqual(new[] { "dragstart sword", "dragenter sword", "dragover sword", "dragenter two", "dragleave sword", "dragover two", "drop two", "dragend sword" }, log);
+        Assert.AreEqual(ExpectedAMouseDragSendsItsEventsInOrder, log);
         AssertNoTraces(page);
     }
 
@@ -102,7 +112,7 @@ public sealed class DragTests
         Assert.AreEqual("sword", page.DraggedElement.Id);
         Assert.IsTrue(page.IsDragging);
         Release(page);
-        Assert.AreEqual(new[] { "sword 250 50", "sword True two" }, seen);
+        Assert.AreEqual(ExpectedEventsTellWhatIsDraggedAndWhere, seen);
     }
 
     [Test] public void ASmallMoveIsStillAClick()
@@ -111,7 +121,7 @@ public sealed class DragTests
         DragTo(page, 52, 52);
         Assert.IsNull(page.DraggedElement);
         Release(page);
-        Assert.AreEqual(new[] { "click sword" }, log);
+        Assert.AreEqual(ExpectedASmallMoveIsStillAClick, log);
     }
 
     [Test] public void ADragThatEndsWhereItBeganIsNoClick()
@@ -132,7 +142,7 @@ public sealed class DragTests
         DragTo(page, 60, 50);
         Move(page, 65, 50);
         Release(page);
-        Assert.AreEqual(new[] { "dragstart sword", "click sword" }, log);
+        Assert.AreEqual(ExpectedAPreventedDragstartLeavesTheClick, log);
         AssertNoTraces(page);
     }
 
@@ -144,7 +154,7 @@ public sealed class DragTests
         DragTo(page, 450, 50);
         Assert.IsFalse(Get(page, "three").State.HasFlag(ElementState.DragOver));
         Release(page);
-        Assert.AreEqual(new[] { "dragstart sword", "dragenter three", "dragover three", "dragleave three", "dragend sword" }, log);
+        Assert.AreEqual(ExpectedATargetThatDoesNotAcceptGetsNoDrop, log);
         Assert.IsFalse(dropped);
     }
 
@@ -207,10 +217,10 @@ public sealed class DragTests
         Assert.IsTrue(page.Cancel());
         page.Update(0);
         Assert.IsTrue(Get(page, "bag").HasAttribute("open"));
-        Assert.AreEqual(new[] { "dragstart sword", "dragenter two", "dragover two", "dragleave two", "dragend sword" }, log);
+        Assert.AreEqual(ExpectedEscapeCancelsOnlyTheDrag, log);
         AssertNoTraces(page);
         Release(page);
-        Assert.IsFalse(log.Any(e => e.StartsWith("click") || e.StartsWith("drop")), "The held button does nothing any more.");
+        Assert.IsFalse(log.Any(e => e.StartsWith("click", StringComparison.Ordinal) || e.StartsWith("drop", StringComparison.Ordinal)), "The held button does nothing any more.");
         page.Cancel();
         Assert.IsFalse(Get(page, "bag").HasAttribute("open"));
     }
@@ -280,7 +290,7 @@ public sealed class DragTests
     {
         var page = Open($"<div id=one class=slot><div id=sword class=item {attributes}>S</div></div>");
         DragTo(page, 250, 50);
-        Assert.IsFalse(log.Any(e => e.StartsWith("drag")));
+        Assert.IsFalse(log.Any(e => e.StartsWith("drag", StringComparison.Ordinal)));
     }
 
     [Test] public void ADisabledTargetGetsNothing()
@@ -289,7 +299,7 @@ public sealed class DragTests
         Get(page, "two").SetAttribute("disabled", "");
         DragTo(page, 250, 50);
         Release(page);
-        Assert.AreEqual(new[] { "dragstart sword", "dragend sword" }, log);
+        Assert.AreEqual(ExpectedADisabledTargetGetsNothing, log);
     }
 
     [Test] public void DisablingTheDraggedElementEndsTheDrag()
@@ -308,7 +318,7 @@ public sealed class DragTests
         Assert.IsNull(page.DraggedElement);
         Assert.AreNotEqual("50", Get(page, "volume").GetAttribute("value") ?? "50");
         Release(page);
-        Assert.IsFalse(log.Any(e => e.StartsWith("drag")));
+        Assert.IsFalse(log.Any(e => e.StartsWith("drag", StringComparison.Ordinal)));
     }
 
     [Test] public void TextInsideADraggableIsStillSelected()
@@ -328,7 +338,7 @@ public sealed class DragTests
         page.PointerDown(1);
         page.PointerUp(1);
         Assert.IsTrue(page.IsDragging);
-        Assert.IsFalse(page.Submit() && log.Any(e => e.StartsWith("click")));
+        Assert.IsFalse(page.Submit() && log.Any(e => e.StartsWith("click", StringComparison.Ordinal)));
         Release(page);
         Assert.AreEqual("drop two", log[^2]);
     }
@@ -359,7 +369,7 @@ public sealed class DragTests
         Assert.IsTrue(page.Document.QuerySelector("#two:drag-over") != null);
         Assert.IsTrue(page.Submit());
         page.Update(0);
-        Assert.AreEqual(new[] { "dragstart sword", "dragenter one", "dragover one", "dragenter two", "dragleave one", "dragover two", "drop two", "dragend sword" }, log);
+        Assert.AreEqual(ExpectedAGamepadCarriesAnElementToAnotherSlot, log);
         Assert.AreEqual("two", Get(page, "sword").ParentElement.Id);
         Assert.AreEqual("sword", page.FocusedElement.Id, "The focus goes with the element.");
         AssertNoTraces(page);
@@ -385,7 +395,7 @@ public sealed class DragTests
         Assert.IsTrue(page.Grab(), "The grab key puts down as well.");
         page.Update(0);
         Assert.AreEqual("sword", page.FocusedElement.Id);
-        Assert.IsFalse(log.Any(e => e.StartsWith("drop")));
+        Assert.IsFalse(log.Any(e => e.StartsWith("drop", StringComparison.Ordinal)));
         AssertNoTraces(page);
     }
 
@@ -394,15 +404,15 @@ public sealed class DragTests
         var page = Open("<div id=one class=slot><button id=sword class=item draggable=true>S</button></div>");
         page.Focus(Get(page, "sword"));
         page.Submit();
-        Assert.AreEqual(new[] { "click sword" }, log);
+        Assert.AreEqual(ExpectedASmallMoveIsStillAClick, log);
         Assert.IsTrue(page.Grab());
         page.Submit();
-        Assert.AreEqual(1, log.Count(e => e.StartsWith("click")));
+        Assert.AreEqual(1, log.Count(e => e.StartsWith("click", StringComparison.Ordinal)));
     }
 
     [Test] public void AFocusableSlotGrabsWhatIsInIt()
     {
-        var page = Open(Slots.Replace("tabindex=-1", "tabindex=0").Replace("draggable=true tabindex=0", "draggable=true"));
+        var page = Open(Slots.Replace("tabindex=-1", "tabindex=0", StringComparison.Ordinal).Replace("draggable=true tabindex=0", "draggable=true", StringComparison.Ordinal));
         page.Focus(Get(page, "two"));
         Assert.IsFalse(page.Grab());
         page.Focus(Get(page, "one"));
@@ -469,6 +479,6 @@ public sealed class DragTests
         Get(page, "two").SetStyle("color", "red");
         page.Update(0);
         page.PointerMove(500, 100);
-        Assert.AreEqual(new[] { "sword 50 50 -1", "two 250 50 -1" }, seen);
+        Assert.AreEqual(ExpectedPointermoveTellsThePlaceOnlyWhenThePointerMoves, seen);
     }
 }

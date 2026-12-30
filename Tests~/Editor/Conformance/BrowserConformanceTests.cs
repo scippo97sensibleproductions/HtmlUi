@@ -12,7 +12,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Conformance;
 
 /// <summary>Pages look the same as in a browser: position and size of elements, text lines, colours and font sizes.</summary>
-public sealed class BrowserConformanceTests
+internal sealed class BrowserConformanceTests
 {
     /// <summary>Browsers round glyph widths and line heights in places where HtmlUi keeps fractions.</summary>
     private const float Tolerance = 1f;

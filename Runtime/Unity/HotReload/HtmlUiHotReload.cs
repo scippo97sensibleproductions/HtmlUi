@@ -109,7 +109,8 @@ internal sealed class HtmlUiHotReload : IDisposable
             watcher = candidate;
             candidate.EnableRaisingEvents = true;
         }
-        catch (Exception ex)
+        // Watching may throw any exception type from the OS; contain it and report once (control-flow exceptions excluded).
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             if (!warned) Debug.LogWarning(LogPrefix + "watch skipped: " + ex.Message);
             warned = true;

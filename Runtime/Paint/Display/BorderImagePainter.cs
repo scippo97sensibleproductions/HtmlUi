@@ -42,9 +42,9 @@ internal static class BorderImagePainter
             picture = new Picture(TextureRef.Baked(id, repeat: false), areaWidth, areaHeight, texel, texel);
             return true;
         }
-        if (source is not UrlImage { Url.Length: > 0 } url || context.Images is null || !context.Images.TryGetSize(url.Url, out float width, out float height)
+        if (source is not UrlImage { Address.Length: > 0 } url || context.Images is null || !context.Images.TryGetSize(url.Address, out float width, out float height)
             || !(width > 0f) || !(height > 0f) || !float.IsFinite(width) || !float.IsFinite(height)) return false;
-        picture = new Picture(TextureRef.Image(url.Url, isPixelated, repeat: false), width, height, 1f, 1f);
+        picture = new Picture(TextureRef.Image(url.Address, isPixelated, repeat: false), width, height, 1f, 1f);
         return true;
     }
 

@@ -15,7 +15,7 @@ internal sealed class BenchTextures(GlyphAtlas atlas, BakedTextureCache baked) :
         {
             case TextureKind.GlyphPage:
                 if (texture.Id < 0 || texture.Id >= atlas.Pages.Count) return false;
-                result = RasterTexture.Single(atlas.Pages[texture.Id].Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
+                result = RasterTexture.Coverage(atlas.Pages[texture.Id].Pixels, GlyphAtlas.PageSize, GlyphAtlas.PageSize);
                 return result.IsValid;
             case TextureKind.Baked:
                 var b = baked.Get(texture.Id);

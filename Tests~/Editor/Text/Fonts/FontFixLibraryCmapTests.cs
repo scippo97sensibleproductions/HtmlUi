@@ -6,7 +6,7 @@ namespace HtmlUi.Tests.Text.Fonts;
 
 /// <summary>CSS weight order and cmap candidate selection tests with synthetic tables.</summary>
 [TestFixture]
-public class FontFixLibraryCmapTests
+internal class FontFixLibraryCmapTests
 {
     /// <summary>Load.</summary>
     private static FontFace Load(byte[] font) => FontFace.Load(font, "synthetic.ttf");

@@ -11,7 +11,7 @@ using NUnit.Framework;
 namespace HtmlUi.Tests.Engine;
 
 /// <summary>What a page does when something about it changes or is broken.</summary>
-public sealed class PageUpkeepTests
+internal sealed class PageUpkeepTests
 {
     /// <summary>Open.</summary>
     private static UiPage Open(string css, string body)
@@ -98,7 +98,7 @@ public sealed class PageUpkeepTests
         to.Body.AppendChild(moved);
         Assert.IsNull(from.GetElementById("y"));
         Assert.AreSame(moved.FirstElementChild, to.GetElementById("y"));
-        Assert.AreNotEqual(DirtyFlags.None, from.Dirty);
+        Assert.AreNotEqual(DirtyKind.None, from.Dirty);
     }
 
     /// <summary>Listeners may remove themselves.</summary>

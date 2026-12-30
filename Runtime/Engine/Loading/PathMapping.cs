@@ -32,7 +32,7 @@ internal static class PathMapping
     }
 
     /// <summary>True for any colon: URL schemes (https:, data:) and Windows alternate data streams at any depth.</summary>
-    private static bool HasSchemeOrAds(string path) => path.Contains(':');
+    private static bool HasSchemeOrAds(string path) => path.Contains(':', StringComparison.Ordinal);
 
     /// <summary>The part of a reference that names the file.</summary>
     public static string StripQueryAndFragment(string path)
