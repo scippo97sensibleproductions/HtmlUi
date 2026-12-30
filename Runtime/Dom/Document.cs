@@ -14,6 +14,7 @@ public sealed class Document : Node
     private DirtyFlags dirty;
     private int dispatchDepth;
     private bool dispatchCutoffReported;
+    private bool listenerThrowReported;
 
     /// <summary>Creates an empty document. The parser fills in Root/Head/Body; a hand-built document stays empty until elements are attached.</summary>
     internal Document() : base(null)
@@ -83,6 +84,16 @@ public sealed class Document : Node
 
     /// <summary>Leaves a dispatch entered with <see cref="EnterDispatch"/>; runs even when a listener threw.</summary>
     internal void ExitDispatch() => dispatchDepth--;
+
+    /// <summary>Reports a listener (or list callback) that threw, once per document, as HTML011.</summary>
+    internal void ReportListenerThrow(string type, Element target, Exception error)
+    {
+        if (listenerThrowReported) return;
+        listenerThrowReported = true;
+        Diagnostics.Warn("HTML011", $"a '{type}' listener threw {error.GetType().Name}: {error.Message}; the rest of the event still ran",
+            "fix the listener; a throwing listener must not break the click, focus or editing it was handling",
+            "", target.SourceLine, target.SourceColumn);
+    }
 
     /// <summary>Creates a detached element owned by this document.</summary>
     public Element CreateElement(string tag)

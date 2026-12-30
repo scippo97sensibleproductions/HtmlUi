@@ -112,12 +112,16 @@ internal sealed class TextField
     public void End()
     {
         Element.SetSelection(null);
-        Commit();
-        if (pendingValue != null)
+        try { Commit(); }
+        finally
         {
-            editor.SetText(pendingValue);
-            committed = editor.Text;
-            pendingValue = null;
+            // A throwing change/input handler must not lose the deferred external write.
+            if (pendingValue != null)
+            {
+                editor.SetText(pendingValue);
+                committed = editor.Text;
+                pendingValue = null;
+            }
         }
     }
 
@@ -200,7 +204,7 @@ internal sealed class TextField
         Element.OwnerDocument.Invalidate(DirtyFlags.Paint);
     }
 
-    /// <summary>maxlength attribute as a non-negative count, else unlimited.</summary>
+    /// <summary>maxlength attribute as a non-negative count, else unlimited. Malformed (including negative) means unlimited.</summary>
     private static int MaxLengthOf(Element element)
-        => int.TryParse(element.GetAttribute("maxlength"), NumberStyles.None, CultureInfo.InvariantCulture, out int length) ? length : int.MaxValue;
+        => int.TryParse(element.GetAttribute("maxlength"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int length) && length >= 0 ? length : int.MaxValue;
 }

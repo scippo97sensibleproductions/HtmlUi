@@ -125,7 +125,8 @@ public class DomEventTests
         var btn = doc.GetElementById("btn");
         Action<UiEvent> boom = _ => throw new InvalidOperationException("boom");
         btn.AddEventListener("click", boom);
-        Assert.Throws<InvalidOperationException>(() => btn.DispatchEvent(new UiEvent("click")));
+        Assert.DoesNotThrow(() => btn.DispatchEvent(new UiEvent("click")));
+        Assert.AreEqual(1, doc.Diagnostics.Items.Count(d => d.Code == "HTML011"));
         btn.RemoveEventListener("click", boom);
         int other = 0;
         btn.AddEventListener("click", _ => other++);

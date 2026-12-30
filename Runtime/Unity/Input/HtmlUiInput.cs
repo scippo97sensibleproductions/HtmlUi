@@ -56,18 +56,21 @@ internal sealed class HtmlUiInput : IDisposable
             skipNextFrame = false;
             return;
         }
-        PollPointer(width, height);
-        PollScroll();
-        if (editing.Poll(nowSeconds)) navigation.Reset();
+        // A custom input source that throws must not abort the frame: each forwarded section is
+        // contained so one broken getter cannot wedge hover, navigation or editing for later frames.
+        try { PollPointer(width, height); } catch (Exception) { }
+        try { PollScroll(); } catch (Exception) { }
+        bool editingNow = false;
+        try { editingNow = editing.Poll(nowSeconds); } catch (Exception) { }
+        if (editingNow) navigation.Reset();
         else
         {
-            PollNavigate(deltaTime);
-            if (source.SubmitPressed) page.Submit();
-            else if (source.GrabPressed) page.Grab();
+            try { PollNavigate(deltaTime); } catch (Exception) { }
+            try { if (source.SubmitPressed) page.Submit(); else if (source.GrabPressed) page.Grab(); } catch (Exception) { }
         }
-        if (source.NextPressed) page.MoveFocus();
-        if (source.PreviousPressed) page.MoveFocus(backwards: true);
-        if (source.CancelPressed) page.Cancel();
+        try { if (source.NextPressed) page.MoveFocus(); } catch (Exception) { }
+        try { if (source.PreviousPressed) page.MoveFocus(backwards: true); } catch (Exception) { }
+        try { if (source.CancelPressed) page.Cancel(); } catch (Exception) { }
     }
 
     /// <summary>Stops listening to the keyboard.</summary>

@@ -6,6 +6,19 @@ This file lists what each version of HtmlUi contains.
 
 - Install: every release now attaches `com.htmlui-<version>.tgz`. **Add package from tarball** in the Package Manager installs it with no Git URL and no `init.defaultObjectFormat` change. The tarball is unsigned, so Unity prints one notice that the package has no signature. Build one locally with `sh Tools~/pack.sh dist`.
 
+## 0.1.6
+
+Hardening release for hostile downloaded UIs: a page, its loader, its fonts, its image metrics and its own listeners are all treated as untrusted. Driven by 45 new adversarial tests (batch 5/6) on top of the 170 from 0.1.5.
+
+- Listeners: a handler that throws is now reported once as HTML011 (exception type and message included) and skipped — the remaining handlers and the engine's default action still run. A throwing click handler no longer half-applies its click, a throwing focus handler no longer desyncs editing, and a throwing change handler no longer loses a deferred external write. `OnClick(null)` is ignored instead of throwing on every click.
+- Lists: a fill/IsUnchanged that throws during `Update` or during scroll-follow is reported as HTML011 instead of crashing `UiPage.Update` every frame; the list stays usable once the callback stops throwing.
+- Loading: collaborators throwing *any* exception type (not just IO) degrade to diagnostics — `IResourceLoader.Resolve` throwing, `TryReadText/TryReadBytes` throwing `InvalidOperationException`/`NullReferenceException`, and font parsing hitting `IndexOutOfRange`/`Overflow` all become missing-page/missing-face warnings instead of unnamed crashes. A throwing `FolderLoader` warn callback no longer escapes a read. `FolderLoader.Resolve(null, null)` no longer NREs.
+- Images: a foreign `IImageMetrics` returning huge finite sizes (e.g. `1e38`, `float.MaxValue`) is clamped to the layout limit so aspect-ratio math cannot overflow to infinite geometry.
+- Numbers/overflow: `RangeValue` fraction/stepping stays finite and in-range at `±1e308` bounds; `steps()` at `int.MaxValue` no longer saturates to a negative count; number commit rejects non-finite text; a negative `maxlength` is malformed (unlimited) instead of trapping the editor.
+- Grid: placed tracks are capped (2002 per axis) and `GridSpan.End` can no longer wrap negative, so `grid-column:1000 / span 1000` repeated by many items cannot allocate unbounded cells or hang layout.
+- Raster: `FrameBuffer` now rejects non-positive sizes by name and uses a checked allocation like `RasterImage`, instead of silently wrapping to an undersized buffer.
+- Unity input: a custom `IHtmlUiInputSource`, keyboard or clipboard that throws no longer aborts the frame mid-poll — each forwarded section is contained and the next frame retries cleanly.
+
 ## 0.1.5
 
 Hardening release: a listener that re-enters the page from inside itself (the classic "refresh every field from the change handler" panel) can no longer freeze the game or overflow the stack. Driven by 170 adversarial tests that misuse the API the way generated code actually does.

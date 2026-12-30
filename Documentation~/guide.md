@@ -855,6 +855,7 @@ It names the file, the line and column, the code, the problem and a hint. Fix on
 | HTML008 | `for`, `commandfor`, `data-nav-*` or `data-cancel` names an `id` that does not exist, or an element of the wrong kind | the message names the nearest one |
 | HTML009 | a comment or a tag never ends, so the rest is missing | add `-->`, `>`, the closing quote or the end tag |
 | HTML010 | a listener re-enters the page (dispatches, submits, moves focus or rewrites a field) every time it runs, so the page never rests; since 0.1.5 the nested step is refused and the page keeps working | change something only when it is different from before, and never write back into a field from its own `change` handler |
+| HTML011 | a listener or list fill threw; the rest of the event still ran and the page keeps working | fix the throwing listener; the exception type and message are in the diagnostic |
 | CSS001 | the CSS cannot be read here | look for a missing `;`, `:` or `}` |
 | CSS002, CSS004 | an at-rule that does not exist or is not supported | only `@media`, `@keyframes` and `@font-face` work |
 | CSS003 | the selector is wrong or not supported | section 8 |

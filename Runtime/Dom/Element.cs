@@ -176,7 +176,7 @@ public sealed class Element : Node
             foreach (var current in path)
             {
                 uiEvent.CurrentTarget = current;
-                current.listeners?.Invoke(uiEvent);
+                current.listeners?.Invoke(uiEvent, current);
                 if (uiEvent.PropagationStopped) break;
             }
             uiEvent.CurrentTarget = null;
@@ -190,8 +190,11 @@ public sealed class Element : Node
         }
     }
 
-    /// <summary>Runs an action on every click, no matter whether it came from a pointer, a key or a gamepad.</summary>
-    public void OnClick(Action action) => AddEventListener("click", _ => action());
+    /// <summary>Runs an action on every click, no matter whether it came from a pointer, a key or a gamepad. A null action is ignored.</summary>
+    public void OnClick(Action action)
+    {
+        if (action != null) AddEventListener("click", _ => action());
+    }
 
     /// <summary>Walks self and ancestors for the first element matching the predicate.</summary>
     public Element? Closest(Func<Element, bool> predicate)

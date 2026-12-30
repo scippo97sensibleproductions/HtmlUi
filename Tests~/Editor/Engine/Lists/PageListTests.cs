@@ -238,7 +238,8 @@ public sealed class PageListTests
         Assert.Throws<ArgumentOutOfRangeException>(() => test.AddVirtual(0f));
         PageList<int, int> list = null;
         list = test.Page.AddList("row", test.Container, static (int i) => i, (_, _) => list.Update([]));
-        Assert.Throws<InvalidOperationException>(() => list.Update([1]));
+        Assert.DoesNotThrow(() => list.Update([1]));
+        Assert.AreEqual(1, test.Page.Diagnostics.Items.Count(d => d.Code == "HTML011"));
         StringAssert.Contains("already has a list", Assert.Throws<InvalidOperationException>(() => test.Add()).Message);
     }
 
@@ -254,7 +255,8 @@ public sealed class PageListTests
         list.Update(ListPage.Players(1, 2, 3));
         test.Update();
         fails = true;
-        Assert.Throws<FormatException>(() => list.Update([new Player(1, "a"), new Player(2, "b"), new Player(3, "c")]));
+        Assert.DoesNotThrow(() => list.Update([new Player(1, "a"), new Player(2, "b"), new Player(3, "c")]));
+        Assert.AreEqual(1, test.Page.Diagnostics.Items.Count(d => d.Code == "HTML011"));
         fails = false;
         test.Update();
         Assert.AreEqual("a b c", test.Names);

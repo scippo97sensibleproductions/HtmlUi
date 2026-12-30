@@ -22,7 +22,7 @@ internal static class NumberText
     /// <remarks>Bounds are normalized the way <see cref="RangeValue"/> does: a max below the min counts as the min.</remarks>
     public static string Finish(Element field, string text)
     {
-        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) return "";
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) || !double.IsFinite(number)) return "";
         double min = FormControls.NumberOf(field, "min") ?? double.MinValue;
         double max = Math.Max(FormControls.NumberOf(field, "max") ?? number, min);
         double inside = Math.Clamp(number, min, max);

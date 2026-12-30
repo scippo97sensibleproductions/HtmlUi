@@ -183,7 +183,8 @@ public sealed class AdversarialUseTests
         var page = Open("<button id=a>A</button><button id=b>B</button>");
         var a = Get(page, "a");
         a.AddEventListener("click", _ => throw new InvalidOperationException("boom"));
-        Assert.Throws<InvalidOperationException>(() => a.DispatchEvent(new UiEvent("click")));
+        Assert.DoesNotThrow(() => a.DispatchEvent(new UiEvent("click")));
+        Assert.AreEqual(1, page.Diagnostics.Items.Count(d => d.Code == "HTML011"));
         int other = 0;
         Get(page, "b").AddEventListener("click", _ => other++);
         Assert.IsTrue(Get(page, "b").DispatchEvent(new UiEvent("click")));
@@ -279,7 +280,8 @@ public sealed class AdversarialUseTests
         var test = new Lists.ListPage();
         PageList<Lists.Player, int> list = null!;
         list = test.Page.AddList("row", test.Container, static (Lists.Player p) => p.Id, (_, _) => list.Update([]));
-        Assert.Throws<InvalidOperationException>(() => list.Update(Lists.ListPage.Players(1)));
+        Assert.DoesNotThrow(() => list.Update(Lists.ListPage.Players(1)));
+        Assert.AreEqual(1, test.Page.Diagnostics.Items.Count(d => d.Code == "HTML011"));
         // The page must still be usable afterwards, and the container still belongs to its one list.
         Assert.Throws<InvalidOperationException>(() => test.Page.AddList("row", test.Container, static (Lists.Player p) => p.Id, static (_, _) => { }));
         Assert.DoesNotThrow(() => test.Update());
@@ -951,7 +953,8 @@ public sealed class AdversarialUseTests
         list.Update(Lists.ListPage.Players(1, 2));
         test.Update();
         list.IsUnchanged = static (_, _) => throw new FormatException("unchanged boom");
-        Assert.Throws<FormatException>(() => list.Update(Lists.ListPage.Players(1, 2)));
+        Assert.DoesNotThrow(() => list.Update(Lists.ListPage.Players(1, 2)));
+        Assert.AreEqual(1, test.Page.Diagnostics.Items.Count(d => d.Code == "HTML011"));
         list.IsUnchanged = null;
         Assert.DoesNotThrow(() => list.Update(Lists.ListPage.Players(1, 2, 3)));
         test.Update();
@@ -1053,7 +1056,8 @@ public sealed class AdversarialUseTests
         int calls = 0;
         list.OnClick(".buy", _ => { calls++; if (calls == 1) throw new FormatException("click boom"); });
         test.Page.PointerMove(5, 25);
-        Assert.Throws<FormatException>(() => { test.Page.PointerDown(0); test.Page.PointerUp(0); });
+        Assert.DoesNotThrow(() => { test.Page.PointerDown(0); test.Page.PointerUp(0); });
+        Assert.AreEqual(1, test.Page.Diagnostics.Items.Count(d => d.Code == "HTML011"));
         test.Page.PointerDown(0);
         test.Page.PointerUp(0);
         Assert.AreEqual(2, calls);

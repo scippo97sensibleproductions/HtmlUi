@@ -25,6 +25,17 @@ for f in package.json package.json.meta README.md README.md.meta \
          CHANGELOG.md CHANGELOG.md.meta LICENSE.md LICENSE.md.meta NOTICE.md NOTICE.md.meta; do
   [ -f "$root/$f" ] && cp "$root/$f" "$stage/package/$f"
 done
+# Unity refuses assets without a .meta file inside an immutable package folder, which
+# then breaks compilation. Fail the pack instead of shipping a broken one.
+missing=$(find "$root/Runtime" -type f ! -name '*.meta' | while IFS= read -r f; do
+  [ -f "$f.meta" ] || echo "${f#$root/}"
+done)
+if [ -n "$missing" ]; then
+  echo "$missing" | while IFS= read -r rel; do echo "pack: missing .meta for $rel" >&2; done
+  echo "pack: add the .meta files above and re-run" >&2
+  exit 1
+fi
+
 cp -R "$root/Runtime" "$stage/package/Runtime"
 
 out_file="$out/com.htmlui-$version.tgz"

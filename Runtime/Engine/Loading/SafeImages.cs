@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using System.IO;
 using HtmlUi.Layout;
 
 namespace HtmlUi.Engine;
@@ -20,12 +19,16 @@ internal sealed class SafeImages(IImageMetrics inner) : IImageMetrics
         {
             if (!inner.TryGetSize(url, out float w, out float h)) return false;
             if (!float.IsFinite(w) || !float.IsFinite(h) || w <= 0f || h <= 0f) return false;
+            // Clamp absurd finite sizes to the layout limit so aspect-ratio math downstream cannot overflow to Inf.
+            w = Math.Min(w, 1e7f);
+            h = Math.Min(h, 1e7f);
             width = w;
             height = h;
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception)
         {
+            // A hostile provider throwing any exception type (not just IO) is "unknown size", never a frame crash.
             return false;
         }
     }

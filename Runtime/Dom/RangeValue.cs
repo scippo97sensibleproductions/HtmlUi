@@ -19,8 +19,17 @@ public readonly record struct RangeValue(double Min, double Max, double Step, do
         return new RangeValue(min, max, step, min).WithValue(value);
     }
 
-    /// <summary>Where the value is between the minimum (0) and the maximum (1).</summary>
-    public double Fraction => Max > Min ? (Value - Min) / (Max - Min) : 0;
+    /// <summary>Where the value is between the minimum (0) and the maximum (1). Extreme bounds that overflow to Infinity give 0.</summary>
+    public double Fraction
+    {
+        get
+        {
+            if (!(Max > Min)) return 0;
+            double span = Max - Min;
+            double f = double.IsFinite(span) && span > 0 ? (Value - Min) / span : 0;
+            return double.IsFinite(f) ? Math.Clamp(f, 0, 1) : 0;
+        }
+    }
 
     /// <summary>The value as attribute text, without the noise of binary fractions.</summary>
     public string Text => (Math.Round(Value, MaxDecimals) + 0.0).ToString("0.######", CultureInfo.InvariantCulture);
@@ -31,8 +40,10 @@ public readonly record struct RangeValue(double Min, double Max, double Step, do
         if (double.IsNaN(value)) return this;
         double inside = Math.Clamp(value, Min, Max);
         if (Step == 0) return this with { Value = inside };
+        if (!double.IsFinite(inside) || !double.IsFinite(Step)) return this with { Value = inside };
         double steps = Math.Min(Math.Floor((inside - Min) / Step + 0.5), Math.Floor((Max - Min) / Step + 1e-9));
-        return this with { Value = Math.Min(Min + steps * Step, Max) };
+        double snapped = Min + steps * Step;
+        return this with { Value = double.IsFinite(snapped) ? Math.Min(snapped, Max) : inside };
     }
 
     /// <summary>Sets the value from a fraction between min and max, clamped and step-snapped.</summary>

@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using HtmlUi.Css;
 
 namespace HtmlUi.Raster;
@@ -18,9 +19,12 @@ internal sealed class FrameBuffer
     /// <summary>Creates a buffer prefilled with the premultiplied background.</summary>
     public FrameBuffer(int width, int height, Color4 background)
     {
+        if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
+        if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
         Width = width;
         Height = height;
-        pixels = new float[width * height * 4];
+        // checked: a wrapping multiply must throw, never silently undersize the buffer.
+        pixels = new float[checked(width * height * 4)];
         float br = background.R * background.A;
         float bg = background.G * background.A;
         float bb = background.B * background.A;

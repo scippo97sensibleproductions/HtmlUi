@@ -26,10 +26,19 @@ internal sealed class EventListeners
         else byType[type] = [.. handlers[..index], .. handlers[(index + 1)..]];
     }
 
-    /// <summary>Calls the handlers that were registered when the event reached the element.</summary>
-    internal void Invoke(UiEvent uiEvent)
+    /// <summary>
+    /// Calls the handlers registered when the event reached this element. One throwing handler is
+    /// reported (HTML011, once per document) and skipped: the remaining handlers, and the engine's
+    /// default action for the event, still run. Without this a throwing click/focus/input handler
+    /// half-applies its own operation (checkbox not toggled, change swallowed, editing desynced).
+    /// </summary>
+    internal void Invoke(UiEvent uiEvent, Element owner)
     {
         if (!byType.TryGetValue(uiEvent.Type ?? "", out var handlers)) return;
-        foreach (var handler in handlers) handler(uiEvent);
+        foreach (var handler in handlers)
+        {
+            try { handler(uiEvent); }
+            catch (Exception ex) { owner.OwnerDocument.ReportListenerThrow(uiEvent.Type ?? "", owner, ex); }
+        }
     }
 }

@@ -44,7 +44,8 @@ internal static class EasingParser
         {
             if (!TopLevelSplit.TrySplit(args, ',', out string[] parts) || parts.Length < 1 || parts.Length > 2) return false;
             if (!LengthParser.TryParseNumber(parts[0], out float countFloat)) return false;
-            if (countFloat != Math.Floor(countFloat) || countFloat < 1 || countFloat > int.MaxValue) return false;
+            // (float)int.MaxValue rounds up to 2147483648f, so compare below it or the cast saturates to int.MinValue.
+            if (countFloat != Math.Floor(countFloat) || countFloat < 1 || countFloat >= 2147483648f) return false;
             bool start = false;
             if (parts.Length == 2)
             {

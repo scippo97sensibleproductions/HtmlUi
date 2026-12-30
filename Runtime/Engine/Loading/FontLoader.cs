@@ -98,7 +98,7 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
             return cached;
         byte[]? bytes = null;
         try { if (loader.TryReadBytes(url, out byte[]? read)) bytes = read; }
-        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException) { bytes = null; }
+        catch (Exception) { bytes = null; }
         if (bytes == null) return null;
         return ParseOnce(url, bytes);
     }
@@ -112,7 +112,7 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
             return cached;
         byte[]? bytes = null;
         try { if (localFonts.TryRead(name, out byte[]? read)) bytes = read; }
-        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException) { bytes = null; }
+        catch (Exception) { bytes = null; }
         if (bytes == null) return null;
         return ParseOnce(key, bytes);
     }
@@ -124,8 +124,9 @@ internal sealed class FontLoader(IResourceLoader loader, ILocalFonts localFonts,
         {
             return parsedByKey[key] = FontFace.Load(bytes, key);
         }
-        catch (FormatException ex)
+        catch (Exception ex) when (ex is FormatException or IndexOutOfRangeException or OverflowException or ArgumentException)
         {
+            // A damaged font file must degrade to LOAD002, never escape Load as an unnamed crash.
             parseError = ex.Message;
             return null;
         }

@@ -85,7 +85,8 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
         int heir = lost is { } focus ? HeirOf(focus.Index, oldIdentities) : -1;
         if (heir >= 0) pinned.Add(heir);
         window?.Follow(Count);
-        Render();
+        try { Render(); }
+        catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); return; }
         if (heir >= 0) HandFocusOver(heir, lost!.Value);
     }
 
@@ -148,7 +149,8 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
         int focused = FocusedIndex();
         if (focused != shownFocus) pinned.Clear();
         if (!window.Follow(Count) && focused == shownFocus && !isOld) return false;
-        Render();
+        try { Render(); }
+        catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); return true; }
         return true;
     }
 
@@ -159,7 +161,11 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
         bool isNew = false;
         foreach (int step in (ReadOnlySpan<int>)[-1, 1])
             if (NextWithControl(focused + step, step) is >= 0 and var index && !rows.ContainsKey(identities[index])) isNew |= pinned.Add(index);
-        if (isNew) Render();
+        if (isNew)
+        {
+            try { Render(); }
+            catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); }
+        }
         return isNew;
     }
 
@@ -280,7 +286,9 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
     {
         for (; index >= 0 && index < Count; index += step)
         {
-            var row = rows.GetValueOrDefault(identities[index]) ?? Build(items[index]);
+            Row row;
+            try { row = rows.GetValueOrDefault(identities[index]) ?? Build(items[index]); }
+            catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); continue; }
             if (RowControls.Any(row.Element)) return index;
         }
         return -1;
@@ -310,7 +318,11 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
     }
 
     /// <summary>Asks a row as the new items make it, because the present one may still show the old item.</summary>
-    private bool HasControl(int index) => RowControls.Any(Build(items[index]).Element);
+    private bool HasControl(int index)
+    {
+        try { return RowControls.Any(Build(items[index]).Element); }
+        catch (Exception ex) { page.Document.ReportListenerThrow("fill", container, ex); return false; }
+    }
 
     /// <summary>Focuses the same control in another row. A list that the player scrolled away from the focus stays where it is.</summary>
     private void HandFocusOver(int heir, LostFocus lost)

@@ -24,9 +24,10 @@ public sealed class FolderLoader(string root, Action<string>? warn = null) : IRe
     /// <summary>Resolves a reference against its referring page, or null when it leaves the folder.</summary>
     public string? Resolve(string basePath, string relative)
     {
-        string reference = PathMapping.StripQueryAndFragment(relative);
-        if (reference.Length == 0) return basePath;
-        string folder = reference[0] is '/' or '\\' ? "" : basePath[..(basePath.LastIndexOf('/') + 1)];
+        string reference = PathMapping.StripQueryAndFragment(relative ?? "");
+        string safeBase = basePath ?? "";
+        if (reference.Length == 0) return safeBase.Length == 0 ? null : safeBase;
+        string folder = reference[0] is '/' or '\\' ? "" : safeBase[..(safeBase.LastIndexOf('/') + 1)];
         return PathMapping.TryMap(Root, folder + reference, out string? full) ? PathMapping.ToPagePath(Root, full) : null;
     }
 
@@ -38,11 +39,12 @@ public sealed class FolderLoader(string root, Action<string>? warn = null) : IRe
             var file = new FileInfo(full);
             if (!file.Exists) return null;
             if (file.Length <= MaxBytes) return read(full);
-            warn?.Invoke($"'{path}' is larger than {MaxBytes / 1024 / 1024} MB and is not read");
+            try { warn?.Invoke($"'{path}' is larger than {MaxBytes / 1024 / 1024} MB and is not read"); } catch (Exception) { }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            warn?.Invoke($"'{path}' cannot be read: {ex.Message}");
+            // A throwing warn callback must not escape a read that otherwise succeeded in reporting failure.
+            try { warn?.Invoke($"'{path}' cannot be read: {ex.Message}"); } catch (Exception) { }
         }
         return null;
     }

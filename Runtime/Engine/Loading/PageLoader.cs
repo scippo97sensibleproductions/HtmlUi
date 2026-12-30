@@ -1,7 +1,6 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Text;
 using HtmlUi.Css;
 using HtmlUi.Dom;
@@ -23,7 +22,7 @@ internal sealed class PageLoader(IResourceLoader loader)
         // A loader that throws, or claims success with null text, is a missing page — never a crash.
         string? html = null;
         try { if (loader.TryReadText(safePath, out string? read)) html = read; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { html = null; }
+        catch (Exception) { html = null; }
         if (html == null) html = NotFound(safePath, diagnostics);
         else html = Limited(html, safePath, diagnostics);
         Document document = HtmlParser.Parse(html, safePath, diagnostics);
@@ -85,7 +84,7 @@ internal sealed class PageLoader(IResourceLoader loader)
     {
         string? css = null;
         try { if (loader.TryReadText(address, out string? read)) css = read; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { css = null; }
+        catch (Exception) { css = null; }
         if (css == null)
         {
             diagnostics.Error("LOAD001", $"stylesheet '{address}' not found", LinkHint, pagePath, line, column);

@@ -22,12 +22,18 @@ internal sealed class TextEditing(UiPage page, IHtmlUiKeyboard keyboard, IHtmlUi
             Dispose();
             return false;
         }
-        keyboard.Start();
+        // A keyboard/clipboard that throws must not abort the frame mid-edit or leak a started keyboard:
+        // isEditing is set only after Start succeeds, and every later call is contained.
+        try { keyboard.Start(); }
+        catch (Exception) { return false; }
         isEditing = true;
-        var frame = keyboard.Read();
+        KeyboardFrame frame;
+        try { frame = keyboard.Read(); }
+        catch (Exception) { return false; }
         if (!string.IsNullOrEmpty(frame.Text)) page.TypeText(frame.Text);
         if (repeat.Poll(frame.Held, time) is { } key) page.PressEditKey(key, frame.Select, frame.Word);
-        Run(frame.Command);
+        try { Run(frame.Command); }
+        catch (Exception) { }
         return frame.IsFieldKeyHeld;
     }
 
@@ -36,8 +42,9 @@ internal sealed class TextEditing(UiPage page, IHtmlUiKeyboard keyboard, IHtmlUi
     {
         if (!isEditing) return;
         isEditing = false;
-        keyboard.Stop();
         repeat.Reset();
+        try { keyboard.Stop(); }
+        catch (Exception) { }
     }
 
     /// <summary>Clipboard shortcuts: select-all, paste, copy, cut (delete after cut).</summary>
