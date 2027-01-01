@@ -21,6 +21,15 @@ internal static class LengthParser
             result = calc;
             return float.IsFinite(calc.Px) && float.IsFinite(calc.Percent);
         }
+        if (t.StartsWith("min(", StringComparison.OrdinalIgnoreCase)
+            || t.StartsWith("max(", StringComparison.OrdinalIgnoreCase)
+            || t.StartsWith("clamp(", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!CalcParser.TryEvaluateWhole(t, context, out Length calc)) return false;
+            if (calc.Percent != 0f && !allowPercent) return false;
+            result = calc;
+            return float.IsFinite(calc.Px) && float.IsFinite(calc.Percent);
+        }
         if (!ValueTokenizer.TryReadDimension(t, out float number, out string unit)) return false;
         // A bare zero is the only unitless length CSS accepts.
         if (unit.Length == 0) return number == 0f;

@@ -80,6 +80,16 @@ public static class PixelShader
                 // A layer is premultiplied already, so its colours are not multiplied by its alpha again.
                 float opacity = v.A * Box(v.CX, v.CY, v.CHX, v.CHY, v.CRTL, v.CRTR, v.CRBR, v.CRBL, v.CAX, v.CAY);
                 r = texel.R * opacity; g = texel.G * opacity; b = texel.B * opacity; a = texel.A * opacity;
+                if (v.CHX == 1f)
+                {
+                    // A filter rides on this quad: the composed matrix is in LX/LY, RTL..RBL, BT..BL, CRTL..CRBL, AX/AY (see GroupOpacity).
+                    // r/g/b/a here are already premultiplied by the layer opacity above, matching the HLSL twin.
+                    float fr = v.LX * r + v.LY * g + v.RTL * b + v.RTR * a;
+                    float fg = v.RBR * r + v.RBL * g + v.BT * b + v.BR * a;
+                    float fb = v.BB * r + v.BL * g + v.CRTL * b + v.CRTR * a;
+                    float fa = v.CRBR * r + v.CRBL * g + v.AX * b + v.AY * a;
+                    r = Math.Clamp(fr, 0f, 1f); g = Math.Clamp(fg, 0f, 1f); b = Math.Clamp(fb, 0f, 1f); a = Math.Clamp(fa, 0f, 1f);
+                }
                 return;
             }
             default: // Solid = 0

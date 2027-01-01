@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using HtmlUi.Layout;
 
@@ -15,6 +16,11 @@ internal sealed class PaintSequence
 
     /// <summary>Scratch triangulation of the polygon being registered.</summary>
     private readonly List<int> scratchTriangles = [];
+
+    /// <summary>Triangulations by resolved polygon and box size, kept across builds; the 0.1.3 bug was keying by size alone.</summary>
+    private readonly Dictionary<TriangulationKey, int[]> triangulations = [];
+
+    private const int MaxTriangulations = 256;
 
     /// <summary>Steps in paint order.</summary>
     public List<PaintStep> Steps { get; } = [];
@@ -50,9 +56,16 @@ internal sealed class PaintSequence
             float w = BoxTransforms.CleanSize(box.Width);
             float h = BoxTransforms.CleanSize(box.Height);
             var points = clipPath.Resolve(w, h);
-            PolygonTriangulation.Triangulate(points, scratchTriangles);
+            var key = new TriangulationKey(w, h, points);
+            if (!triangulations.TryGetValue(key, out var triangles))
+            {
+                PolygonTriangulation.Triangulate(points, scratchTriangles);
+                triangles = scratchTriangles.ToArray();
+                if (triangulations.Count >= MaxTriangulations) triangulations.Clear();
+                triangulations.Add(key, triangles);
+            }
             var rectOfBox = new ClipRect(0f, 0f, w, h, default, own.World);
-            polygon = Add(new ClipNode(rectOfBox, own.World.Invert(), polygon, ClipKind.Polygon, points, scratchTriangles.ToArray()));
+            polygon = Add(new ClipNode(rectOfBox, own.World.Invert(), polygon, ClipKind.Polygon, points, triangles));
         }
         clipOfBox[box] = rect;
         polygonOfBox[box] = polygon;
@@ -81,7 +94,41 @@ internal sealed class PaintSequence
     /// <summary>True when the chain starting at clip contains a polygon (clip-path) clip.</summary>
     public bool HasPolygonClip(int clip) => PolygonHeadOf(clip) >= 0;
 
-    /// <summary>Empties steps, clips and the box maps for the next build.</summary>
+    /// <summary>A resolved polygon at one box size; equality and hash cover every point, so different shapes never collide.</summary>
+    private readonly struct TriangulationKey : IEquatable<TriangulationKey>
+    {
+        private readonly float width;
+        private readonly float height;
+        private readonly (float X, float Y)[] points;
+
+        public TriangulationKey(float width, float height, (float X, float Y)[] points)
+        {
+            this.width = width;
+            this.height = height;
+            this.points = points;
+        }
+
+        public bool Equals(TriangulationKey other)
+        {
+            if (width != other.width || height != other.height || points.Length != other.points.Length) return false;
+            for (int i = 0; i < points.Length; i++)
+                if (!points[i].Equals(other.points[i])) return false;
+            return true;
+        }
+
+        public override bool Equals(object? obj) => obj is TriangulationKey other && Equals(other);
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(width);
+            hash.Add(height);
+            foreach (var point in points) hash.Add(point);
+            return hash.ToHashCode();
+        }
+    }
+
+    /// <summary>Empties steps, clips and the box maps for the next build. Triangulations are pure, so they stay.</summary>
     public void Clear()
     {
         Steps.Clear();

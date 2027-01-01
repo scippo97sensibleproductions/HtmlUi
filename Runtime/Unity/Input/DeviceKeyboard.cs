@@ -48,6 +48,8 @@ internal sealed class DeviceKeyboard : IHtmlUiKeyboard
         if (WasTyped(keyboard, "a")) return EditCommand.SelectAll;
         if (WasTyped(keyboard, "c")) return EditCommand.Copy;
         if (WasTyped(keyboard, "x")) return EditCommand.Cut;
+        if (WasTyped(keyboard, "z")) return EditCommand.Undo;
+        if (WasTyped(keyboard, "y")) return EditCommand.Redo;
         return WasTyped(keyboard, "v") ? EditCommand.Paste : EditCommand.None;
     }
 

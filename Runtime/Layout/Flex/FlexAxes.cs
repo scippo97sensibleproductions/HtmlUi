@@ -9,10 +9,13 @@ internal readonly record struct FlexAxes(BoxAxis Main, bool MainReversed, bool C
     /// <summary>Cross axis, always the other one.</summary>
     public BoxAxis Cross => Main.Other;
 
-    public static FlexAxes Of(ComputedStyle style) => new(
-        new BoxAxis(style.FlexDirection is FlexDirection.Row or FlexDirection.RowReverse),
-        style.FlexDirection is FlexDirection.RowReverse or FlexDirection.ColumnReverse,
-        style.FlexWrap == FlexWrap.WrapReverse);
+    public static FlexAxes Of(ComputedStyle style)
+    {
+        bool horizontal = style.FlexDirection is FlexDirection.Row or FlexDirection.RowReverse;
+        bool reversed = style.FlexDirection is FlexDirection.RowReverse or FlexDirection.ColumnReverse
+            ^ (horizontal && style.Direction == Direction.Rtl);
+        return new(new BoxAxis(horizontal), reversed, style.FlexWrap == FlexWrap.WrapReverse);
+    }
 
     /// <summary>Margins along the main axis, start first in reading direction.</summary>
     public FlexMargins MainMargins(LayoutBox box) => MarginsAlong(Main, MainReversed, box);

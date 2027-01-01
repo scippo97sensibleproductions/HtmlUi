@@ -217,7 +217,7 @@ background-size: 200px 100px;
 
 ### `border`
 
-- Syntax: `<length> | thin | medium | thick || none | solid || <color>`
+- Syntax: `<length> | thin | medium | thick || none | hidden | solid | dashed | dotted | double || <color>`
 - Initial: ``
 - Animatable
 
@@ -229,7 +229,7 @@ border: 2px solid blue;
 
 ### `border-bottom`
 
-- Syntax: `<length> | thin | medium | thick || none | solid || <color>`
+- Syntax: `<length> | thin | medium | thick || none | hidden | solid | dashed | dotted | double || <color>`
 - Initial: ``
 - Animatable
 
@@ -277,7 +277,7 @@ border-bottom-right-radius: 6px;
 
 ### `border-bottom-style`
 
-- Syntax: `none | hidden | solid`
+- Syntax: `none | hidden | solid | dashed | dotted | double`
 - Initial: `none`
 
 Whether there is a bottom border.
@@ -296,6 +296,17 @@ The thickness of the bottom border; it needs a border style to show.
 
 ```css
 border-bottom-width: 2px;
+```
+
+### `border-collapse`
+
+- Syntax: `separate | collapse`
+- Initial: `separate`
+
+Whether neighbouring table cells share their borders.
+
+```css
+border-collapse: collapse;
 ```
 
 ### `border-color`
@@ -382,7 +393,7 @@ border-image-width: 24px;
 
 ### `border-left`
 
-- Syntax: `<length> | thin | medium | thick || none | solid || <color>`
+- Syntax: `<length> | thin | medium | thick || none | hidden | solid | dashed | dotted | double || <color>`
 - Initial: ``
 - Animatable
 
@@ -406,7 +417,7 @@ border-left-color: blue;
 
 ### `border-left-style`
 
-- Syntax: `none | hidden | solid`
+- Syntax: `none | hidden | solid | dashed | dotted | double`
 - Initial: `none`
 
 Whether there is a left border.
@@ -441,7 +452,7 @@ border-radius: 6px 12px;
 
 ### `border-right`
 
-- Syntax: `<length> | thin | medium | thick || none | solid || <color>`
+- Syntax: `<length> | thin | medium | thick || none | hidden | solid | dashed | dotted | double || <color>`
 - Initial: ``
 - Animatable
 
@@ -465,7 +476,7 @@ border-right-color: blue;
 
 ### `border-right-style`
 
-- Syntax: `none | hidden | solid`
+- Syntax: `none | hidden | solid | dashed | dotted | double`
 - Initial: `none`
 
 Whether there is a right border.
@@ -486,6 +497,18 @@ The thickness of the right border; it needs a border style to show.
 border-right-width: 2px;
 ```
 
+### `border-spacing`
+
+- Syntax: `<length>`
+- Initial: `0`
+- Animatable
+
+Space between the cells of a table.
+
+```css
+border-spacing: 4px;
+```
+
 ### `border-style`
 
 - Syntax: `[none | hidden | solid]{1,4}`
@@ -499,7 +522,7 @@ border-style: solid none;
 
 ### `border-top`
 
-- Syntax: `<length> | thin | medium | thick || none | solid || <color>`
+- Syntax: `<length> | thin | medium | thick || none | hidden | solid | dashed | dotted | double || <color>`
 - Initial: ``
 - Animatable
 
@@ -547,7 +570,7 @@ border-top-right-radius: 6px;
 
 ### `border-top-style`
 
-- Syntax: `none | hidden | solid`
+- Syntax: `none | hidden | solid | dashed | dotted | double`
 - Initial: `none`
 
 Whether there is a top border.
@@ -715,6 +738,18 @@ Whether slanted letterforms are used for the text.
 font-style: italic;
 ```
 
+### `font-variant-numeric`
+
+- Syntax: `normal | tabular-nums`
+- Initial: `normal`
+- Inherited
+
+Whether digits all take the same width, so timers and counters do not jitter.
+
+```css
+font-variant-numeric: tabular-nums;
+```
+
 ### `font-weight`
 
 - Syntax: `normal | bold | <number>`
@@ -729,6 +764,17 @@ font-weight: 700;
 ```
 
 ## grid
+
+### `grid-area`
+
+- Syntax: `<custom-ident> | auto`
+- Initial: `auto`
+
+The named area of its grid this child goes in.
+
+```css
+grid-area: main;
+```
 
 ### `grid-auto-columns`
 
@@ -827,6 +873,17 @@ The row line where a child of a grid starts; -1 is the last line.
 
 ```css
 grid-row-start: 1;
+```
+
+### `grid-template-areas`
+
+- Syntax: `none | <string>+`
+- Initial: `none`
+
+Names the cells of a grid row by row, so children can name their area.
+
+```css
+grid-template-areas: "nav nav" "side main";
 ```
 
 ### `grid-template-columns`
@@ -1014,7 +1071,7 @@ margin-top: 8px;
 
 ### `outline`
 
-- Syntax: `<length> | thin | medium | thick || none | solid || <color>`
+- Syntax: `<length> | thin | medium | thick || none | hidden | solid | dashed | dotted | double || <color>`
 - Initial: ``
 - Animatable
 
@@ -1050,7 +1107,7 @@ outline-offset: -2px;
 
 ### `outline-style`
 
-- Syntax: `none | hidden | solid`
+- Syntax: `none | hidden | solid | dashed | dotted | double`
 - Initial: `none`
 
 Whether there is a frame around the outside of the box; it takes no space.
@@ -1082,6 +1139,18 @@ What happens when content sticks out of the box, horizontally and vertically.
 
 ```css
 overflow: hidden auto;
+```
+
+### `overflow-wrap`
+
+- Syntax: `normal | break-word | anywhere`
+- Initial: `normal`
+- Inherited
+
+Whether a word longer than the line may be broken to fit.
+
+```css
+overflow-wrap: break-word;
 ```
 
 ### `overflow-x`
@@ -1428,13 +1497,13 @@ box-sizing: border-box;
 
 ### `clip-path`
 
-- Syntax: `none | polygon(<length-percentage> <length-percentage>, <length-percentage> <length-percentage>, <length-percentage> <length-percentage>, ...)`
+- Syntax: `none | polygon(...) | circle(<length-percentage> [at <position>]) | ellipse(<length-percentage> <length-percentage> [at <position>]) | inset(<length-percentage>{1,4})`
 - Initial: `none`
 
-Cuts the element and everything inside it to a polygon; percentages use the border box.
+Cuts the element and everything inside it to a shape; percentages use the border box.
 
 ```css
-clip-path: polygon(50% 0, 100% 100%, 0 100%);
+clip-path: circle(40% at 50% 50%);
 ```
 
 ### `color`
@@ -1485,15 +1554,38 @@ The shape of the pointer over this box. The page only reports the word in UiPage
 cursor: pointer;
 ```
 
+### `direction`
+
+- Syntax: `ltr | rtl`
+- Initial: `ltr`
+- Inherited
+
+Reading direction: rtl runs the flex/grid main axis and text from the right.
+
+```css
+direction: rtl;
+```
+
 ### `display`
 
-- Syntax: `none | block | inline | inline-block | flex | inline-flex | grid | inline-grid`
+- Syntax: `none | block | inline | inline-block | flex | inline-flex | grid | inline-grid | table | inline-table | table-row-group | table-header-group | table-footer-group | table-row | table-cell | table-caption`
 - Initial: `inline`
 
 Whether and how the box takes part in layout; none removes it and its children entirely.
 
 ```css
 display: block;
+```
+
+### `filter`
+
+- Syntax: `none | brightness(<number-percentage>) | contrast(<number-percentage>) | grayscale(<number-percentage>) | saturate(<number-percentage>) | invert(<number-percentage>) | opacity(<number-percentage>) | sepia(<number-percentage>) | blur(<length>)`
+- Initial: `none`
+
+Recolours the whole rendered box (and blurs it) as one picture, like a photo filter.
+
+```css
+filter: grayscale(1) brightness(1.2);
 ```
 
 ### `gap`
@@ -1688,7 +1780,7 @@ pointer-events: none;
 
 ### `position`
 
-- Syntax: `static | relative | absolute | fixed`
+- Syntax: `static | relative | absolute | fixed | sticky`
 - Initial: `static`
 
 Whether the normal flow decides the place of the box, or the offsets in top, right, bottom and left do.
@@ -1840,6 +1932,18 @@ The width of the box; auto fills the available space, fit-content only takes wha
 width: 200px;
 ```
 
+### `word-break`
+
+- Syntax: `normal | break-all | keep-all`
+- Initial: `normal`
+- Inherited
+
+Whether words may break anywhere, only after hyphens, or not at all.
+
+```css
+word-break: break-all;
+```
+
 ### `word-spacing`
 
 - Syntax: `normal | <length>`
@@ -1883,6 +1987,7 @@ The engine supports these pseudo-classes:
 - `focus-within`
 - `has`
 - `hover`
+- `invalid`
 - `is`
 - `last-child`
 - `last-of-type`
@@ -1895,7 +2000,10 @@ The engine supports these pseudo-classes:
 - `only-child`
 - `only-of-type`
 - `open`
+- `optional`
 - `placeholder-shown`
+- `required`
 - `root`
+- `valid`
 - `where`
 

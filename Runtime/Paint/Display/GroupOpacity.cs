@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using HtmlUi.Css;
 
 namespace HtmlUi.Paint;
 
@@ -29,6 +30,7 @@ internal sealed class GroupOpacity
     private struct Open
     {
         public float Opacity;
+        public CssFilters? Filter;
         public int FirstVertex, FirstIndex, FirstShape, FirstLayered;
 
         /// <summary>The highest layer that is shown inside this group.</summary>
@@ -55,9 +57,12 @@ internal sealed class GroupOpacity
     }
 
     /// <summary>All shapes until the matching <see cref="End"/> belong to the group.</summary>
-    public void Start(float opacity) => open.Add(new Open
+    public void Start(float opacity) => Start(opacity, null);
+
+    /// <summary>Starts a group that also carries a filter; filtered groups always go through a layer.</summary>
+    public void Start(float opacity, CssFilters? filter) => open.Add(new Open
     {
-        Opacity = opacity, FirstVertex = output.VertexCount, FirstIndex = output.IndexCount,
+        Opacity = opacity, Filter = filter, FirstVertex = output.VertexCount, FirstIndex = output.IndexCount,
         FirstShape = shapes.Count, FirstLayered = layered.Count, Bounds = DeviceRect.Empty,
     });
 
@@ -92,18 +97,20 @@ internal sealed class GroupOpacity
         var group = open[^1];
         open.RemoveAt(open.Count - 1);
         if (output.IndexCount == group.FirstIndex) return;
-        var bounds = new DeviceRect(MathF.Floor(group.Bounds.Left), MathF.Floor(group.Bounds.Top), MathF.Ceiling(group.Bounds.Right), MathF.Ceiling(group.Bounds.Bottom));
+        float grow = group.Filter?.MaxBlur ?? 0f;
+        var bounds = new DeviceRect(MathF.Floor(group.Bounds.Left - grow), MathF.Floor(group.Bounds.Top - grow), MathF.Ceiling(group.Bounds.Right + grow), MathF.Ceiling(group.Bounds.Bottom + grow));
         var visible = packer.Visible(bounds);
         int layer = 0;
         float moveX = 0f, moveY = 0f;
-        bool isLayer = group.Overlaps && !visible.IsEmpty && packer.TryPlace(bounds, group.HighestLayer, out layer, out moveX, out moveY);
+        bool needsLayer = group.Filter != null || group.Overlaps;
+        bool isLayer = needsLayer && !visible.IsEmpty && packer.TryPlace(bounds, group.HighestLayer, out layer, out moveX, out moveY);
         if (isLayer)
         {
             if (moveX != 0f || moveY != 0f) Move(group, moveX, moveY);
             layered.RemoveRange(group.FirstLayered, layered.Count - group.FirstLayered);
             layered.Add((group.FirstVertex, output.VertexCount));
             output.MoveToLayer(group.FirstIndex, layer);
-            AddLayerQuad(visible, layer, moveX, moveY, group.Opacity);
+            AddLayerQuad(visible, layer, moveX, moveY, group.Opacity, group.Filter);
         }
         else Fade(group);
         if (open.Count > 0) Join(group, isLayer, visible, Math.Max(layer, group.HighestLayer));
@@ -175,7 +182,7 @@ internal sealed class GroupOpacity
     }
 
     /// <summary>One quad in whole px that shows the group on the page, or in the layer of the group around it.</summary>
-    private void AddLayerQuad(in DeviceRect rect, int layer, float moveX, float moveY, float opacity)
+    private void AddLayerQuad(in DeviceRect rect, int layer, float moveX, float moveY, float opacity, CssFilters? filter = null)
     {
         output.StartBatch(TextureRef.Layer(layer));
         var vertex = new PaintVertex
@@ -183,12 +190,45 @@ internal sealed class GroupOpacity
             R = 1f, G = 1f, B = 1f, A = opacity, U = moveX, V = moveY, Mode = (float)PaintMode.Layer,
             HX = 1e6f, HY = 1e6f, CHX = 1e6f, CHY = 1e6f, AX = 1f, AY = 1f, CAX = 1f, CAY = 1f,
         };
+        if (filter != null) ApplyFilterToVertex(ref vertex, filter, rect);
         int first = AddCorner(vertex, rect.Left, rect.Top);
         AddCorner(vertex, rect.Right, rect.Top);
         AddCorner(vertex, rect.Right, rect.Bottom);
         AddCorner(vertex, rect.Left, rect.Bottom);
         output.AddTriangle(first, first + 1, first + 2);
         output.AddTriangle(first, first + 2, first + 3);
+    }
+
+    /// <summary>
+    /// Stamps the filter onto the layer quad. The Layer mode leaves LX/LY, the corner radii, the border
+    /// widths and the clip radii unused, so the composed 4x3 colour matrix rides there (row-major R,G,B,A
+    /// with the offset column last): LX=m00 LY=m01 RTL=m02 RTR=m03(offset) | RBR=m10 RBL=m11 BT=m12
+    /// BR=m13 | BB=m20 BL=m21 CRTL=m22 CRTR=m23 | CRBR=m30 CRBL=m31 AX=m32 AY=m33. CHX becomes the
+    /// "has filter" flag (1e6 without one); the blur radius goes into Blur.
+    /// </summary>
+    private static void ApplyFilterToVertex(ref PaintVertex vertex, CssFilters filter, in DeviceRect rect)
+    {
+        float[] m = LayerFilter.Matrix(filter);
+        vertex.LX = m[0];
+        vertex.LY = m[1];
+        vertex.RTL = m[2];
+        vertex.RTR = m[3];
+        vertex.RBR = m[4];
+        vertex.RBL = m[5];
+        vertex.BT = m[6];
+        vertex.BR = m[7];
+        vertex.BB = m[8];
+        vertex.BL = m[9];
+        vertex.CRTL = m[10];
+        vertex.CRTR = m[11];
+        vertex.CRBR = m[12];
+        vertex.CRBL = m[13];
+        vertex.AX = m[14];
+        vertex.AY = m[15];
+        // CAX/CAY keep the clip ramp the Layer case multiplies by; they were set to 1 above.
+        vertex.CHX = 1f;
+        vertex.Blur = filter.MaxBlur;
+        _ = rect;
     }
 
     private int AddCorner(PaintVertex vertex, float x, float y)

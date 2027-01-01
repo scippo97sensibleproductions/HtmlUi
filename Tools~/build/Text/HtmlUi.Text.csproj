@@ -2,8 +2,18 @@
   <PropertyGroup>
     <AssemblyName>HtmlUi.Text</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackageId>HtmlUi.Text</PackageId>
+    <Version>0.1.8</Version>
+    <Authors>Scippo97 Sensible Productions</Authors>
+    <Description>HtmlUi Text layer: Font loading, shaping and the glyph atlas. Engine-free; part of HtmlUi (HTML/CSS as native UI).</Description>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(HtmlUiSource)/Text/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

@@ -37,6 +37,12 @@ public sealed class UiEvent
     /// <summary>Key name for keyboard events, or null.</summary>
     public string? Key { get; set; }
 
+    /// <summary>CSS property name, for transitionend events; null in others.</summary>
+    public string? PropertyName { get; set; }
+
+    /// <summary>@keyframes name, for animationend events; null in others.</summary>
+    public string? AnimationName { get; set; }
+
     /// <summary>The element that is being dragged, in all drag events; null in others.</summary>
     public Element? Dragged { get; set; }
 

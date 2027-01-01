@@ -2,9 +2,15 @@
 
 This file lists what each version of HtmlUi contains.
 
-## Unreleased
+## 0.1.8
 
 - Install: every release now attaches `com.htmlui-<version>.tgz`. **Add package from tarball** in the Package Manager installs it with no Git URL and no `init.defaultObjectFormat` change. The tarball is unsigned, so Unity prints one notice that the package has no signature. Build one locally with `sh Tools~/pack.sh dist`.
+- Performance: tree walks read the live child list instead of copying it per node (`HtmlSerializer` was quadratic on wide parents); animated styles track a separate inherited version, so paint-only parent changes no longer restyle every child; inline text is shaped once per layout instead of up to four times; clip-path polygons are triangulated once and cached by shape; selector queries parse once and accept compiled `SelectorList`s; the software rasterizer steps edge functions incrementally and bins triangles into bands.
+- Input: double-click selects a word in a text field (`dblclick` event too), Ctrl+Z/Y undo and redo, `contextmenu` on the secondary button, public `UiPage.ScrollTo`/`ScrollIntoView`, and `animationend`/`transitionend` events with `PropertyName`/`AnimationName`.
+- CSS: `min()`/`max()`/`clamp()`, `color-mix()`, `font-variant-numeric: tabular-nums`, `overflow-wrap`/`word-break`, `clip-path` `circle()`/`ellipse()`/`inset()`, dashed/dotted/double borders, `position: sticky`, `::placeholder`/`::selection`, form validation (`required`, `minlength`, `pattern`, `:valid`/`:invalid`/`:required`/`:optional`), `grid-template-areas`/`grid-area`, `direction: rtl` (also the `dir` attribute), `filter` (`brightness`, `contrast`, `grayscale`, `saturate`, `invert`, `opacity`, `sepia`, `blur`), and `<include src="…">` partials in `PageLoader`.
+- Elements: `<textarea>`, `<details>`/`<summary>` (click toggles `open`, fires `toggle`), `<optgroup>`, `<meter>`, `<table>` layout (captions, row groups, colspan/rowspan, `border-spacing`/`border-collapse`), and inline `<svg>` shapes (`rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path`).
+- CLI (`htmlui`): new `diff` (tolerance + fail threshold + visualisation), `inspect` (cascade trace, box geometry, hit point), `watch`, `--format json|sarif`, `--lint clip|contrast|glyph|thrash|reachability`, and `render --overlay box|focus|all`. Opt-in `UiPage.FrameStatsEnabled`/`FrameStats` and `CascadeTrace` for tools. The CLI ships as a `dotnet tool` (`HtmlUi.Cli`) and the core layers as NuGet packages; a stdio LSP (`Tools~/build/Lsp`) serves diagnostics, completion and hover from the engine's own registries.
+- Cleanup: one shared ASCII-fold helper (`HtmlTags.ToLowerAscii`) replaces 12 copies; keyframe variable matching no longer matches `--a` inside `--accent`; `StyleSlot`'s parent version is now the inherited-only version.
 
 ## 0.1.7
 

@@ -27,6 +27,12 @@ public sealed class ElementStyles
     /// <summary>Style of the arrow of a select, or null when there is none.</summary>
     public ComputedStyle? PickerIcon { get; internal set; }
 
+    /// <summary>Style of a field's placeholder text (::placeholder), or null when none was given.</summary>
+    public ComputedStyle? Placeholder { get; internal set; }
+
+    /// <summary>Style of selected text (::selection): its background and colour, or null when none was given.</summary>
+    public ComputedStyle? Selection { get; internal set; }
+
     /// <summary>True while the list of a select is shown.</summary>
     public bool IsPickerRendered { get; internal set; }
 
@@ -47,6 +53,12 @@ public sealed class ElementStyles
 
     /// <summary>Same for ::picker-icon.</summary>
     internal StyleSlot PickerIconSlot { get; } = new();
+
+    /// <summary>Same for ::placeholder.</summary>
+    internal StyleSlot PlaceholderSlot { get; } = new();
+
+    /// <summary>Same for ::selection.</summary>
+    internal StyleSlot SelectionSlot { get; } = new();
 
     /// <summary>The styles of an element, or null when none were computed yet.</summary>
     public static ElementStyles? Find(Element element) => Data.Get(element);

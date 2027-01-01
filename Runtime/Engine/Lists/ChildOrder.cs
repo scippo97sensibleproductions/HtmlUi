@@ -15,11 +15,11 @@ internal static class ChildOrder
         var places = new Dictionary<Element, int>(wanted.Count);
         for (int i = 0; i < wanted.Count; i++) places.Add(wanted[i], i);
 
-        for (int i = parent.Children.Count - 1; i >= 0; i--)
-            if (parent.Children[i] is not Element child || !places.ContainsKey(child)) parent.Children[i].Remove();
+        for (int i = parent.ChildList.Count - 1; i >= 0; i--)
+            if (parent.ChildList[i] is not Element child || !places.ContainsKey(child)) parent.ChildList[i].Remove();
 
-        var present = new int[parent.Children.Count];
-        for (int i = 0; i < present.Length; i++) present[i] = places[(Element)parent.Children[i]];
+        var present = new int[parent.ChildList.Count];
+        for (int i = 0; i < present.Length; i++) present[i] = places[(Element)parent.ChildList[i]];
         var staying = LongestRise(present);
         int next = 0;
         for (int i = 0; i < wanted.Count; i++)
@@ -32,9 +32,9 @@ internal static class ChildOrder
 
     private static bool IsApplied(Element parent, IReadOnlyList<Element> wanted)
     {
-        if (parent.Children.Count != wanted.Count) return false;
+        if (parent.ChildList.Count != wanted.Count) return false;
         for (int i = 0; i < wanted.Count; i++)
-            if (!ReferenceEquals(parent.Children[i], wanted[i])) return false;
+            if (!ReferenceEquals(parent.ChildList[i], wanted[i])) return false;
         return true;
     }
 

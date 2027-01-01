@@ -13,6 +13,7 @@ internal sealed class RuleIndex
     {
         [PseudoElement.None] = new(), [PseudoElement.Before] = new(), [PseudoElement.After] = new(),
         [PseudoElement.Picker] = new(), [PseudoElement.PickerIcon] = new(),
+        [PseudoElement.Placeholder] = new(), [PseudoElement.Selection] = new(),
     };
 
     /// <summary>By rule order: the last pass that kept the rule. Numbers instead of a set, because this runs for every element of every restyle.</summary>

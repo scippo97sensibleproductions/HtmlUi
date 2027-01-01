@@ -28,8 +28,8 @@ internal static class EffectProperties
         s => s.ClipPath, (s, v) => s.ClipPath = v, TryParseClipPath)
     {
         Comparer = ClipPathValueComparer.Instance,
-        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | polygon(<length-percentage> <length-percentage>, <length-percentage> <length-percentage>, <length-percentage> <length-percentage>, ...)",
-        Description = "Cuts the element and everything inside it to a polygon; percentages use the border box.", Example = "clip-path: polygon(50% 0, 100% 100%, 0 100%)",
+        Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | polygon(...) | circle(<length-percentage> [at <position>]) | ellipse(<length-percentage> <length-percentage> [at <position>]) | inset(<length-percentage>{1,4})",
+        Description = "Cuts the element and everything inside it to a shape; percentages use the border box.", Example = "clip-path: circle(40% at 50% 50%)",
     };
 
     private static readonly LonghandHandler BoxShadow = new Longhand<ImmutableArray<Shadow>>("box-shadow",
@@ -38,6 +38,24 @@ internal static class EffectProperties
         Comparer = ShadowsComparer,
         Initial = "none", Affects = DirtyKind.Paint, Syntax = "none | <shadow>[, <shadow>]*", Mix = ShadowMix.Mix,
         Description = "Soft shadows cast by the box border, drawn outside or inside the box.", Example = "box-shadow: 4px 8px 2px red",
+    };
+
+    private sealed class FiltersComparer : IEqualityComparer<CssFilters>
+    {
+        public static readonly FiltersComparer Instance = new();
+
+        public bool Equals(CssFilters? x, CssFilters? y) => CssFilters.Equal(x, y);
+
+        public int GetHashCode(CssFilters obj) => obj.Hash;
+    }
+
+    private static readonly LonghandHandler FilterHandler = new Longhand<CssFilters>("filter",
+        s => s.Filter, (s, v) => s.Filter = v, TryParseFilters)
+    {
+        Comparer = FiltersComparer.Instance,
+        Initial = "none", Affects = DirtyKind.Paint,
+        Syntax = "none | brightness(<number-percentage>) | contrast(<number-percentage>) | grayscale(<number-percentage>) | saturate(<number-percentage>) | invert(<number-percentage>) | opacity(<number-percentage>) | sepia(<number-percentage>) | blur(<length>)",
+        Description = "Recolours the whole rendered box (and blurs it) as one picture, like a photo filter.", Example = "filter: grayscale(1) brightness(1.2)",
     };
 
     private static readonly LonghandHandler ObjectFitHandler = new Longhand<ObjectFit>("object-fit",
@@ -58,7 +76,7 @@ internal static class EffectProperties
     /// <summary>Mask, clip-path, box-shadow, object-fit, image-rendering and the mask shorthands (including -webkit-).</summary>
     public static PropertyHandler[] All { get; } =
     [
-        MaskImage, ClipPath, BoxShadow, ObjectFitHandler, ImageRendering,
+        MaskImage, ClipPath, BoxShadow, FilterHandler, ObjectFitHandler, ImageRendering,
         new CustomShorthand("mask", TryApplyMask, MaskImage)
         {
             Syntax = "none | <gradient>",
@@ -79,6 +97,10 @@ internal static class EffectProperties
         },
     ];
 
+    /// <summary><c>none</c> or a list of filter functions.</summary>
+    private static bool TryParseFilters(string text, in ValueContext context, out CssFilters value)
+        => FilterParser.TryParse(text, context, out value);
+
     /// <summary><c>none</c> or a <c>polygon()</c> with at least three points; other shapes are refused so the diagnostic names <c>polygon()</c>.</summary>
     private static bool TryParseClipPath(string text, in ValueContext context, out ClipPathValue value)
     {
@@ -96,12 +118,23 @@ internal static class EffectProperties
         {
             if (ReferenceEquals(x, y)) return true;
             if (x is null || y is null) return false;
+            if (x.ShapeKind != y.ShapeKind || x.Center != y.Center) return false;
+            if (x.ShapeKind != 0) return x.ShapeLengths.Equals(y.ShapeLengths);
             if (x.Points.IsDefaultOrEmpty || y.Points.IsDefaultOrEmpty) return x.Points.IsDefaultOrEmpty && y.Points.IsDefaultOrEmpty;
             return ClipPathComparer.Equals(x.Points, y.Points);
         }
 
         public int GetHashCode(ClipPathValue obj)
         {
+            if (obj.ShapeKind != 0)
+            {
+                unchecked
+                {
+                    int hash = obj.ShapeKind * 31 + obj.Center.GetHashCode();
+                    foreach (var length in obj.ShapeLengths) hash = hash * 31 + length.GetHashCode();
+                    return hash;
+                }
+            }
             if (obj.Points.IsDefaultOrEmpty) return 0;
             unchecked
             {

@@ -99,10 +99,24 @@ internal static class FlexProperties
         Description = "Space between the columns of a flex container or grid.", Example = "column-gap: 8px",
     };
 
+    private static readonly Keywords<bool> Collapses = new(("separate", false), ("collapse", true));
+
+    private static readonly LonghandHandler BorderSpacing = new Longhand<Length>("border-spacing", s => s.BorderSpacing, (s, v) => s.BorderSpacing = v, Parse.PositiveLength)
+    {
+        Initial = "0", Affects = DirtyKind.Layout, Syntax = "<length>", Mix = Mix.Length,
+        Description = "Space between the cells of a table.", Example = "border-spacing: 4px",
+    };
+
+    private static readonly LonghandHandler BorderCollapse = new Longhand<bool>("border-collapse", s => s.BorderCollapse, (s, v) => s.BorderCollapse = v, Collapses.TryParse)
+    {
+        Initial = "separate", Affects = DirtyKind.Layout, Syntax = Collapses.Syntax,
+        Description = "Whether neighbouring table cells share their borders.", Example = "border-collapse: collapse",
+    };
+
     /// <summary>All flex longhands plus the flex, flex-flow, gap and place-content shorthands.</summary>
     public static PropertyHandler[] All { get; } =
     [
-        Direction, Wrap, Grow, Shrink, Basis, Order, JustifyContent, AlignContent, AlignItems, AlignSelf, RowGap, ColumnGap,
+        Direction, Wrap, Grow, Shrink, Basis, Order, JustifyContent, AlignContent, AlignItems, AlignSelf, RowGap, ColumnGap, BorderSpacing, BorderCollapse,
         new CustomShorthand("flex", TryApplyFlex, Grow, Shrink, Basis)
         {
             Syntax = "none | auto | <flex-grow> <flex-shrink>? <flex-basis>?",

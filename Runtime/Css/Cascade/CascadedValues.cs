@@ -43,7 +43,7 @@ internal sealed class CascadedValues
             for (int i = 0; i < element.winners.Length; i++)
             {
                 var w = element.winners[i];
-                if (w is { HasVariables: true } && w.Value.Contains(variable.Name, StringComparison.Ordinal)
+                if (w is { HasVariables: true } && ReferencesVariable(w.Value, variable.Name)
                     && !PropertyTable.Longhands[i].Name.StartsWith("animation-", StringComparison.Ordinal)
                     && !KeyframeSlots.Contains(i)) KeyframeSlots.Add(i);
             }
@@ -60,17 +60,28 @@ internal sealed class CascadedValues
         }
     }
 
+    /// <summary>True when a declaration value references the variable as a whole name, so --a does not match --accent.</summary>
+    private static bool ReferencesVariable(string value, string name)
+    {
+        for (int at = value.IndexOf(name, StringComparison.Ordinal); at >= 0; at = value.IndexOf(name, at + 1, StringComparison.Ordinal))
+        {
+            int after = at + name.Length;
+            if (after >= value.Length || !(char.IsLetterOrDigit(value[after]) || value[after] is '-' or '_')) return true;
+        }
+        return false;
+    }
+
     /// <summary>Runs the cascade. The blocks come weakest first; the style attribute may be null.</summary>
-    public void Fill(List<MatchedBlock> blocks, DeclarationBlock? StyleText)
+    public void Fill(List<MatchedBlock> blocks, DeclarationBlock? styleText)
     {
         Array.Clear(winners);
         Variables.Clear();
 
         ApplyBlocks(blocks, userAgent: true, important: false);
         ApplyBlocks(blocks, userAgent: false, important: false);
-        if (StyleText is not null) ApplyBlock(StyleText, important: false);
+        if (styleText is not null) ApplyBlock(styleText, important: false);
         ApplyBlocks(blocks, userAgent: false, important: true);
-        if (StyleText is not null) ApplyBlock(StyleText, important: true);
+        if (styleText is not null) ApplyBlock(styleText, important: true);
         ApplyBlocks(blocks, userAgent: true, important: true);
     }
 

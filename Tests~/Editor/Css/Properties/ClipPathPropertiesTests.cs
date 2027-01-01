@@ -46,10 +46,7 @@ internal sealed class ClipPathPropertiesTests
         Assert.AreEqual(5, clip.Points.Length);
     }
 
-    /// <summary>Other shapes, fill rules and short polygons are refused, never silently accepted.</summary>
-    [TestCase("circle(50%)")]
-    [TestCase("ellipse(50% 50%)")]
-    [TestCase("inset(10px)")]
+    /// <summary>Basic shapes parse; the remaining shapes, fill rules and short polygons are refused, never silently accepted.</summary>
     [TestCase("rect(0 0 10px 10px)")]
     [TestCase("xywh(0 0 10px 10px)")]
     [TestCase("path('M0 0L10 10Z')")]
@@ -72,18 +69,45 @@ internal sealed class ClipPathPropertiesTests
     public void MalformedPolygonsAreRefused(string value)
         => Assert.IsFalse(PropertyCases.Accepts("clip-path", value), value);
 
-    [Test] public void RefusalReportsPolygonAsTheSupportedForm()
+    [Test] public void RefusalReportsTheSupportedForms()
     {
         var bag = new DiagnosticBag();
         var block = new DeclarationCompiler(bag).Compile([new Declaration
         {
-            Property = "clip-path", Value = "circle(50%)", Important = false,
+            Property = "clip-path", Value = "rect(0 0 10px 10px)", Important = false,
             Source = "t.css", Line = 1, Column = 1,
         }]);
         Assert.IsEmpty(block.Properties);
         Assert.That(bag.Items.Count, Is.EqualTo(1));
         Assert.AreEqual("CSS011", bag.Items[0].Code);
-        StringAssert.Contains("polygon(", bag.Items[0].Hint);
+        StringAssert.Contains("circle(", bag.Items[0].Hint);
+    }
+
+    [TestCase("circle(40%)", 100f, 100f, 64)]
+    [TestCase("circle(20px at 25% 75%)", 200f, 100f, 64)]
+    [TestCase("ellipse(30px 10px)", 200f, 100f, 64)]
+    [TestCase("ellipse(50% 50% at center center)", 200f, 100f, 64)]
+    [TestCase("inset(10px)", 100f, 80f, 4)]
+    [TestCase("inset(10px 20px)", 100f, 80f, 4)]
+    [TestCase("inset(10% 20% 30% 40%)", 100f, 100f, 4)]
+    public void BasicShapesParseAndResolve(string value, float width, float height, int points)
+    {
+        var clip = PropertyCases.Apply("clip-path", value).ClipPath;
+        Assert.AreEqual(points, clip.Resolve(width, height).Length, value);
+    }
+
+    [Test] public void CircleCentreAndInsetResolve()
+    {
+        var circle = PropertyCases.Apply("clip-path", "circle(20px at 25% 75%)").ClipPath.Resolve(200f, 100f);
+        float maxX = 0f, minY = float.MaxValue;
+        foreach (var point in circle) { maxX = Math.Max(maxX, point.X); minY = Math.Min(minY, point.Y); }
+        Assert.That(maxX, Is.EqualTo(70f).Within(1f)); // centre 50 + radius 20
+        Assert.That(minY, Is.EqualTo(55f).Within(1f)); // centre 75 - radius 20
+        var inset = PropertyCases.Apply("clip-path", "inset(10px 20px)").ClipPath.Resolve(100f, 80f);
+        Assert.AreEqual(20f, inset[0].X);
+        Assert.AreEqual(10f, inset[0].Y);
+        Assert.AreEqual(80f, inset[2].X);
+        Assert.AreEqual(70f, inset[2].Y);
     }
 
     [Test] public void SupportedFormParsesWithoutDiagnostic()

@@ -35,5 +35,5 @@ internal readonly record struct InlineFont(FontChain? Stack, float Size, float A
     /// <summary>Shapes part of a text with the spacing of a style.</summary>
     public ShapedText Shape(string text, int start, int length, ComputedStyle style, float extraWordSpacing = 0f)
         => TextShaper.Shape(text, start, length, Stack, Size, BoxSizer.Finite(style.LetterSpacing),
-            BoxSizer.Finite(style.WordSpacing) + extraWordSpacing);
+            BoxSizer.Finite(style.WordSpacing) + extraWordSpacing, style.TabularNums);
 }

@@ -1,4 +1,5 @@
 #nullable enable
+using HtmlUi.Dom;
 using System;
 
 namespace HtmlUi.Css;
@@ -13,7 +14,7 @@ internal static class AttributeSelectorReader
         s.SkipWsAndComments();
         string name = s.ReadIdent();
         if (name.Length == 0) throw SelectorSyntaxException.At(s, "bad attribute selector", "write an attribute name inside [ ]");
-        name = ToLowerAscii(name);
+        name = HtmlTags.ToLowerAscii(name);
         s.SkipWsAndComments();
         if (!s.Eof && s.Cur == ']') { s.Advance(); return new AttributeSelector(name, AttributeOperator.Exists, "", false); }
         char op = '=';
@@ -56,17 +57,6 @@ internal static class AttributeSelectorReader
     }
 
     // Attribute names are ASCII keywords; fold A-Z by hand so the stored name never depends on the locale (CA1308).
-    private static string ToLowerAscii(string value)
-    {
-        bool hasUpper = false;
-        foreach (char c in value)
-            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
-        if (!hasUpper) return value;
-        var chars = value.ToCharArray();
-        for (int i = 0; i < chars.Length; i++)
-            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
-        return new string(chars);
-    }
 
     /// <summary>Reads the comparison value: a quoted string or one bare identifier.</summary>
     private static string ReadValue(CssScanner s)

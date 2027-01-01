@@ -10,7 +10,17 @@ internal readonly record struct LineAlignment(float Start, float ExtraPerSpace)
 {
     /// <summary>Start offset per text-align; justified lines split the free space over their spaces.</summary>
     public static LineAlignment Of(TextAlign align, in InlineLine line, bool isLast, List<InlineItem> items, string text, float width)
+        => Of(align, rtl: false, line, isLast, items, text, width);
+
+    /// <summary>With direction: start/end and the default alignment follow the reading direction.</summary>
+    public static LineAlignment Of(TextAlign align, bool rtl, in InlineLine line, bool isLast, List<InlineItem> items, string text, float width)
     {
+        if (rtl) align = align switch
+        {
+            TextAlign.Left => TextAlign.Right,
+            TextAlign.Right => TextAlign.Left,
+            _ => align,
+        };
         float free = Math.Max(0f, width - line.Width);
         switch (align)
         {

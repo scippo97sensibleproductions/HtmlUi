@@ -191,8 +191,6 @@ internal sealed class BorderPropertiesTests
 
     [TestCase("border-top-width", "-1px")]
     [TestCase("border-top-width", "5")]
-    [TestCase("border-top-style", "dashed")]
-    [TestCase("border-top-style", "double")]
     [TestCase("border-top-color", "0")]
     [TestCase("border-top-color", "notacolor")]
     [TestCase("border-top-left-radius", "-1px")]
@@ -205,10 +203,18 @@ internal sealed class BorderPropertiesTests
     [TestCase("border-width", "1px 2px 3px 4px 5px")]
     [TestCase("border-top", "thin thick solid")]
     [TestCase("outline-width", "-1px")]
-    [TestCase("outline-style", "dotted")]
     [TestCase("outline-offset", "1%")]
     [TestCase("outline", "1px 2px solid")]
     public void Refused(string name, string value) => Assert.IsFalse(PropertyCases.Accepts(name, value));
+
+    [Test]
+    public void DashedDottedAndDoubleStylesParse()
+    {
+        Assert.AreEqual(BorderStyle.Dashed, PropertyCases.Apply("border-top-style", "dashed").BorderStyle.Top);
+        Assert.AreEqual(BorderStyle.Dotted, PropertyCases.Apply("border-top-style", "dotted").BorderStyle.Top);
+        Assert.AreEqual(BorderStyle.DoubleLine, PropertyCases.Apply("border-top-style", "double").BorderStyle.Top);
+        Assert.AreEqual(BorderStyle.Dotted, PropertyCases.Apply("outline-style", "dotted").OutlineStyle);
+    }
 
     /// <summary>Widths colors offset and radius blend linearly.</summary>
     [Test]

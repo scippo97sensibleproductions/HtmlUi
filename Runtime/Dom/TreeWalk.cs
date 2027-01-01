@@ -14,7 +14,7 @@ internal static class TreeWalk
         while (pending.TryPop(out T? current))
         {
             yield return current;
-            IReadOnlyList<Node> children = current.Children;
+            List<Node> children = current.ChildList;
             for (int i = children.Count - 1; i >= 0; i--)
                 if (children[i] is T child) pending.Push(child);
         }

@@ -2,11 +2,21 @@
   <PropertyGroup>
     <AssemblyName>HtmlUi.Raster</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackageId>HtmlUi.Raster</PackageId>
+    <Version>0.1.8</Version>
+    <Authors>Scippo97 Sensible Productions</Authors>
+    <Description>HtmlUi Raster layer: Software rasterizer, PNG reader/writer and image diff. Engine-free; part of HtmlUi (HTML/CSS as native UI).</Description>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Css/HtmlUi.Css.csproj" />
     <ProjectReference Include="../Paint/HtmlUi.Paint.csproj" />
     <ProjectReference Include="../Text/HtmlUi.Text.csproj" />
     <Compile Include="$(HtmlUiSource)/Raster/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

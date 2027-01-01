@@ -16,18 +16,20 @@ internal static class HtmlTags
         "a", "button", "img", "input", "label", "ul", "ol", "li",
         "section", "header", "footer", "main", "nav", "article", "aside",
         "strong", "b", "em", "i", "u", "s", "small", "br", "hr",
-        "form", "dialog", "progress", "template", "script", "select", "option"
+        "form", "dialog", "progress", "meter", "template", "script", "select", "option", "optgroup", "details", "summary", "textarea", "svg",
+        "table", "caption", "thead", "tbody", "tfoot", "tr", "td", "th",
+        "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "g", "defs", "use"
     };
 
     /// <summary>Real HTML tags the engine does not support yet; they warn HTML004 with a not-supported hint.</summary>
     internal static readonly string[] Recognised = new string[]
     {
-        "address", "blockquote", "canvas", "caption", "cite", "code", "data", "dd", "details", "dfn",
+        "address", "blockquote", "canvas", "cite", "code", "data", "dd", "dfn",
         "dl", "dt", "fieldset", "figcaption", "figure", "hgroup", "kbd", "legend", "mark",
-        "menu", "meter", "noscript", "object", "optgroup", "output", "pre", "q", "ruby",
-        "rt", "rp", "samp", "search", "slot", "sub", "summary", "sup", "table", "tbody",
-        "td", "tfoot", "th", "thead", "time", "tr", "var", "video", "audio", "svg", "math", "iframe",
-        "textarea", "map", "area", "col", "embed", "source", "wbr"
+        "menu", "noscript", "object", "output", "pre", "q", "ruby",
+        "rt", "rp", "samp", "search", "slot", "sub", "sup",
+        "time", "var", "video", "audio", "math", "iframe",
+        "map", "area", "col", "embed", "source", "wbr"
     };
 
     /// <summary>Tags with real layout support.</summary>
@@ -36,6 +38,9 @@ internal static class HtmlTags
     /// <summary>Real HTML tags without support (reported, laid out inline).</summary>
     private static readonly HashSet<string> RecognisedSet = new(Recognised, StringComparer.Ordinal);
     private static readonly HashSet<string> VoidSet = ["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "wbr"];
+
+    /// <summary>Shape tags that are empty in SVG (a self-closing form is normal there, not an error).</summary>
+    private static readonly HashSet<string> SvgEmptySet = ["rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "use"];
     private static readonly HashSet<string> HeadOnlySet = ["title", "meta", "link", "style"];
     private static readonly HashSet<string> BlockSet = ["address", "article", "aside", "blockquote", "div", "dl", "fieldset", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"];
 
@@ -62,6 +67,7 @@ internal static class HtmlTags
     internal static bool IsSupported(string tag) { return tag != null && SupportedSet.Contains(tag); }
     internal static bool IsRecognised(string tag) { return tag != null && RecognisedSet.Contains(tag); }
     internal static bool IsVoid(string tag) { return tag != null && VoidSet.Contains(tag); }
+    internal static bool IsSvgEmpty(string tag) { return tag != null && SvgEmptySet.Contains(tag); }
     internal static bool IsHeadOnly(string tag) { return tag != null && HeadOnlySet.Contains(tag); }
     internal static bool IsBlock(string tag) { return tag != null && BlockSet.Contains(tag); }
     internal static bool IsRawText(string tag) { return tag == "style" || tag == "script"; }

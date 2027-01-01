@@ -22,6 +22,16 @@ internal static class ElementCommands
             Close(dialog);
     }
 
+    /// <summary>Clicking a summary toggles its details open; false when nothing toggled.</summary>
+    public static bool ToggleDetails(Element summary)
+    {
+        if (summary.TagName != "summary" || summary.ParentElement is not { TagName: "details" } details) return false;
+        if (details.HasAttribute("open")) details.RemoveAttribute("open");
+        else details.SetAttribute("open", "");
+        details.DispatchEvent(new UiEvent("toggle", bubbles: false));
+        return true;
+    }
+
     /// <summary>Closes an open dialog and fires its (non-bubbling) close event.</summary>
     public static void Close(Element dialog)
     {

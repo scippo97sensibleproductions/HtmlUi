@@ -113,8 +113,6 @@ internal sealed class GridPropertiesTests
     }
 
     /// <summary>Nothing of a grid that is missing goes by without a message.</summary>
-    [TestCase("grid-template-areas: 'a b'", "CSS010", "grid-column")]
-    [TestCase("grid-area: 1 / 2", "CSS010", "grid-row")]
     [TestCase("grid: auto / 1fr", "CSS010", "grid-template-columns")]
     [TestCase("grid-gap: 4px", "CSS010", "use gap")]
     [TestCase("grid-template-columns: [a] 1fr", "CSS011", "repeat(")]

@@ -15,12 +15,12 @@ internal sealed class InlineFormatting : IFormattingContext
     public SizeRange MeasureContent(LayoutBox box, IBoxLayout boxes)
     {
         var content = Prepare(box, 0f, boxes);
-        var units = Split(content, boxes, atomic => boxes.Measure(atomic).Min, out _);
+        var units = Split(content, boxes, atomic => boxes.Measure(atomic).Min, out var widths);
         float min = 0f;
         foreach (var unit in units) min = Math.Max(min, unit.Width - unit.TrailingSpace);
 
         float max = 0f;
-        foreach (var line in LineBreaker.Break(Split(content, boxes, atomic => boxes.Measure(atomic).Max, out _), float.PositiveInfinity))
+        foreach (var line in LineBreaker.Break(Split(content, boxes, atomic => boxes.Measure(atomic).Max, out _, widths), float.PositiveInfinity))
             max = Math.Max(max, line.Width);
         return new(BoxSizer.NonNegative(min), BoxSizer.NonNegative(Math.Max(min, max)));
     }
@@ -43,7 +43,7 @@ internal sealed class InlineFormatting : IFormattingContext
             HideCutBoxes(content, line);
             var items = content.Slice(line.Start, line.End);
             var verticals = LineVerticals.Compute(box, items, boxes.Context, baselines);
-            var alignment = LineAlignment.Of(box.Style.TextAlign, line, i == lines.Count - 1, items, content.Text, width);
+            var alignment = LineAlignment.Of(box.Style.TextAlign, box.Style.Direction == Direction.Rtl, line, i == lines.Count - 1, items, content.Text, width);
             placer.Place(line, items, verticals, alignment, y);
             first ??= y + verticals.Baseline;
             last = y + verticals.Baseline;
@@ -70,9 +70,10 @@ internal sealed class InlineFormatting : IFormattingContext
     }
 
     /// <summary>Measures widths (atomics via the given measure) and splits into breakable units.</summary>
-    private static List<InlineUnit> Split(InlineContent content, IBoxLayout boxes, Func<LayoutBox, float> atomicWidth, out InlineWidths widths)
+    private static List<InlineUnit> Split(InlineContent content, IBoxLayout boxes, Func<LayoutBox, float> atomicWidth, out InlineWidths widths, InlineWidths? reuseShape = null)
     {
-        widths = new InlineWidths(content, boxes.Context, box => atomicWidth(box) + box.Margin.Left + box.Margin.Right);
+        Func<LayoutBox, float> widthOf = box => atomicWidth(box) + box.Margin.Left + box.Margin.Right;
+        widths = reuseShape?.WithAtomicWidths(widthOf) ?? new InlineWidths(content, boxes.Context, widthOf);
         return UnitSplitter.Split(content, BreakOpportunities.Find(content), widths);
     }
 

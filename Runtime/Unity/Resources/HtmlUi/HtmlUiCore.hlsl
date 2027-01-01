@@ -140,7 +140,21 @@ float4 HtmlUiShade(
     else if (mode >= 5.5 && mode < 6.5)
     {
         // A layer is premultiplied already, so its colours are not multiplied by its alpha again.
-        return tex * (color.a * HtmlUiBox(clipL.x, clipL.y, clipH.x, clipH.y, clipRadii.x, clipRadii.y, clipRadii.z, clipRadii.w, clipA.x, clipA.y));
+        float4 outTex = tex * (color.a * HtmlUiBox(clipL.x, clipL.y, clipH.x, clipH.y, clipRadii.x, clipRadii.y, clipRadii.z, clipRadii.w, clipA.x, clipA.y));
+        if (clipH.x == 1.0)
+        {
+            // A filter rides on this quad (see PixelShader.cs): the composed 4x3 matrix is in
+            // L, radii, borders, clipRadii and aaA. The texel is already premultiplied and the
+            // matrix acts on it; opacity multiplies once. Blur is a CPU sampling concern.
+            float4 src = outTex;
+            float4 dst;
+            dst.r = clamp(L.x * src.r + L.y * src.g + radii.x * src.b + radii.y * src.a, 0.0, 1.0);
+            dst.g = clamp(radii.z * src.r + radii.w * src.g + borders.x * src.b + borders.y * src.a, 0.0, 1.0);
+            dst.b = clamp(borders.z * src.r + borders.w * src.g + clipRadii.x * src.b + clipRadii.y * src.a, 0.0, 1.0);
+            dst.a = clamp(clipRadii.z * src.r + clipRadii.w * src.g + aaA.x * src.b + aaA.y * src.a, 0.0, 1.0);
+            return dst;
+        }
+        return outTex;
     }
     else
     {

@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using HtmlUi.Text;
 
 namespace HtmlUi.Layout;
 
@@ -52,7 +53,7 @@ internal sealed class LinePlacer(InlineContent content, InlineWidths widths, Lay
                 pen += box.Margin.Right;
                 break;
             case InlineItemKind.Text:
-                AddText(box, content.Text, item.Start, item.Length, extraPerSpace);
+                AddText(box, content.Text, item.Start, item.Length, extraPerSpace, extraPerSpace == 0f ? widths.ShapedAt(item.Start, item.Length) : null);
                 var span = content.Text.AsSpan(item.Start, item.Length);
                 pen += widths.Of(item.Start, item.End) + extraPerSpace * (span.Count(' ') + span.Count('\u00A0'));
                 break;
@@ -68,13 +69,13 @@ internal sealed class LinePlacer(InlineContent content, InlineWidths widths, Lay
     }
 
     /// <summary>Adds a fragment at the pen and returns its width; without a font there is nothing to show.</summary>
-    private float AddText(LayoutBox textBox, string text, int start, int length, float extraPerSpace)
+    private float AddText(LayoutBox textBox, string text, int start, int length, float extraPerSpace, ShapedText? shaped = null)
     {
         var style = textBox.Style;
         var owner = textBox.Parent!;
         var font = InlineFont.Of(style, context);
         if (font.Stack == null) return 0f;
-        var shaped = font.Shape(text, start, length, style, extraPerSpace);
+        shaped ??= font.Shape(text, start, length, style, extraPerSpace);
         float baseline = BoxSizer.Finite(top + verticals.Of(owner));
         owner.FragmentList.Add(new TextFragment
         {

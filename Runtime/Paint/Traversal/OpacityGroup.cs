@@ -1,4 +1,6 @@
 #nullable enable
+using HtmlUi.Css;
+
 namespace HtmlUi.Paint;
 
 /// <summary>
@@ -8,4 +10,5 @@ namespace HtmlUi.Paint;
 /// <param name="FirstStep">Index of the first paint step of the group.</param>
 /// <param name="EndStep">Index after the last one.</param>
 /// <param name="Opacity">Opacity of the box alone; the groups around it apply theirs on top.</param>
-internal readonly record struct OpacityGroup(int FirstStep, int EndStep, float Opacity);
+/// <param name="Filter">Filter functions of the box, applied to its layer when composited; null for plain opacity groups.</param>
+internal readonly record struct OpacityGroup(int FirstStep, int EndStep, float Opacity, CssFilters? Filter = null);

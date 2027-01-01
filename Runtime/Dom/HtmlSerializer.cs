@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Text;
 
 namespace HtmlUi.Dom;
@@ -11,7 +12,8 @@ internal static class HtmlSerializer
     {
         var sb = new StringBuilder();
         if (node == null) return "";
-        for (int i = 0; i < node.Children.Count; i++) Serialize(node.Children[i], sb);
+        List<Node> children = node.ChildList;
+        for (int i = 0; i < children.Count; i++) Serialize(children[i], sb);
         return sb.ToString();
     }
 
@@ -36,10 +38,11 @@ internal static class HtmlSerializer
             if (!HtmlTags.IsVoid(el.TagName))
             {
                 bool raw = HtmlTags.IsRawText(el.TagName);
-                for (int i = 0; i < el.Children.Count; i++)
+                List<Node> children = el.ChildList;
+                for (int i = 0; i < children.Count; i++)
                 {
-                    if (raw && el.Children[i] is TextNode rt) sb.Append(rt.Data);
-                    else Serialize(el.Children[i], sb);
+                    if (raw && children[i] is TextNode rt) sb.Append(rt.Data);
+                    else Serialize(children[i], sb);
                 }
                 sb.Append("</").Append(el.TagName).Append('>');
             }

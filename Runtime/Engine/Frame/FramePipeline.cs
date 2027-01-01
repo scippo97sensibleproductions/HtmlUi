@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Diagnostics;
 using HtmlUi.Css;
 using HtmlUi.Dom;
 using HtmlUi.Layout;
@@ -120,16 +121,43 @@ internal sealed class FramePipeline
         document.Diagnostics.Warn("TEXT002", $"the font '{face.Name}' is damaged: some letters or their spacing are missing", "replace the font file", "", 0, 0);
     }
 
+    /// <summary>Font library of the page, for tools that check glyph coverage.</summary>
+    internal FontLibrary Fonts => layoutContext.Fonts!;
+
+    /// <summary>When true, each Update times its stages into <see cref="LastStats"/>; off costs nothing.</summary>
+    public bool StatsEnabled { get; set; }
+
+    /// <summary>Stage times and sizes of the last Update; zero while stats are off.</summary>
+    public FrameStats LastStats { get; private set; }
+
+    /// <summary>Cascade tracing switches straight through to the style engine.</summary>
+    public CascadeTrace? Trace
+    {
+        get => styles.Trace;
+        set => styles.Trace = value;
+    }
+
     /// <summary>Returns true when the display list is new.</summary>
     public bool Update(double timeSeconds)
     {
+        var watch = StatsEnabled ? Stopwatch.StartNew() : null;
         var changes = styles.Update(document, timeSeconds);
+        long afterStyle = watch?.ElapsedMilliseconds ?? 0;
         document.ClearDirty();
         if (changes == DirtyKind.None) return false;
         if (changes != DirtyKind.Paint || RootBox == null) RootBox = layout.Layout(document, layoutContext);
+        long afterLayout = watch?.ElapsedMilliseconds ?? 0;
         order.Build(RootBox);
         isOrderOld = false;
         painter.Build(order, paintContext, DisplayList);
+        if (StatsEnabled)
+        {
+            long total = watch!.ElapsedMilliseconds;
+            LastStats = new FrameStats(
+                afterStyle, afterLayout - afterStyle, total - afterLayout,
+                styles.LastRestyled, styles.LastSkipped,
+                DisplayList.VertexCount, DisplayList.IndexCount, DisplayList.Batches.Count, DisplayList.LayerCount);
+        }
         Baked.Trim();
         ReportMissingGlyphs();
         ReportDamagedFont();

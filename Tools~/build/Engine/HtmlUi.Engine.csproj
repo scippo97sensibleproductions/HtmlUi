@@ -2,6 +2,12 @@
   <PropertyGroup>
     <AssemblyName>HtmlUi.Engine</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackageId>HtmlUi.Engine</PackageId>
+    <Version>0.1.8</Version>
+    <Authors>Scippo97 Sensible Productions</Authors>
+    <Description>HtmlUi Engine layer: Pages, input, forms, lists and the frame pipeline. Engine-free; part of HtmlUi (HTML/CSS as native UI).</Description>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
@@ -10,5 +16,9 @@
     <ProjectReference Include="../Layout/HtmlUi.Layout.csproj" />
     <ProjectReference Include="../Paint/HtmlUi.Paint.csproj" />
     <Compile Include="$(HtmlUiSource)/Engine/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

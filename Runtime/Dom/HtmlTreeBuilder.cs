@@ -221,7 +221,7 @@ internal sealed class HtmlTreeBuilder
         if (HtmlTags.IsRecognised(tag)) reports.NotSupported(tok);
         else if (!HtmlTags.IsSupported(tag)) reports.UnknownTag(tok);
 
-        if (HtmlTags.IsVoid(tag))
+        if (HtmlTags.IsVoid(tag) || HtmlTags.IsSvgEmpty(tag) && tok.SelfClosing)
         {
             open.ApplyImpliedClose(tag);
             Element voidEl = CreateElement(tag, tok.Line, tok.Column);

@@ -124,8 +124,8 @@ internal sealed class BoxPropertiesTests
     [TestCase("width", "!!")]
     [TestCase("opacity", "abc")]
     [TestCase("z-index", "1.5")]
-    [TestCase("display", "table")]
-    [TestCase("position", "sticky")]
+    [TestCase("display", "run-in")]
+    [TestCase("position", "floating")]
     [TestCase("overflow-x", "overlay")]
     public void Refused(string name, string value) => Assert.IsFalse(PropertyCases.Accepts(name, value));
 

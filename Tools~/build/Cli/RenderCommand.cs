@@ -37,6 +37,7 @@ internal static class RenderCommand
         var stopwatch = Stopwatch.StartNew();
         await Task.Run(() => SoftwareRasterizer.Render(page.DisplayList, textures, target, Color4.Black)).ConfigureAwait(false);
         stopwatch.Stop();
+        if (line.Overlay.Length > 0) DebugOverlay.Draw(target, page, line.Overlay);
         await Task.Run(() => PngWriter.Save(target, line.OutputPath)).ConfigureAwait(false);
         foreach (var diagnostic in page.Diagnostics.Items) await Console.Error.WriteLineAsync(diagnostic.ToString()).ConfigureAwait(false);
         await Console.Out.WriteLineAsync($"{line.OutputPath} {line.Width}x{line.Height}, {stopwatch.ElapsedMilliseconds} ms").ConfigureAwait(false);

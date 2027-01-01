@@ -69,6 +69,9 @@ internal static class Program
         if (line.Command == "render") return await RenderCommand.RunAsync(line).ConfigureAwait(false);
         if (line.Command == "texts") return TextsCommand.Run(line);
         if (line.Command == "reference") return ReferenceCommand.Run(line);
+        if (line.Command == "diff") return DiffCommand.Run(line);
+        if (line.Command == "inspect") return InspectCommand.Run(line);
+        if (line.Command == "watch") return await WatchCommand.RunAsync(line).ConfigureAwait(false);
         return CheckCommand.Run(line);
     }
 }

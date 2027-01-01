@@ -15,6 +15,9 @@ internal sealed class TransitionRun(LonghandHandler property, TransitionSpec spe
     /// <summary>True once delay + duration have passed.</summary>
     public bool IsFinished => elapsed >= spec.Delay + spec.Duration;
 
+    /// <summary>True once its end event has been collected.</summary>
+    public bool EndReported { get; set; }
+
     /// <summary>True while the transition still leads to the value in the style.</summary>
     public bool LeadsTo(ComputedStyle style) => property.AreEqual(to, style);
 

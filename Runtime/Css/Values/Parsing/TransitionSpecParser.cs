@@ -1,4 +1,5 @@
 #nullable enable
+using HtmlUi.Dom;
 namespace HtmlUi.Css;
 
 /// <summary>Parses one transition shorthand where token order is free but the two times are positional.</summary>
@@ -38,21 +39,10 @@ internal static class TransitionSpecParser
             }
             if (propertySeen || !AnimationSpecParser.IsIdentifierLike(token)) return false;
             propertySeen = true;
-            spec = spec with { Property = ToLowerAscii(token) };
+            spec = spec with { Property = HtmlTags.ToLowerAscii(token) };
         }
         return spec.Duration >= 0f;
     }
 
     // Property names are ASCII keywords; fold A-Z by hand so the stored name never depends on the locale (CA1308).
-    private static string ToLowerAscii(string value)
-    {
-        bool hasUpper = false;
-        foreach (char c in value)
-            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
-        if (!hasUpper) return value;
-        var chars = value.ToCharArray();
-        for (int i = 0; i < chars.Length; i++)
-            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
-        return new string(chars);
-    }
 }

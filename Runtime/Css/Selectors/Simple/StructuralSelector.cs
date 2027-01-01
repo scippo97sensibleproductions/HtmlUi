@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using HtmlUi.Dom;
 
 namespace HtmlUi.Css;
@@ -19,14 +20,18 @@ internal sealed class StructuralSelector(StructuralKind kind) : SimpleSelector
         StructuralKind.Root => element.OwnerDocument != null && ReferenceEquals(element, element.OwnerDocument.Root),
         StructuralKind.Link => string.Equals(element.TagName, "a", StringComparison.Ordinal) && element.HasAttribute("href"),
         StructuralKind.PlaceholderShown => FormControls.ShowsPlaceholder(element),
+        StructuralKind.Valid => FormControls.IsValid(element),
+        StructuralKind.Invalid => !FormControls.IsValid(element),
+        StructuralKind.Required => FormControls.IsControl(element) && element.HasAttribute("required"),
+        StructuralKind.Optional => FormControls.IsControl(element) && !element.HasAttribute("required"),
         _ => false,
     };
 
     /// <summary>True when the element has no children at all, or only empty text nodes.</summary>
     private static bool IsEmpty(Element element)
     {
-        var children = element.Children;
-        if (children == null || children.Count == 0) return true;
+        List<Node> children = element.ChildList;
+        if (children.Count == 0) return true;
         for (int i = 0; i < children.Count; i++)
         {
             var child = children[i];

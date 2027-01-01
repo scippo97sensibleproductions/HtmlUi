@@ -46,7 +46,7 @@ public static class PageTexts
         if (element.TagName is "style" or "script" || element.HasAttribute(KeepAttribute)) return;
         foreach (string name in ShownAttributes) VisitAttribute(element, name, change);
         if (FormControls.IsInput(element) && FormControls.IsButton(element)) VisitAttribute(element, "value", change);
-        foreach (Node child in element.Children)
+        foreach (Node child in element.ChildList)
         {
             if (child is TextNode text) text.Data = change(text.Data);
             else if (child is Element inner) Visit(inner, change);

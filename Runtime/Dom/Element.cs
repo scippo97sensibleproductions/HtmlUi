@@ -1,7 +1,6 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace HtmlUi.Dom;
 
@@ -88,7 +87,16 @@ public sealed class Element : Node
     }
 
     /// <summary>Child elements only, for tree walks that skip text nodes.</summary>
-    public IEnumerable<Element> ChildElements => [.. Children.OfType<Element>()];
+    public IEnumerable<Element> ChildElements
+    {
+        get
+        {
+            var elements = new List<Element>();
+            foreach (Node child in ChildList)
+                if (child is Element element) elements.Add(element);
+            return elements;
+        }
+    }
 
     /// <summary>This element and every element inside it, in tree order. Do not add or remove elements while going through it.</summary>
     public IEnumerable<Element> Subtree() => TreeWalk.From(this);
@@ -217,7 +225,7 @@ public sealed class Element : Node
         clone.classList.ReplaceFromAttribute(GetAttribute("class") ?? "");
         clone.state = state & (ElementState.Disabled | ElementState.Checked);
         if (!deep) return clone;
-        foreach (Node child in Children)
+        foreach (Node child in ChildList)
         {
             Node childClone = child.CloneNode(true);
             AdoptOwner(childClone, clone.OwnerDocument);

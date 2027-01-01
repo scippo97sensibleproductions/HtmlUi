@@ -25,7 +25,7 @@ internal sealed class PageLoader(IResourceLoader loader)
         // A loader may throw any exception type; contain it as a missing page (control-flow exceptions excluded).
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { html = null; }
         if (html == null) html = NotFound(safePath, diagnostics);
-        else html = Limited(html, safePath, diagnostics);
+        else html = ExpandIncludes(Limited(html, safePath, diagnostics), safePath, diagnostics, []);
         Document document = HtmlParser.Parse(html, safePath, diagnostics);
         if (document.Root == null) return new LoadedDocument(document, []);
         var stylesheets = new List<Stylesheet>();
@@ -93,6 +93,98 @@ internal sealed class PageLoader(IResourceLoader loader)
             return null;
         }
         return CssParser.Parse(Limited(css, address, diagnostics), address, 1, diagnostics, reference => PageAddress.Resolve(loader, address, reference));
+    }
+
+    private const int MaxIncludeDepth = 16;
+
+    /// <summary>Splices &lt;include src="..."&gt; partials into the page text before parsing, recursively, relative to the file that names them.</summary>
+    private string ExpandIncludes(string html, string pagePath, DiagnosticBag diagnostics, List<string> stack)
+    {
+        var result = new StringBuilder();
+        int pos = 0;
+        while (true)
+        {
+            int start = html.IndexOf("<include", pos, StringComparison.OrdinalIgnoreCase);
+            if (start < 0) { result.Append(html, pos, html.Length - pos); break; }
+            int tagEnd = html.IndexOf('>', start);
+            if (tagEnd < 0) { result.Append(html, pos, html.Length - pos); break; }
+            string tag = html[start..(tagEnd + 1)];
+            if (!TryIncludeSource(tag, out string src))
+            {
+                result.Append(html, pos, tagEnd + 1 - pos);
+                pos = tagEnd + 1;
+                continue;
+            }
+            int spanEnd = tagEnd + 1;
+            if (!tag.TrimEnd().EndsWith("/>", StringComparison.Ordinal))
+            {
+                int close = html.IndexOf("</include", tagEnd, StringComparison.OrdinalIgnoreCase);
+                int closeEnd = close >= 0 ? html.IndexOf('>', close) : -1;
+                if (closeEnd >= 0) spanEnd = closeEnd + 1;
+            }
+            result.Append(html, pos, start - pos);
+            int line = 1;
+            for (int i = 0; i < start; i++) if (html[i] == '\n') line++;
+            result.Append(IncludeText(src, pagePath, line, diagnostics, stack));
+            pos = spanEnd;
+        }
+        return result.ToString();
+    }
+
+    /// <summary>Reads one partial; a missing file, a web address, a cycle or too deep nesting leaves a LOAD diagnostic and no text.</summary>
+    private string IncludeText(string src, string pagePath, int line, DiagnosticBag diagnostics, List<string> stack)
+    {
+        if (HasScheme(src))
+        {
+            diagnostics.Warn("LOAD003", "includes from the web are not loaded", "save the file next to the page", pagePath, line, 1);
+            return "";
+        }
+        string address = PageAddress.Resolve(loader, pagePath, src);
+        if (stack.Contains(address) || stack.Count >= MaxIncludeDepth)
+        {
+            diagnostics.Error("LOAD001", $"include '{address}' is cyclic or nested too deeply", "break the cycle between the partials", pagePath, line, 1);
+            return "";
+        }
+        string? text = null;
+        try { if (loader.TryReadText(address, out string? read)) text = read; }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { text = null; }
+        if (text == null)
+        {
+            diagnostics.Error("LOAD001", $"include '{address}' not found", "check the src of <include>", pagePath, line, 1);
+            return "";
+        }
+        stack.Add(address);
+        string expanded;
+        try { expanded = ExpandIncludes(Limited(text, address, diagnostics), address, diagnostics, stack); }
+        finally { stack.RemoveAt(stack.Count - 1); }
+        return expanded;
+    }
+
+    /// <summary>The src="..." of an include tag, quoted or bare; false when the tag has none.</summary>
+    private static bool TryIncludeSource(string tag, out string src)
+    {
+        src = "";
+        int at = tag.IndexOf("src", StringComparison.OrdinalIgnoreCase);
+        if (at < 0) return false;
+        int i = at + 3;
+        while (i < tag.Length && char.IsWhiteSpace(tag[i])) i++;
+        if (i >= tag.Length || tag[i] != '=') return false;
+        i++;
+        while (i < tag.Length && char.IsWhiteSpace(tag[i])) i++;
+        if (i >= tag.Length) return false;
+        if (tag[i] is '"' or '\'')
+        {
+            int close = tag.IndexOf(tag[i], i + 1);
+            if (close < 0) return false;
+            src = tag[(i + 1)..close];
+        }
+        else
+        {
+            int end = i;
+            while (end < tag.Length && !char.IsWhiteSpace(tag[end]) && tag[end] is not ('>' or '/')) end++;
+            src = tag[i..end];
+        }
+        return src.Length > 0;
     }
 
     /// <summary>Caps file length at 10M chars (LOAD005), tail cut so parsing stays bounded.</summary>

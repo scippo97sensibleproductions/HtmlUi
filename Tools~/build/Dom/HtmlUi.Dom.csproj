@@ -2,8 +2,18 @@
   <PropertyGroup>
     <AssemblyName>HtmlUi.Dom</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackageId>HtmlUi.Dom</PackageId>
+    <Version>0.1.8</Version>
+    <Authors>Scippo97 Sensible Productions</Authors>
+    <Description>HtmlUi Dom layer: DOM tree, HTML parsing and events. Engine-free; part of HtmlUi (HTML/CSS as native UI).</Description>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(HtmlUiSource)/Dom/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

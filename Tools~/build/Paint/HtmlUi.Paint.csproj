@@ -2,6 +2,12 @@
   <PropertyGroup>
     <AssemblyName>HtmlUi.Paint</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackageId>HtmlUi.Paint</PackageId>
+    <Version>0.1.8</Version>
+    <Authors>Scippo97 Sensible Productions</Authors>
+    <Description>HtmlUi Paint layer: Display lists, paint order, layers and hit testing. Engine-free; part of HtmlUi (HTML/CSS as native UI).</Description>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
@@ -9,5 +15,9 @@
     <ProjectReference Include="../Text/HtmlUi.Text.csproj" />
     <ProjectReference Include="../Layout/HtmlUi.Layout.csproj" />
     <Compile Include="$(HtmlUiSource)/Paint/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

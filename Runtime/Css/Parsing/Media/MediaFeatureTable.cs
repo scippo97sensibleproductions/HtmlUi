@@ -1,4 +1,5 @@
 #nullable enable
+using HtmlUi.Dom;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -42,7 +43,7 @@ internal static class MediaFeatureTable
     {
         problem = null;
         hint = null;
-        string key = ToLowerAscii((name ?? "").Trim());
+        string key = HtmlTags.ToLowerAscii((name ?? "").Trim());
         if (!Rows.TryGetValue(key, out Row? row))
         {
             problem = $"unknown @media feature ({key})";
@@ -50,7 +51,7 @@ internal static class MediaFeatureTable
             return MediaFeature.Broken;
         }
         if (value == null && row.Exists != null) return new MediaFeature(row.Exists, 0f, null);
-        string word = value == null ? "" : ToLowerAscii(value.Trim());
+        string word = value == null ? "" : HtmlTags.ToLowerAscii(value.Trim());
         if (row.Keywords.Length == 0 && TryLength(word, out float px)) return new MediaFeature(row.Test, px, null);
         if (Array.IndexOf(row.Keywords, word) >= 0) return new MediaFeature(row.Test, 0f, word);
         problem = $"bad @media value \"{value ?? ""}\" for ({key})";
@@ -71,17 +72,6 @@ internal static class MediaFeatureTable
     }
 
     // Feature names and values are ASCII keywords; fold A-Z by hand so no locale enters the key (CA1308).
-    private static string ToLowerAscii(string value)
-    {
-        bool hasUpper = false;
-        foreach (char c in value)
-            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
-        if (!hasUpper) return value;
-        var chars = value.ToCharArray();
-        for (int i = 0; i < chars.Length; i++)
-            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
-        return new string(chars);
-    }
 
     private sealed record Row(MediaTest Test, params string[] Keywords)
     {

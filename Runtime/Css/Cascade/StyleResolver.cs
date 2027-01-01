@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using HtmlUi.Dom;
@@ -41,6 +42,10 @@ internal sealed class StyleResolver(DiagnosticBag diagnostics)
 
     /// <summary>The computed style. The winners are indexed by <see cref="LonghandHandler.Index"/>; the parent is null for the root element.</summary>
     public ComputedStyle Resolve(IReadOnlyList<CompiledDeclaration?> winners, Dictionary<string, string> ownVariables, ComputedStyle? parent)
+        => Resolve(winners, ownVariables, parent, dir: null);
+
+    /// <summary>With the element's dir attribute: it seeds direction below any CSS value.</summary>
+    public ComputedStyle Resolve(IReadOnlyList<CompiledDeclaration?> winners, Dictionary<string, string> ownVariables, ComputedStyle? parent, string? dir)
     {
         shorthands.Clear();
         float rem = parent == null ? InitialFontSize : RootFontSize;
@@ -54,14 +59,25 @@ internal sealed class StyleResolver(DiagnosticBag diagnostics)
         foreach (var longhand in PropertyTable.Longhands)
             if (longhand.IsRelativeToParent) Set(longhand, winners[longhand.Index], seed, seedSource);
 
-        var style = ComputedStyle.Initial(seed.Color);
-        style.FontSize = seed.FontSize;
+        // The seed already holds initial values everywhere except the relative-to-parent slots, so it becomes the style.
+        var style = seed;
         style.Variables = variables;
         var source = new Source(parentStyle, variables, parentContext, ContextOf(seed, rem));
         foreach (var longhand in PropertyTable.Longhands) Set(longhand, winners[longhand.Index], style, source);
+        int directionIndex = DirectionIndex();
+        if (!string.IsNullOrEmpty(dir) && (directionIndex < 0 || winners[directionIndex] == null))
+            style.Direction = dir.Equals("rtl", StringComparison.OrdinalIgnoreCase) ? Direction.Rtl : Direction.Ltr;
 
         StyleAdjuster.Apply(style, parent);
         return style;
+    }
+
+    /// <summary>The slot of the direction longhand, for the dir-attribute seed.</summary>
+    private static int DirectionIndex()
+    {
+        foreach (var longhand in PropertyTable.Longhands)
+            if (longhand.Name == "direction") return longhand.Index;
+        return -1;
     }
 
     /// <summary>What the values of an element may refer to.</summary>

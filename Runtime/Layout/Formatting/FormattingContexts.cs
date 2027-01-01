@@ -20,12 +20,17 @@ internal static class FormattingContexts
     /// <summary>Shared stateless block context.</summary>
     private static readonly BlockFormatting Block = new();
 
+    /// <summary>Shared stateless table context.</summary>
+    private static readonly TableFormatting Table = new();
+
     private static readonly FrozenDictionary<Display, IFormattingContext> ByDisplay = new Dictionary<Display, IFormattingContext>
     {
         [Display.Flex] = Flex,
         [Display.InlineFlex] = Flex,
         [Display.Grid] = Grid,
         [Display.InlineGrid] = Grid,
+        [Display.Table] = Table,
+        [Display.InlineTable] = Table,
     }.ToFrozenDictionary();
 
     /// <summary>Context for a box: by display first, then inline content, else block.</summary>

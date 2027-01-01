@@ -16,6 +16,26 @@ internal static class TextProperties
         return word.Equals("normal", StringComparison.OrdinalIgnoreCase) || value;
     }
 
+    /// <summary><c>normal</c> (false) or a keyword list containing <c>tabular-nums</c> (true); other numeric keywords are accepted and ignored.</summary>
+    private static bool TryParseTabularNums(string text, in ValueContext context, out bool value)
+    {
+        value = false;
+        string[] words = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return false;
+        foreach (string word in words)
+        {
+            string w = HtmlTags.ToLowerAscii(word);
+            if (w is "normal" or "ordinal" or "slashed-zero" or "lining-nums" or "proportional-nums" or "oldstyle-nums" or "diagonal-fractions" or "stacked-fractions")
+            {
+                if (w == "proportional-nums") value = false;
+                continue;
+            }
+            if (w != "tabular-nums") return false;
+            value = true;
+        }
+        return true;
+    }
+
     /// <summary><c>normal</c> (0) or a finite pixel length; percentages are refused here.</summary>
     private static bool TryParseSpacing(string text, in ValueContext context, out float value)
     {
@@ -62,7 +82,7 @@ internal static class TextProperties
         if (trimmed.Length == 0) { value = null; return false; }
         foreach (char c in trimmed)
             if (!(char.IsLetter(c) || c == '-' || c == '_')) { value = null; return false; }
-        value = Parse.IsKeyword(trimmed, "auto") ? null : ToLowerAscii(trimmed);
+        value = Parse.IsKeyword(trimmed, "auto") ? null : HtmlTags.ToLowerAscii(trimmed);
         return true;
     }
 
@@ -125,6 +145,12 @@ internal static class TextProperties
         Description = "Whether slanted letterforms are used for the text.", Example = "font-style: italic",
     };
 
+    private static readonly LonghandHandler FontVariantNumeric = new Longhand<bool>("font-variant-numeric", s => s.TabularNums, (s, v) => s.TabularNums = v, TryParseTabularNums)
+    {
+        Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = "normal | tabular-nums",
+        Description = "Whether digits all take the same width, so timers and counters do not jitter.", Example = "font-variant-numeric: tabular-nums",
+    };
+
     private static readonly LonghandHandler LineHeight = new Longhand<LineHeight>("line-height", s => s.SpecifiedLineHeight, (s, v) => s.SpecifiedLineHeight = v,
         (string text, in ValueContext ctx, out LineHeight v) => LineHeightParser.TryParse(text, ctx, ctx.FontSize, out v))
     {
@@ -144,6 +170,14 @@ internal static class TextProperties
         Description = "Extra space added after every word.", Example = "word-spacing: 4px",
     };
 
+    private static readonly Keywords<Direction> Directions = new(("ltr", Direction.Ltr), ("rtl", Direction.Rtl));
+
+    private static readonly LonghandHandler DirectionProperty = new Longhand<Direction>("direction", s => s.Direction, (s, v) => s.Direction = v, Directions.TryParse)
+    {
+        Inherited = true, Initial = "ltr", Affects = DirtyKind.Layout, Syntax = Directions.Syntax,
+        Description = "Reading direction: rtl runs the flex/grid main axis and text from the right.", Example = "direction: rtl",
+    };
+
     private static readonly LonghandHandler TextAlignProperty = new Longhand<TextAlign>("text-align", s => s.TextAlign, (s, v) => s.TextAlign = v, Aligns.TryParse)
     {
         Inherited = true, Initial = "left", Affects = DirtyKind.Layout, Syntax = Aligns.Syntax,
@@ -154,6 +188,24 @@ internal static class TextProperties
     {
         Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = WhiteSpaces.Syntax,
         Description = "Whether spaces and line breaks in the source are kept and where lines may wrap.", Example = "white-space: pre-wrap",
+    };
+
+    private static readonly Keywords<OverflowWrap> OverflowWraps = new(
+        ("normal", OverflowWrap.Normal), ("break-word", OverflowWrap.BreakWord), ("anywhere", OverflowWrap.Anywhere));
+
+    private static readonly Keywords<WordBreak> WordBreaks = new(
+        ("normal", WordBreak.Normal), ("break-all", WordBreak.BreakAll), ("keep-all", WordBreak.KeepAll));
+
+    private static readonly LonghandHandler OverflowWrapProperty = new Longhand<OverflowWrap>("overflow-wrap", s => s.OverflowWrap, (s, v) => s.OverflowWrap = v, OverflowWraps.TryParse)
+    {
+        Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = OverflowWraps.Syntax,
+        Description = "Whether a word longer than the line may be broken to fit.", Example = "overflow-wrap: break-word",
+    };
+
+    private static readonly LonghandHandler WordBreakProperty = new Longhand<WordBreak>("word-break", s => s.WordBreak, (s, v) => s.WordBreak = v, WordBreaks.TryParse)
+    {
+        Inherited = true, Initial = "normal", Affects = DirtyKind.Layout, Syntax = WordBreaks.Syntax,
+        Description = "Whether words may break anywhere, only after hyphens, or not at all.", Example = "word-break: break-all",
     };
 
     private static readonly LonghandHandler TextTransformProperty = new Longhand<TextTransform>("text-transform", s => s.TextTransform, (s, v) => s.TextTransform = v, Transforms.TryParse)
@@ -202,8 +254,8 @@ internal static class TextProperties
     /// <summary>All text/font longhands plus the font and text-decoration shorthands.</summary>
     public static PropertyHandler[] All { get; } =
     [
-        FontSize, Color, FontFamily, FontWeight, FontStyle, LineHeight, LetterSpacing, WordSpacing, TextAlignProperty, WhiteSpaceProperty,
-        TextTransformProperty, TextShadow, VisibilityProperty, Cursor, TextOverflowProperty, VerticalAlignProperty, TextDecorationLine,
+        FontSize, Color, FontFamily, FontWeight, FontStyle, FontVariantNumeric, LineHeight, LetterSpacing, WordSpacing, TextAlignProperty, WhiteSpaceProperty,
+        DirectionProperty, TextTransformProperty, OverflowWrapProperty, WordBreakProperty, TextShadow, VisibilityProperty, Cursor, TextOverflowProperty, VerticalAlignProperty, TextDecorationLine,
         new CustomShorthand("font", TryApplyFont, FontFamily, FontSize, FontWeight, FontStyle, LineHeight)
         {
             IsRelativeToParent = true, Syntax = "[ <font-style> || <font-weight> ]? <font-size> [ / <line-height> ]? <font-family>",
@@ -268,15 +320,4 @@ internal static class TextProperties
     }
 
     // Cursor keywords are ASCII; fold A-Z by hand so the stored word never depends on the locale (CA1308).
-    private static string ToLowerAscii(string value)
-    {
-        bool hasUpper = false;
-        foreach (char c in value)
-            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
-        if (!hasUpper) return value;
-        var chars = value.ToCharArray();
-        for (int i = 0; i < chars.Length; i++)
-            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
-        return new string(chars);
-    }
 }

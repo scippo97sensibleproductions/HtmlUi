@@ -11,17 +11,6 @@ internal sealed class StylesheetReader(CssScanner s, string source, DiagnosticBa
     private const int MaxDepth = 32;
 
     // At-rule names are ASCII keywords; fold A-Z by hand so no locale enters the dispatch name (CA1308).
-    private static string ToLowerAscii(string value)
-    {
-        bool hasUpper = false;
-        foreach (char c in value)
-            if (c >= 'A' && c <= 'Z') { hasUpper = true; break; }
-        if (!hasUpper) return value;
-        var chars = value.ToCharArray();
-        for (int i = 0; i < chars.Length; i++)
-            if (chars[i] >= 'A' && chars[i] <= 'Z') chars[i] = (char)(chars[i] + ('a' - 'A'));
-        return new string(chars);
-    }
 
     /// <summary>Style rules in source order.</summary>
     private readonly List<StyleRule> rules = [];
@@ -99,7 +88,7 @@ internal sealed class StylesheetReader(CssScanner s, string source, DiagnosticBa
     {
         int atLine = s.Line, atCol = s.Col;
         s.Advance();
-        string name = ToLowerAscii(s.ReadIdent());
+        string name = HtmlTags.ToLowerAscii(s.ReadIdent());
         if (name.Length == 0)
         {
             CssReports.SyntaxError(bag, source, "bad at-rule", "write an at-rule name after @", atLine, atCol);

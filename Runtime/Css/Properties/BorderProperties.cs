@@ -7,9 +7,11 @@ namespace HtmlUi.Css;
 /// <summary>Borders, corners and outline.</summary>
 internal static class BorderProperties
 {
-    private const string LineSyntax = "<length> | thin | medium | thick || none | solid || <color>";
+    private const string LineSyntax = "<length> | thin | medium | thick || none | hidden | solid | dashed | dotted | double || <color>";
 
-    private static readonly Keywords<BorderStyle> LineStyles = new(("none", BorderStyle.None), ("hidden", BorderStyle.None), ("solid", BorderStyle.Solid));
+    private static readonly Keywords<BorderStyle> LineStyles = new(
+        ("none", BorderStyle.None), ("hidden", BorderStyle.None), ("solid", BorderStyle.Solid),
+        ("dashed", BorderStyle.Dashed), ("dotted", BorderStyle.Dotted), ("double", BorderStyle.DoubleLine));
 
     private static readonly LonghandHandler[] Widths = SideLonghands.Of(s => s.BorderWidth, (s, v) => s.BorderWidth = v,
         static (side, get, set) => new Longhand<float>($"border-{side}-width", get, set, TryParseWidth)

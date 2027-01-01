@@ -42,7 +42,6 @@ internal sealed class SelectControlTests
 
     [TestCase("multiple", "", "\"multiple\"")]
     [TestCase("size=4", "", "\"size\"")]
-    [TestCase("", "<optgroup label=x><option>A</option></optgroup>", "<optgroup>")]
     public void WhatIsNotSupportedIsReported(string attributes, string options, string message)
     {
         Select(attributes, options, out var bag);

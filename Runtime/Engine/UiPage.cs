@@ -130,6 +130,7 @@ public sealed class UiPage
     {
         CheckThread();
         lastUpdate = timeSeconds;
+        input.SetTime(timeSeconds);
         redrawPending = inputPending = true;
         frame.Update(timeSeconds);
     }
@@ -139,6 +140,7 @@ public sealed class UiPage
     {
         CheckThread();
         lastUpdate = timeSeconds;
+        input.SetTime(timeSeconds);
         bool redraw = Refresh(timeSeconds) || redrawPending;
         redrawPending = false;
         return redraw;
@@ -330,6 +332,26 @@ public sealed class UiPage
     /// <summary>The selected text of the edited field; empty without one and for passwords.</summary>
     public string SelectedText => input.Field?.SelectedText ?? "";
 
+    /// <summary>Times style, layout and paint per frame; off by default and free then (see <see cref="FrameStats"/>).</summary>
+    public bool FrameStatsEnabled
+    {
+        get => frame.StatsEnabled;
+        set => frame.StatsEnabled = value;
+    }
+
+    /// <summary>What the last frame spent; all zero while stats are off.</summary>
+    public FrameStats FrameStats => frame.LastStats;
+
+    /// <summary>Cascade snapshots while set; a tool (the CLI inspect command) turns this on around an Update.</summary>
+    public Css.CascadeTrace? CascadeTrace
+    {
+        get => frame.Trace;
+        set => frame.Trace = value;
+    }
+
+    /// <summary>The font library behind this page, for tools that check glyph coverage.</summary>
+    internal Text.FontLibrary Fonts => frame.Fonts;
+
     /// <summary>The topmost element at a point that may receive input, or null.</summary>
     public Element? HitTest(float x, float y) => input.HitTest(ToCss(x), ToCss(y))?.Element;
 
@@ -341,6 +363,22 @@ public sealed class UiPage
         CheckThread();
         if (lastUpdate is { } time && Document.Dirty != DirtyKind.None) redrawPending |= Refresh(time);
         return input.Focus(element, visible);
+    }
+
+    /// <summary>Scrolls every scrolling ancestor just enough to show the element; false when it is already visible or has no box.</summary>
+    public bool ScrollIntoView(Element? element)
+    {
+        CheckThread();
+        return element?.GetBox() is { } box && new ScrollController(Document).ScrollIntoView(box);
+    }
+
+    /// <summary>Scrolls the element's own box to a position, clamped to its range; false when it is already there or has no box or room.</summary>
+    public bool ScrollTo(Element? element, float x, float y)
+    {
+        CheckThread();
+        if (element?.GetBox() is not { } box) return false;
+        var scroll = new ScrollController(Document);
+        return scroll.ScrollTo(box, x, horizontal: true) | scroll.ScrollTo(box, y, horizontal: false);
     }
 
     /// <summary>Takes the focus away.</summary>

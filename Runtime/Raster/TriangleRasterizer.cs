@@ -39,20 +39,25 @@ internal static class TriangleRasterizer
         bool needsLayer = (int)v0.Mode == (int)PaintMode.Layer;
         int layerX = needsLayer ? (int)MathF.Round(v0.U) : 0, layerY = needsLayer ? (int)MathF.Round(v0.V) : 0;
 
+        bool etl0 = flip ? !tl1 : tl1;
+        bool etl1 = flip ? !tl2 : tl2;
+        bool etl2 = flip ? !tl0 : tl0;
+        // Edge functions are linear in x: stepping by -dy across a row replaces three recomputations per pixel.
+        // Each row starts from the exact formula, so rounding cannot drift beyond one row.
+        double step0 = flip ? dy2 - dy1 : dy1 - dy2;
+        double step1 = flip ? dy0 - dy2 : dy2 - dy0;
+        double step2 = flip ? dy1 - dy0 : dy0 - dy1;
+
         var interp = v0; // Everything that does not vary; the loop replaces the rest.
         for (int py = py0; py <= py1; py++)
         {
             double cy = py + 0.5;
-            for (int px = px0; px <= px1; px++)
+            double w0 = EdgeFunc(dx1, dy1, dx2, dy2, px0 + 0.5, cy);
+            double w1 = EdgeFunc(dx2, dy2, dx0, dy0, px0 + 0.5, cy);
+            double w2 = EdgeFunc(dx0, dy0, dx1, dy1, px0 + 0.5, cy);
+            if (flip) { w0 = -w0; w1 = -w1; w2 = -w2; }
+            for (int px = px0; px <= px1; px++, w0 += step0, w1 += step1, w2 += step2)
             {
-                double cx = px + 0.5;
-                double w0 = EdgeFunc(dx1, dy1, dx2, dy2, cx, cy);
-                double w1 = EdgeFunc(dx2, dy2, dx0, dy0, cx, cy);
-                double w2 = EdgeFunc(dx0, dy0, dx1, dy1, cx, cy);
-                if (flip) { w0 = -w0; w1 = -w1; w2 = -w2; }
-                bool etl0 = flip ? !tl1 : tl1;
-                bool etl1 = flip ? !tl2 : tl2;
-                bool etl2 = flip ? !tl0 : tl0;
                 if (w0 < 0 || w1 < 0 || w2 < 0) continue;
                 if ((w0 == 0 && !etl0) || (w1 == 0 && !etl1) || (w2 == 0 && !etl2)) continue;
                 float b0 = (float)(w0 * invArea), b1 = (float)(w1 * invArea), b2 = (float)(w2 * invArea);
@@ -63,18 +68,53 @@ internal static class TriangleRasterizer
                 interp.V = b0 * v0.V + b1 * v1.V + b2 * v2.V;
                 interp.CX = b0 * v0.CX + b1 * v1.CX + b2 * v2.CX;
                 interp.CY = b0 * v0.CY + b1 * v1.CY + b2 * v2.CY;
+                interp.RTL = b0 * v0.RTL + b1 * v1.RTL + b2 * v2.RTL;
+                interp.RTR = b0 * v0.RTR + b1 * v1.RTR + b2 * v2.RTR;
+                interp.RBR = b0 * v0.RBR + b1 * v1.RBR + b2 * v2.RBR;
+                interp.RBL = b0 * v0.RBL + b1 * v1.RBL + b2 * v2.RBL;
+                interp.BT = b0 * v0.BT + b1 * v1.BT + b2 * v2.BT;
+                interp.BR = b0 * v0.BR + b1 * v1.BR + b2 * v2.BR;
+                interp.BB = b0 * v0.BB + b1 * v1.BB + b2 * v2.BB;
+                interp.BL = b0 * v0.BL + b1 * v1.BL + b2 * v2.BL;
+                interp.CRTL = b0 * v0.CRTL + b1 * v1.CRTL + b2 * v2.CRTL;
+                interp.CRTR = b0 * v0.CRTR + b1 * v1.CRTR + b2 * v2.CRTR;
+                interp.CRBR = b0 * v0.CRBR + b1 * v1.CRBR + b2 * v2.CRBR;
+                interp.CRBL = b0 * v0.CRBL + b1 * v1.CRBL + b2 * v2.CRBL;
+                interp.AX = b0 * v0.AX + b1 * v1.AX + b2 * v2.AX;
+                interp.AY = b0 * v0.AY + b1 * v1.AY + b2 * v2.AY;
+                interp.Blur = b0 * v0.Blur + b1 * v1.Blur + b2 * v2.Blur;
 
                 Color4 texel = new Color4(0f, 0f, 0f, 0f);
                 if (needsTexture && tex.IsValid)
                     texel = TextureSampler.Sample(tex, interp.U, interp.V);
 
-                if (needsLayer && layer != null) texel = layer.Load(px + layerX, py + layerY);
+                if (needsLayer && layer != null)
+                    texel = interp.Blur > 0f
+                        ? BlurredLoad(layer, px + layerX, py + layerY, (int)MathF.Ceiling(interp.Blur))
+                        : layer.Load(px + layerX, py + layerY);
 
                 PixelShader.Shade(interp, texel, out float sr, out float sg, out float sb, out float sa);
                 if (sa <= 0f) continue;
                 frame.Blend(px, py, sr, sg, sb, sa);
             }
         }
+    }
+
+    /// <summary>A box-blurred sample of a layer (two passes of the kernel are approximated by one wide box).</summary>
+    private static Color4 BlurredLoad(FrameBuffer layer, int x, int y, int radius)
+    {
+        if (radius <= 0) return layer.Load(x, y);
+        float r = 0f, g = 0f, b = 0f, a = 0f;
+        int count = 0;
+        for (int dy = -radius; dy <= radius; dy++)
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                Color4 c = layer.Load(x + dx, y + dy);
+                r += c.R; g += c.G; b += c.B; a += c.A;
+                count++;
+            }
+        if (count == 0) return layer.Load(x, y);
+        return new Color4(r / count, g / count, b / count, a / count);
     }
 
     /// <summary>Clamps a double coordinate into an int range.</summary>

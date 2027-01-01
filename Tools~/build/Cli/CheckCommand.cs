@@ -25,18 +25,22 @@ internal static class CheckCommand
         // needs an update (at the default viewport, so @media evaluates) before reporting.
         page.SetViewport(1920, 1080);
         page.Update(0);
-        return PrintDiagnostics(page.Diagnostics, line.Strict);
+        if (line.Lints.Count > 0) LintChecks.Run(page, line.Lints, pagePath);
+        return PrintDiagnostics(page.Diagnostics, line.Strict, line.Format);
     }
 
     /// <summary>Writes one line per diagnostic and returns the exit code for the severities seen.</summary>
     internal static int PrintDiagnostics(DiagnosticBag diagnostics, bool strict)
+        => PrintDiagnostics(diagnostics, strict, "text", Console.Error);
+
+    /// <summary>Writes diagnostics in the chosen format and returns the exit code for the severities seen.</summary>
+    internal static int PrintDiagnostics(DiagnosticBag diagnostics, bool strict, string format)
+        => PrintDiagnostics(diagnostics, strict, format, Console.Error);
+
+    /// <summary>Writes diagnostics to a writer in the chosen format and returns the exit code for the severities seen.</summary>
+    internal static int PrintDiagnostics(DiagnosticBag diagnostics, bool strict, string format, TextWriter output)
     {
-        bool hasWarning = false;
-        foreach (Diagnostic diagnostic in diagnostics.Items)
-        {
-            Console.Error.WriteLine(diagnostic.ToString());
-            if (diagnostic.Severity == DiagnosticSeverity.Warning) hasWarning = true;
-        }
+        bool hasWarning = DiagnosticFormat.Write(diagnostics, format, output);
         if (diagnostics.HasErrors) return 1;
         if (strict && hasWarning) return 2;
         return 0;

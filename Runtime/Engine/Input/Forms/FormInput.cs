@@ -20,29 +20,38 @@ internal sealed class FormInput
     {
         if (editing?.Element == focused) return;
         var left = editing;
-        editing = focused != null && FormControls.IsTextField(focused) && !focused.HasAttribute("readonly") ? new TextField(focused) : null;
+        editing = focused != null && (FormControls.IsTextField(focused) || FormControls.IsTextArea(focused)) && !focused.HasAttribute("readonly") ? new TextField(focused) : null;
         left?.End();
     }
 
     /// <summary>Starts to drag a slider or to select text; the place is relative to the control.</summary>
-    public void Press(Element control, float localX)
+    public void Press(Element control, float localX, float localY = 0f)
     {
         if (control.HasAttribute("disabled")) return;
-        if (editing?.Element == control) editing.PointTo(localX, select: false);
+        if (editing?.Element == control) editing.PointTo(localX, localY, select: false);
         else if (!FormControls.IsRange(control)) return;
         dragged = control;
         hasMoved = false;
-        Drag(localX);
+        Drag(localX, localY);
+    }
+
+    /// <summary>A double click in a text field selects the word under it; a drag from there extends the selection.</summary>
+    public void PressWord(Element control, float localX, float localY = 0f)
+    {
+        if (control.HasAttribute("disabled") || editing?.Element != control) return;
+        editing.PointToWord(localX, localY);
+        dragged = control;
+        hasMoved = false;
     }
 
     /// <summary>Control currently being dragged/selected, or null.</summary>
     public Element? Dragged => dragged;
 
     /// <summary>Drags by local x: caret for text fields, value for sliders.</summary>
-    public void Drag(float localX)
+    public void Drag(float localX, float localY = 0f)
     {
         if (dragged == null) return;
-        if (editing?.Element == dragged) editing.PointTo(localX, select: true);
+        if (editing?.Element == dragged) editing.PointTo(localX, localY, select: true);
         else if (dragged.GetBox() is { Width: > 0f } box) hasMoved |= SetRange(dragged, RangeValue.Of(dragged).WithFraction(RangeFraction(box, localX)));
     }
 

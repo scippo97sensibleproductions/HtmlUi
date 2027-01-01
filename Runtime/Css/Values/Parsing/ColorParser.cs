@@ -21,8 +21,58 @@ internal static class ColorParser
         {
             "rgb" or "rgba" => TryParseRgb(args, out color),
             "hsl" or "hsla" => TryParseHsl(args, out color),
+            "color-mix" => TryParseColorMix(args, context, out color),
             _ => false,
         };
+    }
+
+    /// <summary>color-mix(in srgb, colour p%, colour p%): later percentages may be left out (the rest of 100%, or half each); sums under 100% scale the alpha down.</summary>
+    private static bool TryParseColorMix(string args, in ValueContext context, out Color4 color)
+    {
+        color = Color4.Transparent;
+        string[] parts = TopLevelSplit.Split(args, ',');
+        if (parts.Length != 3) return false;
+        string method = string.Join(" ", parts[0].Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (!method.Equals("in srgb", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!TryMixPart(parts[1], context, out Color4 first, out float firstPercent)
+            || !TryMixPart(parts[2], context, out Color4 second, out float secondPercent)) return false;
+        float p1 = firstPercent, p2 = secondPercent;
+        if (p1 < 0f) p1 = p2 < 0f ? 50f : Math.Max(0f, 100f - p2);
+        if (p2 < 0f) p2 = Math.Max(0f, 100f - p1);
+        float sum = p1 + p2;
+        if (sum <= 0f) return false;
+        float w1 = p1 / sum, w2 = p2 / sum;
+        float alphaScale = sum < 100f ? sum / 100f : 1f;
+        color = new Color4(
+            Clamp01(first.R * w1 + second.R * w2),
+            Clamp01(first.G * w1 + second.G * w2),
+            Clamp01(first.B * w1 + second.B * w2),
+            Clamp01((first.A * w1 + second.A * w2) * alphaScale));
+        return true;
+    }
+
+    /// <summary>One side of color-mix: a colour and its percentage, in either order; percent is -1 when left out.</summary>
+    private static bool TryMixPart(string part, in ValueContext context, out Color4 color, out float percent)
+    {
+        color = Color4.Transparent;
+        percent = -1f;
+        string t = part.Trim();
+        if (t.Length == 0) return false;
+        int firstSpace = t.IndexOf(' ', StringComparison.Ordinal);
+        if (firstSpace > 0 && t[..firstSpace].EndsWith('%')
+            && ValueTokenizer.TryParseWholeNumber(t[..(firstSpace - 1)], out float front))
+        {
+            percent = front;
+            return TryParse(t[(firstSpace + 1)..], context, out color);
+        }
+        int lastSpace = t.AsSpan().LastIndexOf(' ');
+        if (lastSpace > 0 && t[(lastSpace + 1)..].EndsWith('%')
+            && ValueTokenizer.TryParseWholeNumber(t[(lastSpace + 1)..^1], out float back))
+        {
+            percent = back;
+            return TryParse(t[..lastSpace], context, out color);
+        }
+        return TryParse(t, context, out color);
     }
 
     /// <summary>#RGB, #RGBA, #RRGGBB or #RRGGBBAA.</summary>

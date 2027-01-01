@@ -14,8 +14,34 @@ internal static class BreakOpportunities
         bool[] breaks = new bool[text.Length];
         if (text.Length == 0) return breaks;
         bool[] wraps = CharWrapping(content);
-        for (int i = 1; i < text.Length; i++) breaks[i] = MayBreak(text, i, wraps);
+        bool[] forceable = CharForceable(content);
+        for (int i = 1; i < text.Length; i++) breaks[i] = MayBreak(text, i, wraps) || (forceable[i - 1] && MayForceBreak(text, i));
         return breaks;
+    }
+
+    /// <summary>Per character: does its box allow a forced mid-word break (overflow-wrap/word-break)?</summary>
+    private static bool[] CharForceable(InlineContent content)
+    {
+        bool[] forceable = new bool[content.Text.Length];
+        foreach (var item in content.Items)
+        {
+            if (item.Kind != InlineItemKind.Text) continue;
+            var style = item.Box.Style;
+            bool can = style.WordBreak == WordBreak.BreakAll
+                || style.OverflowWrap is OverflowWrap.BreakWord or OverflowWrap.Anywhere;
+            if (!can) continue;
+            for (int i = item.Start; i < item.End; i++) forceable[i] = true;
+        }
+        return forceable;
+    }
+
+    /// <summary>A forced break: between two non-space, non-no-break word characters (clusters still hold via <see cref="Stays"/>).</summary>
+    private static bool MayForceBreak(string text, int i)
+    {
+        char prev = text[i - 1], next = text[i];
+        if (char.IsLowSurrogate(next) || Stays(prev, next)) return false;
+        if (prev is ' ' or '\u00A0' or '\u202F' || next == ' ') return false;
+        return true;
     }
 
     /// <summary>Per character: may a line end next to it under its own box's white-space?</summary>

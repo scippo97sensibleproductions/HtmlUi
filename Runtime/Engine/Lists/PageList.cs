@@ -49,6 +49,10 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
     private int shownFocus = -1;
     /// <summary>Counts the updates. A row that was filled in an older one may show old content.</summary>
     private int version;
+
+    /// <summary>Whether a row has a control, probed once per update instead of rebuilding the row for every probe.</summary>
+    private readonly Dictionary<Identity, bool> controlProbe = [];
+    private int probeVersion = -1;
     private bool isOld;
     private bool isBusy;
     private bool isRepeatReported;
@@ -289,11 +293,12 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
     {
         for (; index >= 0 && index < Count; index += step)
         {
-            Row row;
-            try { row = rows.GetValueOrDefault(identities[index]) ?? Build(items[index]); }
-            // The fill callback may throw any exception type; contain it (control-flow exceptions excluded).
-            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { page.Document.ReportListenerThrow("fill", container, ex); continue; }
-            if (RowControls.Any(row.Element)) return index;
+            if (rows.TryGetValue(identities[index], out var existing))
+            {
+                if (RowControls.Any(existing.Element)) return index;
+                continue;
+            }
+            if (ProbeHasControl(index)) return index;
         }
         return -1;
     }
@@ -322,11 +327,20 @@ public sealed class PageList<TItem, TKey> : IPageRows where TKey : notnull
     }
 
     /// <summary>Asks a row as the new items make it, because the present one may still show the old item.</summary>
-    private bool HasControl(int index)
+    private bool HasControl(int index) => ProbeHasControl(index);
+
+    /// <summary>Builds a throwaway row to ask whether it has a control; asked once per item per update, then remembered.</summary>
+    private bool ProbeHasControl(int index)
     {
-        try { return RowControls.Any(Build(items[index]).Element); }
+        if (probeVersion != version) { controlProbe.Clear(); probeVersion = version; }
+        Identity identity = identities[index];
+        if (controlProbe.TryGetValue(identity, out bool known)) return known;
+        bool has;
+        try { has = RowControls.Any(Build(items[index]).Element); }
         // The fill callback may throw any exception type; contain it (control-flow exceptions excluded).
-        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { page.Document.ReportListenerThrow("fill", container, ex); return false; }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) { page.Document.ReportListenerThrow("fill", container, ex); has = false; }
+        controlProbe[identity] = has;
+        return has;
     }
 
     /// <summary>Focuses the same control in another row. A list that the player scrolled away from the focus stays where it is.</summary>

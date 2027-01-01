@@ -81,12 +81,10 @@ internal sealed class DeclarationCompilerTests
     }
 
     /// <summary>Known-but-unsupported properties report their replacement.</summary>
-    [TestCase("grid", "use grid-template-columns and grid-template-rows")]
-    [TestCase("grid-area", "use grid-column and grid-row")]
+    [TestCase("grid", "use grid-template-columns, grid-template-rows and grid-template-areas")]
     [TestCase("float", "use display: flex")]
     [TestCase("clear", "use display: flex")]
-    [TestCase("filter", "use box-shadow, opacity or an image")]
-    [TestCase("backdrop-filter", "use box-shadow, opacity or an image")]
+    [TestCase("backdrop-filter", "filter applies to the box itself; backdrop-filter needs what is behind it")]
     [TestCase("columns", "use display: flex")]
     public void UnsupportedPropertyReportsWithAlternative(string name, string alternative)
     {

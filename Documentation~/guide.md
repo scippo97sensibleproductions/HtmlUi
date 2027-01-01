@@ -582,7 +582,7 @@ The *focus* is on the element that gets the keyboard and gamepad input. These at
 | `tabindex="0"` | makes any element focusable. With `-1` it gets the focus only by a click, from C#, or as a place to drop on |
 | `<label for="id">` | a click on it clicks that control |
 
-Buttons, inputs, selects and links with an `href` can have the focus. Arrows, WASD, the d-pad and the stick move it to the nearest control. At the edge nothing happens. In a list made with `AddList`, up and down go through all rows before they leave the list. Tab and Shift+Tab follow the order of the page.
+Buttons, inputs, textareas, selects, summaries and links with an `href` can have the focus. A `<summary>` is focusable, and pressing it toggles its `<details>`. Arrows, WASD, the d-pad and the stick move it to the nearest control. At the edge nothing happens. In a list made with `AddList`, up and down go through all rows before they leave the list. Tab and Shift+Tab follow the order of the page.
 
 **Choose one highlight.** With `data-focus-on-hover`, the mouse moves the focus, and you style only `:focus`. Without it, style `:hover` for the mouse and `:focus-visible` for keys and gamepad. Do not mix the two, because the player then sees two highlights. Leave `data-focus-on-hover` out when the focus itself chooses something.
 
@@ -601,11 +601,17 @@ All events use `AddEventListener(name, e => ...)`:
 | `scroll` | a box was scrolled |
 | `pointerdown`, `pointerup`, `pointerenter`, `pointerleave` | raw pointer |
 | `pointermove` | the pointer moved; not while something is dragged |
+| `dblclick` | the pointer was pressed twice quickly on the same element |
+| `contextmenu` | the secondary button was pressed (`e.Button` is 1) |
+| `animationend`, `transitionend` | an animation or transition finished. `e.AnimationName` resp. `e.PropertyName` names it |
+| `toggle` | a `<details>` opened or closed (on the `<details>` element) |
 | `dragstart`, `dragenter`, `dragover`, `dragleave`, `drop`, `dragend` | an element with `draggable="true"` is moved |
 
 - `e.X` and `e.Y` are the position of pointer and drag events, in CSS px from the top left corner of the page.
 - `e.PreventDefault()` stops what the page would do next. `e.StopPropagation()` keeps the event from the parents.
-- `focus`, `blur`, `scroll` and `close` do not go to the parents. Listen on the element itself.
+- `focus`, `blur`, `scroll`, `close`, `toggle`, `animationend` and `transitionend` do not go to the parents. Listen on the element itself.
+
+In a text field, a double-click selects the word under the pointer, and Ctrl+Z / Ctrl+Y undo and redo typing (also in a `<textarea>`). From C#, `page.ScrollTo(element, x, y)` scrolls a box to a position (clamped to its range) and `page.ScrollIntoView(element)` shows an outermost element by scrolling its ancestors; both are false when nothing needs to move.
 
 **Game keys while typing.** While a text field is edited, letters belong to the field, and WASD must not move the player: `if (page.EditedField == null && isMovePressed) MovePlayer();`.
 
@@ -812,18 +818,16 @@ For any other place, write your own `IResourceLoader`. It must answer at once, s
 | Missing | Instead |
 |---|---|
 | JavaScript | C# |
-| `<textarea>`, `<table>`, `<svg>`, `<video>` | one `input` per line; a grid; a picture; a `runtime:` texture |
-| `multiple` and `size` on `<select>`, `<optgroup>` | checkboxes; a disabled `<option>` as a heading |
-| `float`, `position: sticky` | flex or grid; an own box outside the scrolling one |
-| the shorthands `grid` and `grid-template`, named lines, `grid-template-areas`, `grid-area`, `subgrid`, `fit-content()` | `grid-template-columns` and `grid-template-rows`; line numbers in `grid-column` and `grid-row`; an own `display: grid` inside; `minmax()` |
-| `filter`, `backdrop-filter`, `mix-blend-mode` | a half transparent background, a prepared picture |
-| dashed, dotted and double borders | `border-image` |
+| `<video>` | a `runtime:` texture |
+| `multiple` and `size` on `<select>` | checkboxes |
+| `float` | flex or grid |
+| the shorthands `grid` and `grid-template`, named lines, `subgrid`, `fit-content()` | `grid-template-columns`, `grid-template-rows` and `grid-template-areas`; line numbers in `grid-column` and `grid-row`; an own `display: grid` inside; `minmax()` |
+| `backdrop-filter`, `mix-blend-mode` | `filter` applies to the box itself; a half transparent background, a prepared picture |
 | elliptical corners, `10px / 5px` in `border-radius` | one radius per corner. `%` counts from the width of the box, so `50%` is a circle only on a square; use `999px` for a pill |
 | `mask-image` with a picture or several masks | one gradient, or a picture with transparent parts. The mask cuts the background colour and gradients, not background pictures |
-| `clip-path` shapes other than `polygon()` | `polygon()`. Its edges are not smooth, and it cannot be animated |
+| `clip-path` shapes `rect()`, `xywh()`, `path()`, `url()` | `polygon()`, `circle()`, `ellipse()` or `inset()`. Edges are not smooth, and shapes cannot be animated |
 | 3D transforms | `scale()`, `skew()` |
 | `line-clamp` | one line with `white-space: nowrap; overflow: hidden; text-overflow: ellipsis` |
-| `::placeholder` | `:placeholder-shown` |
 | `@import`, `@supports`, `@layer`, `@container` | another `<link>`; plain rules |
 | `.woff`, `.woff2` and `.otf` fonts | `.ttf` |
 
@@ -875,6 +879,11 @@ It names the file, the line and column, the code, the problem and a hint. Fix on
 | LOAD005 | the file is longer than 10 million characters | split it |
 | TEXT001 | too many different letters and font sizes at once, so some are missing | fewer or smaller font sizes |
 | TEXT002 | a font file is damaged, so letters or their spacing are missing | replace the file |
+| LINT001 | check --lint clip: content overflows its box with `overflow: visible`, so it spills instead of scrolling | give the box `overflow: auto` (or room) |
+| LINT002 | check --lint contrast: text colour is too close to the colours behind it | darken the text or the background |
+| LINT003 | check --lint glyph: no font in the chain can draw a character, so it shows as a box | add a font that has it, or remove the character |
+| LINT004 | check --lint thrash: an animation or transition moves a layout property every frame | animate `transform` or `opacity` instead |
+| LINT005 | check --lint reachability: a control exists but Tab and directional navigation cannot reach it | remove `disabled`/negative `tabindex`, or show it |
 
 The LIST messages need the list of your game, so they appear only in Unity. So do the messages about pictures.
 
@@ -915,13 +924,18 @@ A browser is a good reference for layout. It does not show the focus of a gamepa
 ## 12. Use the command-line tool
 
 ```
-htmlui.ps1 render <page.html> -o out.png [--size 1920x1080] [--time 0.5] [--input "down submit"] [--language it.txt]
-htmlui.ps1 check  <page.html> [--strict]
+htmlui.ps1 render <page.html> -o out.png [--size 1920x1080] [--time 0.5] [--input "down submit"] [--language it.txt] [--overlay box|focus|all]
+htmlui.ps1 check  <page.html> [--strict] [--format text|json|sarif] [--lint clip|contrast|glyph|thrash|reachability|all]
+htmlui.ps1 diff <expected.png> <actual.png> [-o diff.png] [--tolerance 2] [--fail-above 0.5]
+htmlui.ps1 inspect <page.html> [--selector css] [--at x,y] [--format text|json]
+htmlui.ps1 watch <page.html> -o out.png
 htmlui.ps1 texts  <folder> -o <language>.txt [--code <C# folder>]
 htmlui.ps1 reference -o Documentation~/css-reference.md
 
-render and check also take: [--root folder] [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
+render, check and inspect also take: [--root folder] [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
 ```
+
+The same tool also ships as a .NET tool: `dotnet tool install -g HtmlUi.Cli`, then run `htmlui`. The core layers are NuGet packages (`HtmlUi.Dom`, `HtmlUi.Css`, `HtmlUi.Text`, `HtmlUi.Layout`, `HtmlUi.Paint`, `HtmlUi.Engine`, `HtmlUi.Raster`) for Unity-free hosts.
 
 ### Draw a page: render
 
@@ -953,6 +967,25 @@ These options show a state that C# or a click would set. They can be repeated:
 
 `--root` names the folder that paths starting with `/` refer to, and that no path can leave. Without it, this is the nearest folder called `ui` around the page, so that `ui/shop/shop.html` can use `../shared/base.css`. A page that is in no `ui` folder has its own folder as the root.
 
+`--overlay box|focus|all` draws the layout over the picture: cyan border boxes, magenta padding boxes, and a yellow frame on the focused control. Use it to see why a box sits where it does, or which control has the focus.
+
+### Compare pictures: diff
+
+`diff` scores two same-size PNGs (percent of different pixels, mean and max error), optionally writes a visualisation with `-o` (magenta where they differ), and fails (exit 1) when the percent is above `--fail-above` (default 0). `--tolerance` (per channel, 0–255, default 2) ignores small differences. In CI:
+
+```powershell
+htmlui.ps1 render menu.html -o menu.png
+htmlui.ps1 diff expected-menu.png menu.png --fail-above 0.5
+```
+
+### Ask why: inspect
+
+`inspect` loads a page with a cascade trace on and describes one element: its box, its computed style, the rules that matched it (specificity, order, origin), the winning declarations, and its custom properties. Ask by `--selector "#play"` or by point `--at 960,540` (the element a click there would hit). `--format json` gives the same as JSON for scripts.
+
+### Watch a page: watch
+
+`watch` renders once, then renders again after every burst of saves under the page's root folder (debounced, 300 ms), until Ctrl-C. Works with any image viewer that reloads changed files; no Unity needed.
+
 ### Test a page in a build: check
 
 `check` prints messages and sets the exit code: 0 without errors, 1 with errors, 64 for a wrong command line. With `--strict`, warnings give exit code 2.
@@ -962,6 +995,20 @@ These options show a state that C# or a click would set. They can be repeated:
 ```powershell
 htmlui.ps1 check pause.html --strict
 ```
+
+`--format json` and `--format sarif` write the messages as JSON or SARIF instead of lines, so editors and CI step summaries can annotate them; the exit codes stay the same.
+
+`--lint` adds opt-in warnings for things that render but behave badly (see [section 9](#9-fix-messages-by-code) for the codes):
+
+| Lint | Warns when |
+|---|---|
+| `clip` | content overflows its box with `overflow: visible`, so it spills instead of scrolling |
+| `contrast` | text colour is too close to the solid colours behind it (WCAG ratio, 4.5 or 3 for large text) |
+| `glyph` | no font in the chain can draw a character, so it shows as a box |
+| `thrash` | an animation or transition moves a layout property every frame |
+| `reachability` | a focusable control cannot be reached by Tab or directional navigation |
+
+`--lint all` runs every lint. Lints never fail a build by themselves; use `--strict` for that.
 
 ### Collect texts and write the reference
 

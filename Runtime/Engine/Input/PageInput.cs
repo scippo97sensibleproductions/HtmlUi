@@ -32,6 +32,10 @@ internal sealed class PageInput
     private Element? hoveredControl;
     private float pointerX;
     private float pointerY;
+    private double nowSeconds;
+
+    /// <summary>The page time of the current frame, for telling a double click from two single ones.</summary>
+    public void SetTime(double timeSeconds) => nowSeconds = timeSeconds;
 
     /// <summary>Wires focus, pointer, scrolling, forms and clicks; focus changes also start/end text editing.</summary>
     public PageInput(Document document, Func<PaintOrder?> paintOrder)
@@ -115,7 +119,7 @@ internal sealed class PageInput
         }
         if (forms.Dragged is { } control)
         {
-            if (TryGetLocal(control.GetBox(), out float localX, out _)) forms.Drag(localX);
+            if (TryGetLocal(control.GetBox(), out float localX, out float localY)) forms.Drag(localX, localY);
             return;
         }
         if (drag.PointerMove(x, y))
@@ -138,9 +142,12 @@ internal sealed class PageInput
         if (drag.PointerDown()) return;
         selects.Press(pointer.Hovered, UnderPointer);
         if (button == 0 && TryDragScrollbar(UnderPointer)) return;
-        if (!pointer.Down(button) || button != 0 || pointer.Hovered is not { } hovered) return;
+        if (!pointer.Down(button, nowSeconds) || button != 0 || pointer.Hovered is not { } hovered) return;
         FocusNearest(hovered, visible: false);
-        if (hovered.Closest(FocusRules.IsFocusTarget) is { } control && TryGetLocal(control.GetBox(), out float x, out _)) forms.Press(control, x);
+        if (hovered.Closest(FocusRules.IsFocusTarget) is { } control && TryGetLocal(control.GetBox(), out float x, out float y))
+        {
+            if (pointer.WasDoubleClick) forms.PressWord(control, x, y); else forms.Press(control, x, y);
+        }
         if (forms.Dragged == null && !selects.IsOpen) drag.Press(hovered, pointerX, pointerY);
     }
 

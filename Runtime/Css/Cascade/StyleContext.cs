@@ -7,6 +7,7 @@ internal readonly record struct StyleContext(
     DeclarationBlock? StyleText,
     double? Fraction,
     StyleSlot? Parent,
-    int ParentVersion,
+    int ParentInheritedVersion,
     bool IsParentRendered,
-    float RootFontSize);
+    float RootFontSize,
+    string DirAttribute = "");

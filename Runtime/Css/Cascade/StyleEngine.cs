@@ -46,6 +46,15 @@ public sealed class StyleEngine
     /// <summary>True while styles change by time alone.</summary>
     public bool HasRunningAnimations => animator.IsRunning;
 
+    /// <summary>When set, every restyle appends a cascade snapshot here (see <see cref="CascadeTrace"/>).</summary>
+    public CascadeTrace? Trace { get; set; }
+
+    /// <summary>Boxes recomputed by the last Update that restyled.</summary>
+    public int LastRestyled { get; private set; }
+
+    /// <summary>Boxes the last Update kept from cache.</summary>
+    public int LastSkipped { get; private set; }
+
     /// <summary>Turns addresses in style attributes, which are relative to the page, into ones that are valid everywhere.</summary>
     public Func<string, string>? ResolveUrl
     {
@@ -95,6 +104,7 @@ public sealed class StyleEngine
         resolver.ViewportHeight = environment.Height;
 
         var changes = dirty & ~DirtyKind.Style;
+        LastRestyled = LastSkipped = 0;
         var siblings = new SiblingIndex();
         animator.Clear();
         foreach (var element in document.Elements) changes |= Restyle(element, siblings, timeSeconds);
@@ -136,7 +146,7 @@ public sealed class StyleEngine
         // The options of a select are inside its list, not inside the closed control.
         bool isInPicker = element.ParentElement is { } around && FormControls.IsSelect(around);
         var parentSlot = isInPicker ? parent!.PickerSlot : parent?.MainSlot;
-        var context = ContextBelow(parentSlot, isInPicker ? parent!.IsPickerRendered : parent is not { IsRendered: false }, inlineStyles.Of(element), FractionOf(element));
+        var context = ContextBelow(parentSlot, isInPicker ? parent!.IsPickerRendered : parent is not { IsRendered: false }, inlineStyles.Of(element), FractionOf(element), element.GetAttribute("dir") ?? "");
         var changes = Restyle(element, PseudoElement.None, styles.MainSlot, context, siblings, time);
         var main = styles.Main = styles.MainSlot.Style.Current!;
         styles.IsRendered = context.IsParentRendered && main.Display != Display.None;
@@ -147,6 +157,10 @@ public sealed class StyleEngine
         changes |= Restyle(element, PseudoElement.After, styles.AfterSlot, pseudoContext, siblings, time);
         styles.Before = styles.BeforeSlot.Current;
         styles.After = styles.AfterSlot.Current;
+        changes |= Restyle(element, PseudoElement.Placeholder, styles.PlaceholderSlot, pseudoContext, siblings, time);
+        changes |= Restyle(element, PseudoElement.Selection, styles.SelectionSlot, pseudoContext, siblings, time);
+        styles.Placeholder = styles.PlaceholderSlot.Current;
+        styles.Selection = styles.SelectionSlot.Current;
         if (FormControls.IsSelect(element)) changes |= RestylePicker(element, styles, siblings, time);
         if (ChangesContent(changes)) element.MarkContentChanged();
         return changes;
@@ -165,19 +179,19 @@ public sealed class StyleEngine
         return styles.IsPickerRendered == wasRendered ? changes : changes | DirtyKind.Structure;
     }
 
-    /// <summary>These boxes exist only when a rule gives them content.</summary>
-    private static bool NeedsContent(PseudoElement pseudo) => pseudo is not (PseudoElement.None or PseudoElement.Picker);
+    /// <summary>Before/after exist only when a rule gives them content; placeholder and selection are styles, not boxes.</summary>
+    private static bool NeedsContent(PseudoElement pseudo) => pseudo is PseudoElement.Before or PseudoElement.After;
 
     /// <summary>True for changes after which the element and what is around it need a new layout.</summary>
     internal static bool ChangesContent(DirtyKind changes) => (changes & (DirtyKind.Layout | DirtyKind.Structure)) != 0;
 
     /// <summary>Sliders and progress bars give their position to CSS as --value, from 0 to 1.</summary>
     private static double? FractionOf(Element element)
-        => FormControls.IsRange(element) || element.TagName == "progress" ? RangeValue.Of(element).Fraction : null;
+        => FormControls.IsRange(element) || element.TagName is "progress" or "meter" ? RangeValue.Of(element).Fraction : null;
 
     /// <summary>The context a child (or pseudo-element) is styled under: parent slot, its version, and rendered state.</summary>
-    private StyleContext ContextBelow(StyleSlot? parent, bool isParentRendered, DeclarationBlock? StyleText, double? fraction)
-        => new(rules, StyleText, fraction, parent, parent?.Style.Version ?? 0, isParentRendered, resolver.RootFontSize);
+    private StyleContext ContextBelow(StyleSlot? parent, bool isParentRendered, DeclarationBlock? styleText, double? fraction, string dirAttribute = "")
+        => new(rules, styleText, fraction, parent, parent?.Style.InheritedVersion ?? 0, isParentRendered, resolver.RootFontSize, dirAttribute);
 
     /// <summary>Restyles one box (main or pseudo) when its <see cref="StyleSlot"/> says the inputs changed.</summary>
     private DirtyKind Restyle(Element element, PseudoElement pseudo, StyleSlot slot, in StyleContext context, SiblingIndex siblings, double time)
@@ -188,15 +202,52 @@ public sealed class StyleEngine
         var changes = DirtyKind.None;
         if (slot.TakeOver(blocks, context))
         {
+            LastRestyled++;
             var parent = context.Parent?.Style.Current;
             var style = Compute(pseudo, context, parent);
+            if (Trace != null) Trace.Add(Snapshot(element, pseudo));
             bool isRendered = context.IsParentRendered && style is { Display: not Display.None };
             // Hardly any element has ::before or ::after, so nothing is kept for those that never did.
             if (style == null && slot.Current == null) return changes;
             changes = slot.Style.Restyle(style, isRendered, time, spec => keyframes.Resolve(spec, values, style!, parent));
+            slot.Style.DispatchEndEvents(element);
         }
+        else LastSkipped++;
         if (slot.Current != null) animator.Track(element, pseudo, slot.Style);
         return changes;
+    }
+
+    /// <summary>A text snapshot of the current cascade scratch, for the trace.</summary>
+    private CascadeTraceEntry Snapshot(Element element, PseudoElement pseudo)
+    {
+        var matched = new List<string>(blocks.Count);
+        foreach (var block in blocks)
+            matched.Add($"specificity={block.Specificity} order={block.Order} ua={block.IsUserAgent} declarations={block.Block.Properties.Length}");
+        var winners = new List<string>();
+        var seenWinners = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var winner in values.Winners)
+        {
+            if (winner == null) continue;
+            string line = $"{winner.Property.Name}: {winner.Value}{(winner.Important ? " !important" : "")} ({winner.Source.Source}:{winner.Source.Line})";
+            if (seenWinners.Add(line)) winners.Add(line);
+        }
+        var variables = new List<string>(values.Variables.Count);
+        foreach (var pair in values.Variables) variables.Add($"{pair.Key}: {pair.Value}");
+        return new CascadeTraceEntry
+        {
+            Element = element,
+            Pseudo = pseudo switch
+            {
+                PseudoElement.Before => "before",
+                PseudoElement.After => "after",
+                PseudoElement.Picker => "picker",
+                PseudoElement.PickerIcon => "picker-icon",
+                _ => "",
+            },
+            Matched = matched,
+            Winners = winners,
+            Variables = variables,
+        };
     }
 
     /// <summary>The style from the collected blocks. A pseudo-element exists only when one of them gives it content.</summary>
@@ -205,7 +256,7 @@ public sealed class StyleEngine
         if (NeedsContent(pseudo) && blocks.Count == 0) return null;
         values.Fill(blocks, context.StyleText);
         if (context.Fraction is { } fraction) values.Variables["--value"] = fraction.ToString("0.######", CultureInfo.InvariantCulture);
-        var style = resolver.Resolve(values.Winners, values.Variables, parent);
+        var style = resolver.Resolve(values.Winners, values.Variables, parent, dir: context.DirAttribute);
         return !NeedsContent(pseudo) || style.Content != null ? style : null;
     }
 }

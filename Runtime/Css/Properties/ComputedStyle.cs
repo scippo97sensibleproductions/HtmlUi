@@ -37,6 +37,9 @@ public sealed class ComputedStyle
     /// <summary>0 (invisible) to 1; multiplies into descendants (no offscreen group).</summary>
     public float Opacity { get; internal set; } = 1f;
 
+    /// <summary>Colour and blur operations applied to the whole rendered box and its descendants.</summary>
+    public CssFilters Filter { get; internal set; } = CssFilters.None;
+
     /// <summary>Used width, before layout clamps (min/max, box-sizing).</summary>
     public Length Width { get; internal set; } = Length.Auto;
 
@@ -118,11 +121,23 @@ public sealed class ComputedStyle
     /// <summary>Space between columns of a flex container.</summary>
     public Length ColumnGap { get; internal set; } = Length.Zero;
 
+    /// <summary>Space between table cells (border-spacing); 0 outside tables.</summary>
+    public Length BorderSpacing { get; internal set; } = Length.Zero;
+
+    /// <summary>True for border-collapse: collapse (shared cell borders).</summary>
+    public bool BorderCollapse { get; internal set; }
+
     /// <summary>Written columns of a grid.</summary>
     public GridTemplate GridTemplateColumns { get; internal set; } = GridTemplate.None;
 
     /// <summary>Written rows of a grid.</summary>
     public GridTemplate GridTemplateRows { get; internal set; } = GridTemplate.None;
+
+    /// <summary>Named areas of a grid (grid-template-areas).</summary>
+    public GridAreas GridTemplateAreas { get; internal set; } = GridAreas.None;
+
+    /// <summary>The area a grid child names (grid-area), or "" when it names none.</summary>
+    public string GridArea { get; internal set; } = "";
 
     /// <summary>Sizes of the columns a grid adds, used in turn.</summary>
     public ImmutableArray<GridTrackSize> GridAutoColumns { get; internal set; } = [GridTrackSize.Auto];
@@ -166,6 +181,9 @@ public sealed class ComputedStyle
     /// <summary>True for italic/oblique faces.</summary>
     public bool Italic { get; internal set; }
 
+    /// <summary>True when digits take one shared width, so numbers do not jitter as they change (tabular-nums).</summary>
+    public bool TabularNums { get; internal set; }
+
     /// <summary>Line height in px, or null for the font's normal height. A factor follows the font size.</summary>
     public float? LineHeight => SpecifiedLineHeight.For(FontSize);
 
@@ -175,11 +193,20 @@ public sealed class ComputedStyle
     /// <summary>Extra space added after every space character.</summary>
     public float WordSpacing { get; internal set; }
 
+    /// <summary>Reading direction (direction: rtl flips the flex/grid main axis and text alignment).</summary>
+    public Direction Direction { get; internal set; } = Direction.Ltr;
+
     /// <summary>Horizontal placement of each line inside its block.</summary>
     public TextAlign TextAlign { get; internal set; } = TextAlign.Left;
 
     /// <summary>Whitespace handling and wrapping rules.</summary>
     public WhiteSpace WhiteSpace { get; internal set; } = WhiteSpace.Normal;
+
+    /// <summary>Whether an unbreakable word may break to fit.</summary>
+    public OverflowWrap OverflowWrap { get; internal set; } = OverflowWrap.Normal;
+
+    /// <summary>How words may break.</summary>
+    public WordBreak WordBreak { get; internal set; } = WordBreak.Normal;
 
     /// <summary>Case applied to the text before shaping.</summary>
     public TextTransform TextTransform { get; internal set; } = TextTransform.None;

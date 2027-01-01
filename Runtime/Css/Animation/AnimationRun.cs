@@ -15,6 +15,11 @@ internal sealed class AnimationRun(AnimationSpec spec)
     /// <summary>False while the animation waits or after it ended without a fill mode.</summary>
     public bool IsActive { get; private set; }
 
+    private bool wasRunning;
+
+    /// <summary>True only for the Advance call on which the animation stopped running by reaching its end.</summary>
+    public bool JustFinished { get; private set; }
+
     /// <summary>True when time alone can still change something.</summary>
     public bool IsRunning => !spec.Paused && !AnimationTiming.IsFinished(spec, elapsed);
 
@@ -25,6 +30,9 @@ internal sealed class AnimationRun(AnimationSpec spec)
     public bool Advance(double seconds)
     {
         if (!spec.Paused) elapsed += seconds;
+        bool running = IsRunning;
+        JustFinished = wasRunning && !running && !spec.Paused;
+        wasRunning = running;
         bool wasActive = IsActive;
         IsActive = AnimationTiming.TryGetProgress(spec, elapsed, out float progress);
         bool changed = IsActive != wasActive;

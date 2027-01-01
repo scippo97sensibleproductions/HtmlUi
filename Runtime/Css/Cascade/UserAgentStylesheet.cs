@@ -13,7 +13,7 @@ internal static class UserAgentStylesheet
         }
 
         /* Block containers and flow content. */
-        html, body, div, p, h1, h2, h3, h4, h5, h6, ul, ol, section, header, footer, main, nav, article, aside, hr, dialog, form, li {
+        html, body, div, p, h1, h2, h3, h4, h5, h6, ul, ol, section, header, footer, main, nav, article, aside, hr, dialog, form, li, details, summary {
             display: block;
         }
 
@@ -42,6 +42,16 @@ internal static class UserAgentStylesheet
 
         /* Links with a destination are blue, underlined and pointable. */
         a[href] { color: #0000ee; text-decoration-line: underline; cursor: pointer; }
+
+        /* Tables: rows of cells; captions sit on top. */
+        table { display: table; border-collapse: separate; border-spacing: 2px; }
+        caption { display: table-caption; text-align: center; }
+        thead { display: table-header-group; }
+        tbody { display: table-row-group; }
+        tfoot { display: table-footer-group; }
+        tr { display: table-row; }
+        td, th { display: table-cell; padding: 1px 2px; }
+        th { font-weight: bold; text-align: center; }
 
         /* A rule separates content with a grey line and breathing room. */
         hr { border: 1px solid #808080; margin: 0.5em auto; color: #808080; }
@@ -94,10 +104,25 @@ internal static class UserAgentStylesheet
         input[type=radio i] { border-radius: 50%; }
         input[type=checkbox i]:checked, input[type=radio i]:checked { background-color: #0075ff; }
         input[type=hidden i] { display: none; }
-        input:placeholder-shown { color: #757575; }
+        input:placeholder-shown, textarea:placeholder-shown { color: #757575; }
+        textarea {
+            display: inline-block;
+            box-sizing: border-box;
+            width: 200px;
+            height: 72px;
+            margin: 2px;
+            padding: 2px 4px;
+            border: 1px solid #767676;
+            background-color: white;
+            color: black;
+            font-family: sans-serif;
+            font-size: 13.333px;
+            white-space: pre-wrap;
+            overflow: auto;
+        }
 
         /* --value is where a slider or progress bar stands, from 0 to 1: ::before is the filled part, ::after the thumb. */
-        input[type=range i], progress {
+        input[type=range i], progress, meter {
             display: inline-block;
             position: relative;
             box-sizing: border-box;
@@ -109,8 +134,8 @@ internal static class UserAgentStylesheet
             background-color: #cccccc;
             overflow: visible;
         }
-        progress { width: 160px; }
-        input[type=range i]::before, progress::before {
+        progress, meter { width: 160px; }
+        input[type=range i]::before, progress::before, meter::before {
             content: "";
             position: absolute;
             left: 0;
@@ -177,9 +202,15 @@ internal static class UserAgentStylesheet
         option { display: block; padding: 1px 6px; white-space: nowrap; cursor: default; }
         option:focus { background-color: #0075ff; color: white; outline-offset: -2px; }
         option:disabled { color: #a0a0a0; }
+        optgroup { display: block; font-weight: 700; padding: 1px 6px; white-space: nowrap; cursor: default; }
+        optgroup option { padding-left: 18px; }
+
+        /* A closed details shows only its summary; clicking the summary toggles it. */
+        details:not([open]) > *:not(summary) { display: none; }
+        summary { cursor: pointer; }
 
         /* Images sit inline and clip; labels wait for their control. */
-        img { display: inline-block; overflow: hidden; }
+        img, svg { display: inline-block; overflow: hidden; }
         label { cursor: default; }
 
         /* An open dialog centres itself and covers the page flow. */

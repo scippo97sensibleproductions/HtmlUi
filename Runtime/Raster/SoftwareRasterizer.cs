@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using HtmlUi.Css;
 using HtmlUi.Paint;
@@ -41,25 +42,47 @@ public sealed class SoftwareRasterizer
 
         int h = target.Height;
         int bandHeight = Math.Max(1, (h + Bands - 1) / Bands);
+
+        // Bin triangles into the bands their height touches, in batch order, so a band visits only its own triangles
+        // instead of every triangle on the page. Per-band order is unchanged, so blending is unchanged.
+        var bins = new List<(int Batch, int Ti)>[frames.Length][];
+        for (int layer = 0; layer < bins.Length; layer++)
+        {
+            bins[layer] = new List<(int, int)>[Bands];
+            for (int band = 0; band < Bands; band++) bins[layer][band] = [];
+        }
+        for (int bi = 0; bi < list.Batches.Count; bi++)
+        {
+            var batch = list.Batches[bi];
+            if ((uint)batch.Layer >= (uint)bins.Length) continue;
+            int start = Math.Max(0, batch.IndexStart);
+            int end = Math.Min(batch.IndexStart + batch.IndexCount, list.IndexCount);
+            for (int ti = start; ti + 2 < end; ti += 3)
+            {
+                int ia = list.IndexAt(ti), ib = list.IndexAt(ti + 1), ic = list.IndexAt(ti + 2);
+                if ((uint)ia >= (uint)vertexCountForBand || (uint)ib >= (uint)vertexCountForBand || (uint)ic >= (uint)vertexCountForBand) continue;
+                double minY = Math.Min(list.VertexAt(ia).Y, Math.Min(list.VertexAt(ib).Y, list.VertexAt(ic).Y));
+                double maxY = Math.Max(list.VertexAt(ia).Y, Math.Max(list.VertexAt(ib).Y, list.VertexAt(ic).Y));
+                if (!double.IsFinite(minY) || !double.IsFinite(maxY)) continue;
+                int lo = Math.Clamp((int)Math.Floor(minY) / bandHeight, 0, Bands - 1);
+                int hi = Math.Clamp(((int)Math.Ceiling(maxY) - 1) / bandHeight, 0, Bands - 1);
+                for (int band = lo; band <= hi; band++) bins[batch.Layer][band].Add((bi, ti));
+            }
+        }
+
         void DrawBand(int band, int layer)
         {
+            if ((uint)band >= (uint)Bands || (uint)layer >= (uint)bins.Length) return;
             int y0 = band * bandHeight;
             int y1 = Math.Min(h, y0 + bandHeight);
             if (y0 >= y1) return;
-            for (int bi = 0; bi < list.Batches.Count; bi++)
+            foreach (var (bi, ti) in bins[layer][band])
             {
                 var batch = list.Batches[bi];
-                if (batch.Layer != layer) continue;
                 FrameBuffer? shown = batch.Texture.Kind == TextureKind.Layer ? frames[batch.Texture.Id] : null;
                 RasterTexture tex = batchHas[bi] ? batchTex[bi] : noTex;
-                int start = Math.Max(0, batch.IndexStart);
-                int end = Math.Min(batch.IndexStart + batch.IndexCount, list.IndexCount);
-                for (int ti = start; ti + 2 < end; ti += 3)
-                {
-                    int ia = list.IndexAt(ti), ib = list.IndexAt(ti + 1), ic = list.IndexAt(ti + 2);
-                    if ((uint)ia >= (uint)vertexCountForBand || (uint)ib >= (uint)vertexCountForBand || (uint)ic >= (uint)vertexCountForBand) continue;
-                    TriangleRasterizer.Draw(list.VertexAt(ia), list.VertexAt(ib), list.VertexAt(ic), tex, shown, frames[layer], y0, y1);
-                }
+                int ia = list.IndexAt(ti), ib = list.IndexAt(ti + 1), ic = list.IndexAt(ti + 2);
+                TriangleRasterizer.Draw(list.VertexAt(ia), list.VertexAt(ib), list.VertexAt(ic), tex, shown, frames[layer], y0, y1);
             }
         }
 

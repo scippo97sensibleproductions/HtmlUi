@@ -29,6 +29,7 @@ internal sealed class StyleAnimator
         {
             var (element, pseudo, style) = running[i];
             var moved = style.Tick(time, out bool changedInherited);
+            style.DispatchEndEvents(element);
             if (StyleEngine.ChangesContent(moved)) element.MarkContentChanged();
             changes |= moved;
             if (changedInherited && pseudo is PseudoElement.None or PseudoElement.Picker && element.FirstElementChild != null) changes |= DirtyKind.Style;

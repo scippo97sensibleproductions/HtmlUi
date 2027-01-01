@@ -8,7 +8,7 @@ namespace HtmlUi.Text;
 public static class TextShaper
 {
     /// <summary>Shapes text[start..start+length] with the stack at the given size and spacing.</summary>
-    public static ShapedText Shape(string text, int start, int length, FontChain? stack, float fontSize, float letterSpacing, float wordSpacing)
+    public static ShapedText Shape(string text, int start, int length, FontChain? stack, float fontSize, float letterSpacing, float wordSpacing, bool tabularNums = false)
     {
         if (text is null || length <= 0 || stack is null) return Empty();
         start = Math.Clamp(start, 0, text.Length);
@@ -16,6 +16,7 @@ public static class TextShaper
         if (end <= start) return Empty();
 
         List<ShapedGlyph> glyphs = [];
+        Dictionary<FontFace, float>? digitWidths = tabularNums ? [] : null;
         float pen = 0f;
         FontFace? prevFace = null;
         int prevGlyph = 0;
@@ -31,6 +32,21 @@ public static class TextShaper
                 float kern = havePrev && ReferenceEquals(prevFace, face) ? face.Kerning(prevGlyph, glyph) : 0f;
                 pen += kern * fontSize;
                 float advance = face.Advance(glyph) * fontSize;
+                // Tabular numbers: every ASCII digit takes the widest digit advance of its face (there is no tnum feature yet).
+                if (digitWidths != null && cp is >= '0' and <= '9')
+                {
+                    if (!digitWidths.TryGetValue(face, out float shared))
+                    {
+                        shared = advance;
+                        for (char d = '1'; d <= '9'; d++)
+                        {
+                            var (digitFace, digitGlyph) = stack.Find(d);
+                            if (ReferenceEquals(digitFace, face)) shared = Math.Max(shared, face.Advance(digitGlyph) * fontSize);
+                        }
+                        digitWidths[face] = shared;
+                    }
+                    advance = shared;
+                }
                 glyphs.Add(new ShapedGlyph(face, glyph, pen, advance, i));
                 pen += advance;
                 prevFace = face;

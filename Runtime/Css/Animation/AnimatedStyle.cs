@@ -27,13 +27,55 @@ internal sealed class AnimatedStyle
     /// <summary>Grows whenever a value changes, which tells children that inherit from it.</summary>
     public int Version { get; private set; }
 
+    /// <summary>Grows only when an inherited value (or a custom property) changes, so paint-only parent changes keep children's cached styles.</summary>
+    public int InheritedVersion { get; private set; }
+
     /// <summary>True when the style can change by time alone.</summary>
     public bool IsRunning => transitions.Count > 0 || animations.Exists(static a => a.IsRunning);
+
+    /// <summary>Every property a running animation or transition touches, once each.</summary>
+    public IReadOnlyList<LonghandHandler> Moving => moving;
+
+    /// <summary>End events of finished runs, waiting to be sent to the element: (type, property or animation name).</summary>
+    public List<(string Type, string Detail)> PendingEndEvents { get; } = [];
+
+    /// <summary>Sends the collected end events to the element and forgets them.</summary>
+    public void DispatchEndEvents(Element element)
+    {
+        foreach (var (type, detail) in PendingEndEvents)
+        {
+            element.DispatchEvent(new UiEvent(type)
+            {
+                PropertyName = type == "transitionend" ? detail : null,
+                AnimationName = type == "animationend" ? detail : null,
+            });
+        }
+        PendingEndEvents.Clear();
+    }
+
+    /// <summary>Collects the end of every animation whose latest advance ended it.</summary>
+    private void CollectFinishedAnimations()
+    {
+        foreach (var animation in animations)
+            if (animation.JustFinished) PendingEndEvents.Add(("animationend", animation.Name));
+    }
+
+    /// <summary>Collects the end of every transition that is finished and not yet reported.</summary>
+    private void CollectFinishedTransitions()
+    {
+        foreach (var transition in transitions)
+        {
+            if (!transition.IsFinished || transition.EndReported) continue;
+            transition.EndReported = true;
+            PendingEndEvents.Add(("transitionend", transition.Property.Name));
+        }
+    }
 
     /// <summary>Takes over a new cascaded style, or null when there is none any more, and returns what has to be redone.</summary>
     public DirtyKind Restyle(ComputedStyle? now, bool isRendered, double time, Func<AnimationSpec, KeyframeTrack[]> tracksOf)
     {
         Advance(time);
+        CollectFinishedAnimations();
         if (now == null) return Remove();
         if (!isRendered || !wasRendered || Current == null || cascaded == null) Stop();
         else UpdateTransitions(cascaded, now, Current);
@@ -46,11 +88,13 @@ internal sealed class AnimatedStyle
         if (frame != null) WriteRuns(frame);
         if (Current != null)
         {
-            var changes = StyleUpdate.Apply(Current, frame ?? now, out bool isDifferent);
+            var changes = StyleUpdate.Apply(Current, frame ?? now, out bool isDifferent, out bool changedInherited);
             if (isDifferent) Version++;
+            if (changedInherited) InheritedVersion++;
             return changes;
         }
         Version++;
+        InheritedVersion++;
         Current = (frame ?? now).Clone();
         return DirtyKind.Structure;
     }
@@ -61,6 +105,8 @@ internal sealed class AnimatedStyle
         changedInherited = false;
         if (!Advance(time) || cascaded == null || frame == null || Current == null) return DirtyKind.None;
         foreach (var property in moving) property.Copy(cascaded, frame);
+        CollectFinishedTransitions();
+        CollectFinishedAnimations();
         transitions.RemoveAll(static t => t.IsFinished);
         WriteRuns(frame);
 
@@ -75,6 +121,7 @@ internal sealed class AnimatedStyle
         }
         if (Current.HasTransform != hadTransform) changes |= StyleUpdate.TransformAppeared;
         if (changes != DirtyKind.None) Version++;
+        if (changedInherited) InheritedVersion++;
         return changes;
     }
 
@@ -92,6 +139,7 @@ internal sealed class AnimatedStyle
     /// <summary>A changed value starts from what is visible now, so turning back halfway does not jump.</summary>
     private void UpdateTransitions(ComputedStyle before, ComputedStyle now, ComputedStyle current)
     {
+        CollectFinishedTransitions();
         transitions.RemoveAll(t => t.IsFinished || !t.LeadsTo(now));
         if (now.Transitions.Length == 0)
         {
@@ -160,7 +208,9 @@ internal sealed class AnimatedStyle
         (Current, cascaded, frame) = (null, null, null);
         wasRendered = false;
         moving.Clear();
+        PendingEndEvents.Clear();
         Version++;
+        InheritedVersion++;
         return existed ? DirtyKind.Structure : DirtyKind.None;
     }
 }

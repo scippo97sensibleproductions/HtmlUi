@@ -97,6 +97,9 @@ public sealed class LayoutBox
     /// <summary>Natural size of an img or video; null for every other box.</summary>
     internal ReplacedSize? Replaced { get; set; }
 
+    /// <summary>Parsed shapes of an svg box (viewBox + polygons in viewBox units); null for every other box.</summary>
+    internal SvgPicture? Svg { get; set; }
+
     /// <summary>Content width of a text field or slider while its style leaves the width open; null for every other box.</summary>
     internal float? FieldWidth { get; set; }
 

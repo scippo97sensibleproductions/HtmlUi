@@ -23,6 +23,13 @@ internal sealed class PointerController(Func<float, float, Element?> hitTest, Ac
     private bool isInside;
     private Element? pressed;
     private int hoverChanges;
+    private double lastDownTime = -1;
+    private float lastDownX;
+    private float lastDownY;
+    private Element? lastDownTarget;
+
+    /// <summary>True when the latest press was a double click on the same target as the one before it.</summary>
+    public bool WasDoubleClick { get; private set; }
 
     /// <summary>The innermost element under the pointer, or null.</summary>
     public Element? Hovered => hoverChain.Count > 0 ? hoverChain[0] : null;
@@ -59,11 +66,19 @@ internal sealed class PointerController(Func<float, float, Element?> hitTest, Ac
     }
 
     /// <summary>False when a listener prevented the press, which then neither clicks nor focuses nor drags.</summary>
-    public bool Down(int button)
+    public bool Down(int button, double timeSeconds = 0)
     {
         if (button is < 0 or >= ButtonCount) return false;
-        if (button == 0) Press(Hovered);
-        if (Hovered is not { } target || Send(target, "pointerdown", button)) return true;
+        WasDoubleClick = button == 0 && Hovered != null && Hovered == lastDownTarget
+            && timeSeconds > lastDownTime && timeSeconds - lastDownTime <= 0.5
+            && (x - lastDownX) * (x - lastDownX) + (y - lastDownY) * (y - lastDownY) <= 16f;
+        if (button == 0) { (lastDownTime, lastDownX, lastDownY, lastDownTarget) = (timeSeconds, x, y, Hovered); Press(Hovered); }
+        if (Hovered is not { } target || Send(target, "pointerdown", button))
+        {
+            if (button == 1 && Hovered is { } menuTarget) Send(menuTarget, "contextmenu", button);
+            if (WasDoubleClick && Hovered is { } clickTarget) Send(clickTarget, "dblclick", button);
+            return true;
+        }
         if (button == 0) pressed = null;
         return false;
     }

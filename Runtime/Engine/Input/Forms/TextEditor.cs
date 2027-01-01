@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace HtmlUi.Engine;
 
@@ -24,6 +25,13 @@ internal sealed class TextEditor
     /// <summary>Which texts can come out of typing; null for all.</summary>
     public Func<string, bool>? AcceptsText { get; init; }
 
+    /// <summary>True for a multi-line field: line breaks are kept and caret moves cross lines.</summary>
+    public bool Multiline { get; init; }
+
+    private const int MaxHistory = 100;
+    private readonly List<(string Text, int Caret, int Anchor)> undoStack = [];
+    private readonly List<(string Text, int Caret, int Anchor)> redoStack = [];
+
     /// <summary>Selection start (left).</summary>
     public int Start => Math.Min(Caret, Anchor);
 
@@ -43,12 +51,49 @@ internal sealed class TextEditor
         if (Text == text) return;
         Text = text;
         Caret = Anchor = text.Length;
+        undoStack.Clear();
+        redoStack.Clear();
+    }
+
+    /// <summary>Restores the text and caret from before the last edit; false when there is nothing to undo.</summary>
+    public bool Undo()
+    {
+        if (undoStack.Count == 0) return false;
+        Push(redoStack, Snapshot());
+        Restore(Pop(undoStack));
+        return true;
+    }
+
+    /// <summary>Re-applies the last undone edit; false when there is nothing to redo.</summary>
+    public bool Redo()
+    {
+        if (redoStack.Count == 0) return false;
+        Push(undoStack, Snapshot());
+        Restore(Pop(redoStack));
+        return true;
+    }
+
+    private (string Text, int Caret, int Anchor) Snapshot() => (Text, Caret, Anchor);
+
+    private void Restore((string Text, int Caret, int Anchor) state) => (Text, Caret, Anchor) = state;
+
+    private static void Push(List<(string Text, int Caret, int Anchor)> stack, (string Text, int Caret, int Anchor) state)
+    {
+        stack.Add(state);
+        if (stack.Count > MaxHistory) stack.RemoveAt(0);
+    }
+
+    private static (string Text, int Caret, int Anchor) Pop(List<(string Text, int Caret, int Anchor)> stack)
+    {
+        var state = stack[^1];
+        stack.RemoveAt(stack.Count - 1);
+        return state;
     }
 
     /// <summary>Puts text in place of the selection, without line breaks and whatever else is not accepted. False when nothing changed.</summary>
     public bool Insert(string text)
     {
-        string accepted = string.Concat(Array.FindAll((text ?? "").ToCharArray(), c => !char.IsControl(c) && Accepts?.Invoke(c) != false));
+        string accepted = string.Concat(Array.FindAll((text ?? "").ToCharArray(), c => (Multiline && c == '\n' || !char.IsControl(c)) && Accepts?.Invoke(c) != false));
         int room = Math.Max(MaxLength - (Text.Length - (End - Start)), 0);
         if (accepted.Length > room) accepted = accepted[..OutsidePair(accepted, room)];
         if (accepted.Length == 0 || AcceptsText?.Invoke(With(Start, End, accepted)) == false) return false;
@@ -94,8 +139,10 @@ internal sealed class TextEditor
     private bool Replace(int start, int end, string text)
     {
         string result = With(start, end, text);
+        if (result == Text) { Caret = Anchor = start + text.Length; return false; }
+        Push(undoStack, Snapshot());
+        redoStack.Clear();
         Caret = Anchor = start + text.Length;
-        if (result == Text) return false;
         Text = result;
         return true;
     }

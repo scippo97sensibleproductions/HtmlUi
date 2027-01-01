@@ -51,7 +51,7 @@ public sealed class DisplayListBuilder
             for (; nextGroup < sequence.Groups.Count && sequence.Groups[nextGroup].FirstStep == i; nextGroup++)
             {
                 if (sequence.Groups[nextGroup].EndStep == i) continue;
-                emit.Groups.Start(sequence.Groups[nextGroup].Opacity);
+                emit.Groups.Start(sequence.Groups[nextGroup].Opacity, sequence.Groups[nextGroup].Filter);
                 groupEnds.Push(sequence.Groups[nextGroup].EndStep);
             }
             var step = steps[i];
@@ -99,6 +99,7 @@ public sealed class DisplayListBuilder
     private void PaintContent(in PaintStep step, PaintSequence sequence, PaintContext context)
     {
         var box = step.Box;
+        if (SvgPainter.TryPaint(emit, step)) return;
         if (string.IsNullOrEmpty(box.ImageSource)) return;
         float nw = 0f, nh = 0f;
         context.Images?.TryGetSize(box.ImageSource, out nw, out nh);

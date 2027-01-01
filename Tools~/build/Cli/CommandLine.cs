@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -13,7 +14,10 @@ internal sealed class CommandLine
     /// <summary>Shown when the arguments make no sense.</summary>
     public const string UsageText = """
         Usage: htmlui render <page.html> -o out.png [--size 1920x1080] [--time 0.5] [--input "right submit"] [--language it.txt] [--root folder] [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
-               htmlui check <page.html> [--strict] [--root folder] [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
+               htmlui check <page.html> [--strict] [--format text|json|sarif] [--lint clip|contrast|glyph|thrash|reachability|all] [--root folder] [--show id,...] [--class target:name,...] [--open id,...] [--check id,...]
+               htmlui diff <a.png> <b.png> [-o diff.png] [--tolerance 2] [--fail-above 0.5]
+               htmlui inspect <page.html> [--selector css] [--at x,y] [--format text|json] [--size 1920x1080] [--root folder]
+               htmlui watch <page.html> -o out.png [--root folder]
                htmlui texts <folder> -o <language.txt> [--code folder]
                htmlui reference -o <file.md>
 
@@ -45,6 +49,30 @@ internal sealed class CommandLine
 
     /// <summary>Page (or folder for texts) argument.</summary>
     public string Page { get; private set; } = "";
+
+    /// <summary>Second image argument (diff).</summary>
+    public string SecondPage { get; private set; } = "";
+
+    /// <summary>Diagnostic output format: text, json or sarif.</summary>
+    public string Format { get; private set; } = "text";
+
+    /// <summary>Extra check lints to run (clip, contrast, glyph, thrash, reachability).</summary>
+    public List<string> Lints { get; } = [];
+
+    /// <summary>Per-channel tolerance for diff, 0..255.</summary>
+    public int Tolerance { get; private set; } = 2;
+
+    /// <summary>Diff fails (exit 1) above this percent of different pixels.</summary>
+    public double FailAbove { get; private set; }
+
+    /// <summary>inspect: CSS selector of the element to describe.</summary>
+    public string Selector { get; private set; } = "";
+
+    /// <summary>inspect: point in CSS px of the element to describe.</summary>
+    public (double X, double Y)? At { get; private set; }
+
+    /// <summary>render: debug overlay pass (box, focus or all).</summary>
+    public string Overlay { get; private set; } = "";
 
     /// <summary>Output file for render/reference/texts (-o).</summary>
     public string OutputPath { get; private set; } = "";
@@ -80,7 +108,7 @@ internal sealed class CommandLine
     public static bool TryParse(string[] args, out CommandLine line)
     {
         line = new CommandLine();
-        if (args is not ["render" or "check" or "texts" or "reference", ..]) return false;
+        if (args is not ["render" or "check" or "texts" or "reference" or "diff" or "inspect" or "watch", ..]) return false;
         line.Command = args[0];
         for (int i = 1; i < args.Length; i++)
         {
@@ -91,10 +119,13 @@ internal sealed class CommandLine
                 if (++i >= args.Length || !line.TrySetOption(argument, args[i])) return false;
             }
             else if (line.Page.Length == 0) line.Page = argument;
+            else if (line.SecondPage.Length == 0) line.SecondPage = argument;
             else return false;
         }
         if (line.Command == "reference") return line.OutputPath.Length > 0;
-        return line.Page.Length > 0 && (line.Command == "check" || line.OutputPath.Length > 0);
+        if (line.Command == "diff") return line.Page.Length > 0 && line.SecondPage.Length > 0;
+        if (line.Command is "check" or "inspect") return line.Page.Length > 0;
+        return line.Page.Length > 0 && line.OutputPath.Length > 0;
     }
 
     /// <summary>Applies one --option value, command-specific options rejected elsewhere.</summary>
@@ -105,7 +136,7 @@ internal sealed class CommandLine
             Root = value;
             return true;
         }
-        if (option == "-o" && Command is "render" or "reference" or "texts")
+        if (option == "-o" && Command is "render" or "reference" or "texts" or "diff" or "watch")
         {
             OutputPath = value;
             return true;
@@ -117,13 +148,57 @@ internal sealed class CommandLine
         }
         if (option is "--show" or "--class" or "--open" or "--check")
         {
-            if (Command is not ("render" or "check")) return false;
+            if (Command is not ("render" or "check" or "inspect")) return false;
             return TryAddStates(option, value);
         }
-        if (Command != "render") return false;
+        if (option == "--format" && Command is "check" or "inspect")
+        {
+            if (value is not ("text" or "json" or "sarif")) return false;
+            Format = value;
+            return true;
+        }
+        if (option == "--lint" && Command == "check")
+        {
+            if (value is not ("clip" or "contrast" or "glyph" or "thrash" or "reachability" or "all")) return false;
+            Lints.Add(value);
+            return true;
+        }
+        if (option == "--tolerance" && Command == "diff")
+        {
+            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int tolerance) || tolerance is < 0 or > 255) return false;
+            Tolerance = tolerance;
+            return true;
+        }
+        if (option == "--fail-above" && Command == "diff")
+        {
+            if (!double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double percent) || percent < 0) return false;
+            FailAbove = percent;
+            return true;
+        }
+        if (option == "--selector" && Command == "inspect")
+        {
+            Selector = value;
+            return value.Length > 0;
+        }
+        if (option == "--at" && Command == "inspect")
+        {
+            if (value.Split(',') is not [var xs, var ys]
+                || !double.TryParse(xs.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double x)
+                || !double.TryParse(ys.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double y)) return false;
+            At = (x, y);
+            return true;
+        }
+        if (option == "--overlay" && Command == "render")
+        {
+            if (value is not ("box" or "focus" or "all")) return false;
+            Overlay = value;
+            return true;
+        }
+        if (Command != "render" && Command != "inspect") return false;
         switch (option)
         {
             case "--language":
+                if (Command != "render") return false;
                 Language = value;
                 return true;
             case "--size":
@@ -133,6 +208,7 @@ internal sealed class CommandLine
                 Time = time;
                 return true;
             case "--input":
+                if (Command != "render") return false;
                 if (!InputScript.TryParse(value, out var input)) return false;
                 Input = input;
                 return true;

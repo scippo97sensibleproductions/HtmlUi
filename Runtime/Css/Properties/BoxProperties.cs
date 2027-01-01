@@ -11,10 +11,13 @@ internal static class BoxProperties
     private static readonly Keywords<Display> Displays = new(
         ("none", Display.None), ("block", Display.Block), ("inline", Display.Inline), ("inline-block", Display.InlineBlock),
         ("flex", Display.Flex), ("inline-flex", Display.InlineFlex),
-        ("grid", Display.Grid), ("inline-grid", Display.InlineGrid));
+        ("grid", Display.Grid), ("inline-grid", Display.InlineGrid),
+        ("table", Display.Table), ("inline-table", Display.InlineTable),
+        ("table-row-group", Display.TableRowGroup), ("table-header-group", Display.TableHeaderGroup), ("table-footer-group", Display.TableFooterGroup),
+        ("table-row", Display.TableRow), ("table-cell", Display.TableCell), ("table-caption", Display.TableCaption));
 
     private static readonly Keywords<Position> Positions = new(
-        ("static", Position.Static), ("relative", Position.Relative), ("absolute", Position.Absolute), ("fixed", Position.Fixed));
+        ("static", Position.Static), ("relative", Position.Relative), ("absolute", Position.Absolute), ("fixed", Position.Fixed), ("sticky", Position.Sticky));
 
     private static readonly Keywords<BoxSizing> Sizings = new(
         ("content-box", BoxSizing.ContentBox), ("border-box", BoxSizing.BorderBox));

@@ -14,7 +14,7 @@ internal sealed class GridFormatting : IFormattingContext
     {
         var items = GridItems.Collect(box);
         var written = new WrittenTracks(box, BoxAxis.X, float.NaN);
-        var placement = new GridPlacement(items, box.Style.GridAutoFlow, written.Sizes.Count, new WrittenTracks(box, BoxAxis.Y, float.NaN).Sizes.Count);
+        var placement = new GridPlacement(items, box.Style.GridAutoFlow, written.Sizes.Count, new WrittenTracks(box, BoxAxis.Y, float.NaN).Sizes.Count, box.Style.GridTemplateAreas);
         var widths = GridContributions.Widths(boxes);
         float min = WidthFor(GridConstraint.MinContent), max = WidthFor(GridConstraint.MaxContent);
         return new(min, System.Math.Max(min, max));
@@ -33,7 +33,7 @@ internal sealed class GridFormatting : IFormattingContext
         var items = GridItems.Collect(box);
         var writtenColumns = new WrittenTracks(box, BoxAxis.X, space.Width);
         var writtenRows = new WrittenTracks(box, BoxAxis.Y, space.Height);
-        var placement = new GridPlacement(items, box.Style.GridAutoFlow, writtenColumns.Sizes.Count, writtenRows.Sizes.Count);
+        var placement = new GridPlacement(items, box.Style.GridAutoFlow, writtenColumns.Sizes.Count, writtenRows.Sizes.Count, box.Style.GridTemplateAreas);
 
         var columns = new GridTracks(box, BoxAxis.X, writtenColumns, placement.Columns, items, space.Width);
         new GridTrackSizing(columns, items, GridContributions.Widths(boxes), GridConstraint.None).Run(box.Style.JustifyContent);

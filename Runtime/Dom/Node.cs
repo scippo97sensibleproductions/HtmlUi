@@ -28,6 +28,9 @@ public abstract class Node
     /// <summary>1-based source line of the opening tag (or text run); 0 for nodes built by code.</summary>
     public int SourceLine { get; internal set; }
 
+    /// <summary>True when this subtree carries a dir attribute that flips the reading direction.</summary>
+    internal bool HasDir => this is Element element && element.HasAttribute("dir");
+
     /// <summary>1-based column of the opening tag (or of the text run), for precise diagnostics.</summary>
     public int SourceColumn { get; internal set; }
 

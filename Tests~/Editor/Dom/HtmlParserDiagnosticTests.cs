@@ -134,11 +134,11 @@ internal class HtmlParserDiagnosticTests
     [Test]
     public void HTML004RecognisedTagNotSupportedMessageAndHint()
     {
-        Parse("<body>\n<svg></svg>\n</body>", out var bag);
+        Parse("<body>\n<video></video>\n</body>", out var bag);
         var d = FindCode(bag, "HTML004");
         Assert.IsNotNull(d, "expected HTML004");
         Assert.AreEqual(2, d.Line);
-        StringAssert.Contains("<svg> is not supported", d.Message);
+        StringAssert.Contains("<video> is not supported", d.Message);
         StringAssert.Contains("laid out as an inline element", d.Hint);
         int count = 0;
         foreach (var item in bag.Items) if (item.Code == "HTML004") count++;

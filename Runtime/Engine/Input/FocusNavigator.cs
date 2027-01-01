@@ -13,6 +13,8 @@ internal sealed class FocusNavigator(Document document, FocusController focus, F
     private readonly List<(LayoutBox Box, PageRect Bounds)> boxes = [];
     private readonly List<LayoutBox> candidates = [];
     private readonly List<PageRect> candidateBounds = [];
+    private readonly List<LayoutBox> insideList = [];
+    private readonly List<PageRect> insidePlaces = [];
 
     /// <summary>
     /// The next control or null: data-nav-* attributes come first, then the nearest control in that direction. Without a
@@ -46,15 +48,15 @@ internal sealed class FocusNavigator(Document document, FocusController focus, F
         if (direction is not (NavDirection.Up or NavDirection.Down)) return null;
         for (var list = PageLists.ContainerAround(from); list != null; list = PageLists.ContainerAround(list))
         {
-            var inside = new List<LayoutBox>();
-            var places = new List<PageRect>();
+            insideList.Clear();
+            insidePlaces.Clear();
             for (int i = 0; i < candidates.Count; i++)
             {
                 if (candidates[i].Element?.Closest(at => at == list) == null) continue;
-                inside.Add(candidates[i]);
-                places.Add(candidateBounds[i]);
+                insideList.Add(candidates[i]);
+                insidePlaces.Add(candidateBounds[i]);
             }
-            if (SpatialNavigation.Nearest(bounds, places, direction) is >= 0 and var next) return inside[next].Element;
+            if (SpatialNavigation.Nearest(bounds, insidePlaces, direction) is >= 0 and var next) return insideList[next].Element;
         }
         return null;
     }

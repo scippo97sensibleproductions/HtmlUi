@@ -55,6 +55,8 @@ internal sealed class TextEditing(UiPage page, IHtmlUiKeyboard keyboard, IHtmlUi
     private void Run(EditCommand command)
     {
         if (command == EditCommand.SelectAll) page.PressEditKey(EditKey.SelectAll);
+        if (command == EditCommand.Undo) page.PressEditKey(EditKey.Undo);
+        if (command == EditCommand.Redo) page.PressEditKey(EditKey.Redo);
         if (command == EditCommand.Paste) page.TypeText(clipboard.Text);
         if (command is not (EditCommand.Copy or EditCommand.Cut) || page.SelectedText.Length == 0) return;
         clipboard.Text = page.SelectedText;

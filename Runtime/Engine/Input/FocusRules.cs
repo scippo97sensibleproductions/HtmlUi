@@ -17,7 +17,7 @@ internal static class FocusRules
 
     /// <summary>True for elements that react to a click, whether or not they can right now.</summary>
     public static bool IsFocusTarget(Element element)
-        => FormControls.IsControl(element) || SelectControl.SelectOf(element) != null || element.TagName == "a" && element.HasAttribute("href") || TabIndexOf(element) != null;
+        => FormControls.IsControl(element) || SelectControl.SelectOf(element) != null || element.TagName == "a" && element.HasAttribute("href") || element.TagName == "summary" || TabIndexOf(element) != null;
 
     /// <summary>The number in the tabindex attribute, or null without a valid one.</summary>
     public static int? TabIndexOf(Element element)

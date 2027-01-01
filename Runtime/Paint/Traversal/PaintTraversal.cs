@@ -67,8 +67,10 @@ internal sealed class PaintTraversal
     private int StartGroup(LayoutBox box)
     {
         float opacity = BoxTransforms.CleanOpacity(box.Style.Opacity);
-        if (opacity >= 1f) return -1;
-        output.Groups.Add(new OpacityGroup(output.Steps.Count, output.Steps.Count, opacity));
+        CssFilters? filter = box.Style.Filter;
+        if (filter is { IsNone: true }) filter = null;
+        if (opacity >= 1f && filter == null) return -1;
+        output.Groups.Add(new OpacityGroup(output.Steps.Count, output.Steps.Count, opacity, filter));
         return output.Groups.Count - 1;
     }
 

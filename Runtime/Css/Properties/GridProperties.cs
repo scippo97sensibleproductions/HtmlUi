@@ -29,6 +29,33 @@ internal static class GridProperties
     private static readonly LonghandHandler TemplateRows = Template("grid-template-rows", s => s.GridTemplateRows, (s, v) => s.GridTemplateRows = v,
         "The rows of a grid from top to bottom; further rows get the size in grid-auto-rows.", "grid-template-rows: auto 1fr auto");
 
+    private static readonly LonghandHandler TemplateAreas = new Longhand<GridAreas>("grid-template-areas", s => s.GridTemplateAreas, (s, v) => s.GridTemplateAreas = v, TryParseAreas)
+    {
+        Initial = "none", Affects = DirtyKind.Layout, Syntax = "none | <string>+",
+        Description = "Names the cells of a grid row by row, so children can name their area.", Example = "grid-template-areas: \"nav nav\" \"side main\"",
+    };
+
+    private static readonly LonghandHandler GridArea = new Longhand<string>("grid-area", s => s.GridArea, (s, v) => s.GridArea = v, TryParseAreaName)
+    {
+        Initial = "auto", Affects = DirtyKind.Layout, Syntax = "<custom-ident> | auto",
+        Description = "The named area of its grid this child goes in.", Example = "grid-area: main",
+    };
+
+    private static bool TryParseAreas(string text, in ValueContext context, out GridAreas value) => GridAreas.TryParse(text, out value);
+
+    private static bool TryParseAreaName(string text, in ValueContext context, out string value)
+    {
+        value = "";
+        string name = text.Trim();
+        if (name.Equals("auto", StringComparison.OrdinalIgnoreCase)) return true;
+        if (name.Length == 0 || name.Contains(' ', StringComparison.Ordinal) || name.Contains('\t', StringComparison.Ordinal) || name.Contains('"', StringComparison.Ordinal) || name.Contains('\'', StringComparison.Ordinal)) return false;
+        if (!char.IsLetter(name[0]) && name[0] != '_') return false;
+        foreach (char c in name)
+            if (!char.IsLetterOrDigit(c) && c is not ('-' or '_')) return false;
+        value = name;
+        return true;
+    }
+
     private static readonly LonghandHandler AutoColumns = Tracks("grid-auto-columns", s => s.GridAutoColumns, (s, v) => s.GridAutoColumns = v,
         "The size of columns that grid-template-columns does not mention.", "grid-auto-columns: 120px");
 
@@ -68,7 +95,7 @@ internal static class GridProperties
     /// <summary>All grid longhands plus the grid-column, grid-row, place-items and place-self shorthands.</summary>
     public static PropertyHandler[] All { get; } =
     [
-        TemplateColumns, TemplateRows, AutoColumns, AutoRows, AutoFlow, ColumnStart, ColumnEnd, RowStart, RowEnd, JustifyItems, JustifySelf,
+        TemplateColumns, TemplateRows, TemplateAreas, GridArea, AutoColumns, AutoRows, AutoFlow, ColumnStart, ColumnEnd, RowStart, RowEnd, JustifyItems, JustifySelf,
         new CustomShorthand("grid-column", (ComputedStyle s, string v, in ValueContext c) => TryEdges(s, v, c, ColumnStart, ColumnEnd), ColumnStart, ColumnEnd)
         {
             Syntax = "<grid-line> [/ <grid-line>]?, where <grid-line> is " + LineSyntax,

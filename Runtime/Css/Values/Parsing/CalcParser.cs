@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace HtmlUi.Css;
 
@@ -7,6 +8,10 @@ namespace HtmlUi.Css;
 internal static class CalcParser
 {
     private const int MaxNestingDepth = 32;
+
+    /// <summary>Evaluates a whole min()/max()/clamp() value into a Length.</summary>
+    public static bool TryEvaluateWhole(string expression, in ValueContext context, out Length result)
+        => TryEvaluate(expression, context, out result);
 
     /// <summary>Evaluates the inside of a calc() (without the wrapper) into a Length.</summary>
     public static bool TryEvaluate(string expression, in ValueContext context, out Length result)
@@ -98,6 +103,7 @@ internal static class CalcParser
         if (c == '(') return TryParseGroup(ref cursor, context, depth, out value);
         if (c is '+' or '-') return TryParseSigned(ref cursor, context, depth, c, out value);
         if (IsCalcStart(cursor)) return TryParseNestedCalc(ref cursor, context, depth, out value);
+        if (ComparisonKindAt(cursor) is { } kind) return TryParseComparison(ref cursor, context, depth, kind, out value);
         return TryParseNumberWithUnit(ref cursor, context, out value);
     }
 
@@ -173,6 +179,60 @@ internal static class CalcParser
         cursor.Advance(unitEnd);
         if (!LengthParser.TryUnitFactor(unit, context, out float factor)) return false;
         value = CalcValue.Length(number * factor, 0f);
+        return true;
+    }
+
+    /// <summary>The comparison function starting here ("min", "max" or "clamp"), if any.</summary>
+    private static string? ComparisonKindAt(in SpanCursor cursor)
+    {
+        var rest = cursor.Remaining;
+        foreach (string kind in new[] { "clamp(", "min(", "max(" })
+            if (rest.Length >= kind.Length && rest[..kind.Length].Equals(kind, StringComparison.OrdinalIgnoreCase))
+                return kind[..^1];
+        return null;
+    }
+
+    /// <summary>A min()/max() of comma-separated expressions, or clamp(min, value, max) = max(min, min(value, max)). Arguments must be comparable: numbers with numbers, lengths whose px or percent parts are shared.</summary>
+    private static bool TryParseComparison(ref SpanCursor cursor, in ValueContext context, int depth, string kind, out CalcValue value)
+    {
+        value = default;
+        cursor.Advance(kind.Length + 1);
+        var args = new List<CalcValue>();
+        while (true)
+        {
+            if (!TryParseExpr(ref cursor, context, depth + 1, out CalcValue arg)) return false;
+            args.Add(arg);
+            cursor.SkipWhitespace();
+            if (cursor.AtEnd) return false;
+            if (cursor.Peek() == ',') { cursor.Advance(); continue; }
+            if (cursor.Peek() == ')') { cursor.Advance(); break; }
+            return false;
+        }
+        if (kind == "clamp")
+        {
+            if (args.Count != 3) return false;
+            return TryPick(args[1], args[2], wantSmaller: true, out CalcValue inside)
+                   && TryPick(args[0], inside, wantSmaller: false, out value);
+        }
+        if (args.Count == 0) return false;
+        value = args[0];
+        for (int i = 1; i < args.Count; i++)
+            if (!TryPick(value, args[i], kind == "min", out value)) return false;
+        return true;
+    }
+
+    /// <summary>Whichever of two comparable values is smaller (or larger); a unitless zero counts as a zero length.</summary>
+    private static bool TryPick(CalcValue a, CalcValue b, bool wantSmaller, out CalcValue picked)
+    {
+        picked = default;
+        a = a.IsNumber && a.Unitless == 0f ? CalcValue.Length(0f, 0f) : a;
+        b = b.IsNumber && b.Unitless == 0f ? CalcValue.Length(0f, 0f) : b;
+        int cmp;
+        if (a.IsNumber && b.IsNumber) cmp = a.Unitless.CompareTo(b.Unitless);
+        else if (!a.IsNumber && !b.IsNumber && a.Percent == b.Percent) cmp = a.Px.CompareTo(b.Px);
+        else if (!a.IsNumber && !b.IsNumber && a.Px == b.Px) cmp = a.Percent.CompareTo(b.Percent);
+        else return false;
+        picked = wantSmaller == cmp <= 0 ? a : b;
         return true;
     }
 

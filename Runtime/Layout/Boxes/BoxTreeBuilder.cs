@@ -57,10 +57,15 @@ internal sealed class BoxTreeBuilder
         LayoutBox? before = BuildPseudo(element, styles.Before, BoxKind.Before, depth);
         if (before != null) raw.Add(before);
 
-        if (FormControls.IsInput(element))
+        if (FormControls.IsInput(element) || FormControls.IsTextArea(element))
         {
             string? text = InputText(element);
-            if (text.Length > 0) raw.Add(TextBox(text, element, style));
+            if (text.Length > 0)
+            {
+                // Placeholder text takes its ::placeholder style when the page gives one.
+                ComputedStyle shown = FormControls.ShowsPlaceholder(element) && styles.Placeholder is { } placeholder ? placeholder : style;
+                raw.Add(TextBox(text, element, shown));
+            }
         }
         else if (FormControls.IsSelect(element))
         {
@@ -95,7 +100,7 @@ internal sealed class BoxTreeBuilder
     /// <summary>Boxes for the text and the elements directly inside an element.</summary>
     private void AddChildNodes(Element element, ComputedStyle style, int depth, List<LayoutBox> raw)
     {
-        foreach (Node child in element.Children)
+        foreach (Node child in element.ChildList)
         {
             if (child is TextNode textNode)
             {
@@ -113,6 +118,11 @@ internal sealed class BoxTreeBuilder
     /// <summary>Text an input shows: placeholder when empty, bullets for passwords, value for text/button kinds.</summary>
     private static string InputText(Element input)
     {
+        if (FormControls.IsTextArea(input))
+        {
+            if (input.GetAttribute("value") == null && string.IsNullOrEmpty(input.TextContent) && input.GetAttribute("placeholder") is { Length: > 0 } hint) return hint;
+            return FormControls.TextAreaValue(input);
+        }
         if (FormControls.ShowsPlaceholder(input)) return input.GetAttribute("placeholder") ?? "";
         string value = input.GetAttribute("value") ?? "";
         if (FormControls.IsPassword(input)) return new string('\u2022', value.Length);
@@ -144,9 +154,24 @@ internal sealed class BoxTreeBuilder
         return box;
     }
 
+    /// <summary>For svg: parses its shapes into a replaced box with the viewBox as natural size.</summary>
+    private static void ApplySvg(Element element, LayoutBox box)
+    {
+        if (element.TagName != "svg") return;
+        box.Svg = SvgPicture.Parse(element);
+        if (box.Svg is { } picture)
+        {
+            float width = AttributePx(element.GetAttribute("width"), picture.ViewW);
+            float height = AttributePx(element.GetAttribute("height"), picture.ViewH);
+            box.Replaced = new ReplacedSize(width, height, picture.ViewW > 0f && picture.ViewH > 0f);
+        }
+        else box.Replaced = new ReplacedSize(300f, 150f, false);
+    }
+
     /// <summary>For img: resolves src and natural size (300×150 CSS default) into a ReplacedSize.</summary>
     private void ApplyReplaced(Element element, LayoutBox box)
     {
+        if (element.TagName == "svg") { ApplySvg(element, box); return; }
         if (element.TagName != "img") return;
         box.ImageSource = element.GetAttribute("src") is { Length: > 0 } src ? context.ResolveUrl(src) : null;
         float natW = 300f, natH = 150f;

@@ -14,7 +14,7 @@ internal static class StackingLayer
     /// <summary>True when descendants are ordered inside this box and never against boxes outside.</summary>
     public static bool IsContext(LayoutBox box)
         => box.Style.Position == Position.Fixed || box.Style.Opacity < 1f || box.Style.HasTransform
-            || box.Style.ClipPath is { IsNone: false } || ZIndexOf(box) != null;
+            || box.Style.ClipPath is { IsNone: false } || box.Style.Filter is { IsNone: false } || ZIndexOf(box) != null;
 
     /// <summary>True when the box is painted above or below the normal boxes of the context it belongs to.</summary>
     public static bool IsLayer(LayoutBox box) => box.Style.Position != Position.Static || IsContext(box);

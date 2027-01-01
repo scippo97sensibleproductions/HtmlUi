@@ -81,6 +81,7 @@ internal sealed class ClickActions(Document document, FocusController focus, Sel
         }
         if (control.HasAttribute("disabled")) return; // A listener may have disabled it.
         if (!selects.Click(control)) FormInput.Click(control);
+        ElementCommands.ToggleDetails(control);
         ElementCommands.Run(control);
         Activated?.Invoke(this, new ActivatedEventArgs(control));
     }

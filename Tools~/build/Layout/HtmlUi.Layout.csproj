@@ -2,11 +2,21 @@
   <PropertyGroup>
     <AssemblyName>HtmlUi.Layout</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackageId>HtmlUi.Layout</PackageId>
+    <Version>0.1.8</Version>
+    <Authors>Scippo97 Sensible Productions</Authors>
+    <Description>HtmlUi Layout layer: Box tree, block/flex/grid/inline layout and scrolling. Engine-free; part of HtmlUi (HTML/CSS as native UI).</Description>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
     <ProjectReference Include="../Css/HtmlUi.Css.csproj" />
     <ProjectReference Include="../Text/HtmlUi.Text.csproj" />
     <Compile Include="$(HtmlUiSource)/Layout/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

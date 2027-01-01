@@ -3,6 +3,14 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>HtmlUi.Cli</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>htmlui</ToolCommandName>
+    <PackageId>HtmlUi.Cli</PackageId>
+    <Version>0.1.8</Version>
+    <Authors>Scippo97 Sensible Productions</Authors>
+    <Description>HtmlUi command line: render, check, inspect, diff and watch HTML/CSS pages as PNGs outside Unity.</Description>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Dom/HtmlUi.Dom.csproj" />
@@ -15,5 +23,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>
